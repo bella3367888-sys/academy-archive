@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>전국 학원·교습소 교습비(수강료) 비교 아카이브</title>
+  <meta name="description" content="교육부 나이스(NEIS) 공식 데이터 기반 전국 7개 학원·교습소의 수강료를 지역별로 비교하세요.">
+  
+  <style>
+    
+  :root {
+    --bg: #faf8f3;
+    --card: #ffffff;
+    --ink: #1f2421;
+    --muted: #5f6660;
+    --forest: #1f3a2e;
+    --gold: #c9975b;
+    --border: #e6e2d8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    margin: 0;
+    line-height: 1.65;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 28px 16px 64px; }
+  header.top {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 16px;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .brand { font-size: 17px; font-weight: 800; color: var(--forest); text-decoration: none; }
+  .brand span { color: var(--gold); }
+  .nav { font-size: 13px; color: var(--muted); }
+  .nav a { color: var(--forest); text-decoration: none; font-weight: 600; }
+  .badge { display: inline-block; background: var(--forest); color: #fff; font-size: 12px; padding: 3px 10px; border-radius: 999px; font-weight: 700; }
+  .badge.gold { background: #7a6c5d; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 22px; margin: 16px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 12px 10px; border-bottom: 1px solid #efece4; text-align: left; }
+  th { width: 30%; color: var(--muted); background: #fcfbf8; font-weight: 600; }
+  .price { font-weight: 800; color: var(--forest); white-space: nowrap; }
+  .ad-slot { background: #f3efe6; border: 1px dashed var(--gold); border-radius: 10px; padding: 20px; text-align: center; color: #7a6c5d; margin: 20px 0; font-size: 13px; }
+  footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  footer a { color: var(--muted); text-decoration: none; margin-left: 12px; }
+
+    input { width:100%; padding:14px 16px; font-size:16px; border:1px solid #d5cfc2; border-radius:10px; margin:16px 0 24px; background:#fff; }
+    .grid { display:flex; flex-wrap:wrap; gap:10px; }
+    .chip { background:#fff; border:1px solid var(--border); border-radius:10px; padding:12px 16px; text-decoration:none; color:var(--ink); font-size:14px; font-weight:700; }
+    .chip:hover { border-color:var(--forest); background:var(--forest); color:#fff; }
+    .chip span { font-weight:400; opacity:0.75; margin-left:4px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/">ACADEMY<span>ARCHIVE</span></a>
+    <div class="nav">총 7개 학원 수록</div>
+  </header>
+  <h1 style="margin:0 0 8px;">전국 학원·교습소 교습비 비교</h1>
+  <p style="color:var(--muted);margin-top:0;">영어·수학·입시·예체능·코딩 학원의 교육청 공식 등록 수강료를 지역별로 빠르게 찾아보세요.</p>
+  <input id="q" type="search" placeholder="지역명 검색 (예: 목포, 무안, 광주, 강남구, 수원)..." oninput="filterRegions()">
+  <div class="grid" id="grid"><a class="chip" href="/region/전라남도-목포시.html" data-name="전라남도 목포시">전라남도 목포시 <span>(2곳)</span></a><a class="chip" href="/region/전라남도-무안군.html" data-name="전라남도 무안군">전라남도 무안군 <span>(1곳)</span></a><a class="chip" href="/region/광주광역시-서구.html" data-name="광주광역시 서구">광주광역시 서구 <span>(1곳)</span></a><a class="chip" href="/region/서울특별시-강남구.html" data-name="서울특별시 강남구">서울특별시 강남구 <span>(1곳)</span></a><a class="chip" href="/region/경기도-수원시.html" data-name="경기도 수원시">경기도 수원시 <span>(1곳)</span></a><a class="chip" href="/region/부산광역시-해운대구.html" data-name="부산광역시 해운대구">부산광역시 해운대구 <span>(1곳)</span></a></div>
+  
+  <footer><span>교육부 나이스(NEIS) 학원·교습소 공공데이터 기반</span><span><a href="/about.html">서비스 소개</a><a href="/privacy.html">개인정보처리방침</a></span></footer>
+</div>
+<script>
+  function filterRegions() {
+    const q = document.getElementById('q').value.trim().toLowerCase();
+    document.querySelectorAll('#grid .chip').forEach(el => {
+      el.style.display = el.dataset.name.toLowerCase().includes(q) ? 'inline-block' : 'none';
+    });
+  }
+</script>
+</body>
+</html>

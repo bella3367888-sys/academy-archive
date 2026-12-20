@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>전라남도 목포시 학원·교습소 교습비(수강료) 비교 (2곳)</title>
+  <meta name="description" content="전라남도 목포시 지역 영어·수학·입시·예체능 학원 2곳의 공식 등록 수강료 비교.">
+  
+  <style>
+    
+  :root {
+    --bg: #faf8f3;
+    --card: #ffffff;
+    --ink: #1f2421;
+    --muted: #5f6660;
+    --forest: #1f3a2e;
+    --gold: #c9975b;
+    --border: #e6e2d8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    margin: 0;
+    line-height: 1.65;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 28px 16px 64px; }
+  header.top {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 16px;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .brand { font-size: 17px; font-weight: 800; color: var(--forest); text-decoration: none; }
+  .brand span { color: var(--gold); }
+  .nav { font-size: 13px; color: var(--muted); }
+  .nav a { color: var(--forest); text-decoration: none; font-weight: 600; }
+  .badge { display: inline-block; background: var(--forest); color: #fff; font-size: 12px; padding: 3px 10px; border-radius: 999px; font-weight: 700; }
+  .badge.gold { background: #7a6c5d; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 22px; margin: 16px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 12px 10px; border-bottom: 1px solid #efece4; text-align: left; }
+  th { width: 30%; color: var(--muted); background: #fcfbf8; font-weight: 600; }
+  .price { font-weight: 800; color: var(--forest); white-space: nowrap; }
+  .ad-slot { background: #f3efe6; border: 1px dashed var(--gold); border-radius: 10px; padding: 20px; text-align: center; color: #7a6c5d; margin: 20px 0; font-size: 13px; }
+  footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  footer a { color: var(--muted); text-decoration: none; margin-left: 12px; }
+
+    .item { display:block; background:#fff; border:1px solid var(--border); border-radius:12px; padding:16px 20px; margin-bottom:12px; text-decoration:none; color:inherit; }
+    .item:hover { border-color:var(--forest); }
+    .filter-bar { display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap; }
+    .fbtn { border:1px solid var(--border); background:#fff; padding:6px 14px; border-radius:999px; cursor:pointer; font-size:13px; font-weight:600; }
+    .fbtn.active { background:var(--forest); color:#fff; border-color:var(--forest); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/">ACADEMY<span>ARCHIVE</span></a>
+    <div class="nav"><a href="/">← 전국 지역 목록</a></div>
+  </header>
+  <h1 style="margin:0 0 6px;">전라남도 목포시 학원·교습소 교습비 비교</h1>
+  <p style="color:var(--muted);margin-top:0;">총 2개 학원 · 수강료 낮은순 정렬</p>
+  <div class="filter-bar"><button class="fbtn active" onclick="filterCat('ALL', this)">전체</button><button class="fbtn" onclick="filterCat('영어·수학', this)">영어·수학</button><button class="fbtn" onclick="filterCat('예체능', this)">예체능</button></div>
+  <div id="list"><a class="item" href="/academy/A4611002.html" data-cat="예체능">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span class="badge">예체능</span>
+            <span class="price">월 140,000원</span>
+          </div>
+          <div style="font-size:17px;font-weight:700;">옥암클래식피아노교습소</div>
+          <div style="font-size:13px;color:var(--muted);">피아노 초급·중급 과정 · 전라남도 목포시 옥암동 1042-1</div>
+        </a><a class="item" href="/academy/A4611001.html" data-cat="영어·수학">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span class="badge">영어·수학</span>
+            <span class="price">월 240,000원</span>
+          </div>
+          <div style="font-size:17px;font-weight:700;">목포바른영어수학학원</div>
+          <div style="font-size:13px;color:var(--muted);">초등·중등 영어/수학 보습 · 전라남도 목포시 상동 1125-3</div>
+        </a></div>
+  <footer><span>교육부 나이스(NEIS) 학원·교습소 공공데이터 기반</span><span><a href="/about.html">서비스 소개</a><a href="/privacy.html">개인정보처리방침</a></span></footer>
+</div>
+<script>
+  function filterCat(cat, btn) {
+    document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('#list .item').forEach(el => {
+      el.style.display = (cat === 'ALL' || el.dataset.cat === cat) ? 'block' : 'none';
+    });
+  }
+</script>
+</body>
+</html>
