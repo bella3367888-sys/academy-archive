@@ -1,7 +1,9 @@
-# ACADEMY ARCHIVE — 전국 학원·교습소 교습비 아카이브
+# 우리동네좋은학원 — 전국 학원·교습소 교습비 아카이브
 
 전국 17개 시·도교육청에 등록된 학원·교습소 **138,459곳**의 교습비·교습과정·주소·정원을
-시·군·구별로 찾아보는 정적 사이트입니다. (사이트: https://academy-archive-34d.pages.dev)
+시·군·구별로 찾아보고 비교하는 정적 사이트입니다. (사이트: https://academy-archive-34d.pages.dev)
+
+전남포스트가 운영합니다. (본지: https://jeonnampost.kr)
 
 ## 데이터
 | 출처 | 내용 |
@@ -12,37 +14,74 @@
 
 - 수록: **138,459곳** (학원 95,260 · 교습소 43,199) · 교습비 공개 **118,877곳(85.9%)** · **235개 시·군·구**
 - 정제 결과: `data/academies.json.gz` (학원 1곳 = 1레코드), 통계 `data/dataset_meta.json`
+- 시·군·구 중심 좌표: `data/region_coords.json` (235개, 내 위치 기준 가까운 순 자동 매칭용)
+
+## 제공 기능
+- **공통 상단 헤더 + 큰 검색창(48px 이상)**: 돋보기·× 지우기 버튼·검색창 너비에 맞춘 드롭다운.
+  지역·과목·동네 조합 검색(`목포 수학`, `수학`, `피아노`, `독서실`, `옥암동`, `강남구 영어`)을
+  `/region/{시도}-{시군구}.html?q=…` 딥링크로 바로 연결. 전국 13만 곳 전체는 내려받지 않고
+  `/data/search_index.json`(지역·동네·과목 통계) + 지역 JSON lazy fetch 구조를 유지한다.
+- **📍 내 위치 기준 가까운 순**: `localStorage` 좌표 저장·재사용 + `navigator.permissions` 무음 자동 갱신.
+  검색창 아래 `📍 내 위치 기준` 버튼 / 활성 시 `📍 현재 위치 기준 가까운 순 · {시군구}` + `전국 보기 전환`.
+  지역 페이지에서는 가까운 시·군·구 바로가기와 내 위치 시·군·구 이동 링크를 보여 준다.
+- **전남·광주 우선 지역 칩**: 전남 22개 시·군 + 광주 5개 구를 홈 상단에 우선 배치.
+- **시·군·구 페이지**:
+  - **분야별 교습비 시세 차트**: 입시·보습 / 영어·수학 / 예체능 / 외국어·국제화 / 코딩·컴퓨터 / 직업·자격
+    (분류별 학원 수 + 교습비 중위값 막대, 독서실 일일권 제외)
+  - **동네(읍·면·동) 필터 칩**(주소에서 추출한 상위 10개 동네)
+  - **스마트 필터**: `유아·초등`, `중·고등`, `영어·수학`, `예체능`, `코딩`, `독서실 제외`
+  - 분류 필터 · 교습비/이름/정원 정렬 · 교습비 공개만 · 더 보기 · 스켈레톤 로딩
+- **⚖️ 학원 나란히 비교(최대 4곳)**: 카드·상세 모달의 `⚖️ 비교` → 하단 비교 바 → 비교 모달
+  (분류·과정 수·교습비 최저/중위/최고·정원·동네·주소·전화·출처·네이버/카카오 지도). `localStorage` 유지.
+- **★ 찜한 학원 & 상담 메모**: 카드·상세 모달에서 `★ 찜`, 학원별 상담 메모 저장, 상단 `★ 찜`·모바일 찜 탭에서 모아보기.
+- **상세 모달**: 과정별 교습비 표, **교습비 해석 안내**(독서실 일일권·직업과정 총액·월 환산),
+  네이버 지도·카카오맵·전화 걸기(`tel:`)·링크 공유/복사, **학원 상담 전 체크리스트 5가지**.
+- **모바일 하단 고정 5탭**(홈·검색·내 주변·비교·찜) + 스켈레톤 + 대비·여백 개선 + 푸터 본지 `전남포스트` 링크·`champ8@naver.com`.
+- **PWA**: `manifest.webmanifest`(`우리동네좋은학원 — 전국 학원·교습소 교습비 비교`), 전용 SVG/PNG 아이콘, `og-card.png`.
 
 ## 구조
 ```
 scripts/
   fetch_academies.py        NEIS API 전수 수집 (pSize=1000, 17개 교육청, 페이지 제한 없음)
   fetch_public_datasets.py  data.go.kr·교육청 게시판 파일데이터 다운로드 → data/raw/
-  public_datasets.py        파일데이터 공통 파서(머리글 자동 인식 → 학원 단위 집계)
+  public_datasets.py        파일데이터 공통 파서
   build_dataset.py          NEIS + 파일데이터 병합 → data/academies.json(.gz)
-  build_academy_site.py     정적 사이트 빌드 → dist/ (메인 + 지역 235 + 지역 JSON 235)
-  verify_site.py            Playwright 실브라우저 검증·스크린샷 (로컬/라이브)
-data/                       정제 데이터(압축) · 통계 (원본 data/raw, 중간 JSON은 git 제외)
+  build_academy_site.py     정적 사이트 빌드 → dist/
+  search.js                 AGeo(현재 위치)·ASearch(통합 검색) 공용 모듈 (dist/js/search.js)
+  app.js                    AStore(★ 찜·상담 메모·⚖️ 비교함·모달·토스트) 공용 모듈 (dist/js/app.js)
+  make_brand_assets.py      PWA 아이콘·파비콘·OG 카드 생성 (Pillow)
+  verify_site.py            Playwright 실브라우저 검증·스크린샷 (로컬/라이브, 100+ 항목)
+  deploy_pages.py           Cloudflare Pages Direct Upload 배포
+assets/                     icons/ · og/ · brand/jeonnampost-h.png
+data/                       정제 데이터(압축) · 통계 · region_coords.json (data/raw, 중간 JSON은 git 제외)
+tests/                      pytest 회귀 테스트 (dist 산출물 계약)
 dist/                       빌드 산출물 (Cloudflare Pages Direct Upload 대상)
 ```
 
-## 빌드
+## 빌드·검증
 ```bash
 pip install -r requirements.txt
 python3 scripts/fetch_academies.py            # NEIS_API_KEY 환경변수 필요 (볼트 값)
 python3 scripts/fetch_public_datasets.py      # 선택: 파일데이터 원본 다시 받기
 python3 scripts/build_dataset.py              # data/academies.json(.gz) 생성
-python3 scripts/build_academy_site.py         # dist/ 생성 (476개 파일, 약 68MB)
-python3 scripts/verify_site.py                # 로컬 Playwright 검증 (29개 항목)
+python3 scripts/make_brand_assets.py          # 선택: 아이콘·OG 다시 만들기
+python3 scripts/build_academy_site.py         # dist/ 생성 (약 494개 파일, 약 76MB)
+python3 -m pytest -q                          # 정적 빌드 회귀 테스트
+python3 scripts/verify_site.py                # 로컬 Playwright 검증 → screenshots/upgrade-1221/
+python3 scripts/verify_site.py --base https://academy-archive-34d.pages.dev --tag live
 ```
+> 검증 환경의 Playwright 는 번들 Chromium(`/workspace/.pw/...`)을
+> `LD_LIBRARY_PATH=/workspace/.libs/usr/lib/x86_64-linux-gnu:/workspace/.sysroot/usr/lib/x86_64-linux-gnu`
+> 로 실행해야 동작합니다(`verify_site.py` 가 자동 지정).
 
 ## 배포
 Cloudflare Pages 프로젝트 `academy-archive` (production branch `main`, https://academy-archive-34d.pages.dev).
-`scripts/deploy_pages.py` 로 `dist/` 를 Direct Upload 한다. `CLOUDFLARE_API_TOKEN` 환경변수 필요.
+`CLOUDFLARE_API_TOKEN` 환경변수(볼트)로 `python3 scripts/deploy_pages.py dist --project academy-archive` 를 실행한다.
+`.github/` 는 GitHub App 권한(workflows 403) 문제로 추적하지 않는다.
 
 ## 설계 메모
 - Cloudflare Pages 무료 플랜 파일 한도(20,000개) 안에 들도록 학원별 개별 페이지 대신
-  **시·군·구 235개 정적 페이지 + 지역별 경량 JSON 235개** 구조를 쓴다(총 476개 파일).
-- 지역 페이지는 정적 요약(총계·중위 교습비·분류별 개수)을 HTML에 담고, 목록은
-  `/data/{시도}-{시군구}.json` 을 불러와 실시간 검색·분류 필터·교습비/정원 정렬·상세 모달을 제공한다.
+  **시·군·구 235개 정적 페이지 + 지역별 경량 JSON 235개 + 검색 인덱스·좌표** 구조를 쓴다(약 494개 파일).
+- 지역 페이지는 정적 요약(총계·분류별 시세 차트·동네 칩)을 HTML에 담고, 목록은
+  `/data/{시도}-{시군구}.json` 을 불러와 실시간 검색·필터·정렬·비교·찜·상세 모달을 제공한다.
 - `ADSENSE_CLIENT` 가 없으면 광고 영역을 아예 출력하지 않는다. 더미 광고 박스·가짜 제휴 링크·`example.com` 없음.

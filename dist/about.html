@@ -1,102 +1,47 @@
 <!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>데이터 안내 | ACADEMY ARCHIVE</title>
-  <meta name="description" content="ACADEMY ARCHIVE 데이터 출처와 교습비 기준 안내">
-  <link rel="canonical" href="https://academy-archive-34d.pages.dev/">
-  <meta property="og:title" content="데이터 안내 | ACADEMY ARCHIVE">
-  <meta property="og:description" content="ACADEMY ARCHIVE 데이터 출처와 교습비 기준 안내">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://academy-archive-34d.pages.dev/">
-  
-  
-  <style>
-  :root {
-    --bg: #f7f4ee;
-    --card: #ffffff;
-    --ink: #1b211d;
-    --muted: #666d66;
-    --soft: #8a9089;
-    --forest: #1f3a2e;
-    --forest-2: #2d5642;
-    --gold: #b3833f;
-    --gold-soft: #f3e7d3;
-    --border: #e3ded3;
-    --chip: #f1ede4;
-    --shadow: 0 1px 2px rgba(27,33,29,.05), 0 8px 24px rgba(27,33,29,.05);
-  }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
-    background: var(--bg);
-    color: var(--ink);
-    margin: 0;
-    line-height: 1.65;
-    -webkit-font-smoothing: antialiased;
-    word-break: keep-all;
-  }
-  a { color: inherit; }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 18px; }
-  .site-header {
-    position: sticky; top: 0; z-index: 20;
-    background: rgba(247,244,238,.92);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--border);
-  }
-  .header-inner { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 12px; }
-  .brand { font-size: 18px; font-weight: 900; letter-spacing: -.01em; color: var(--forest); text-decoration: none; }
-  .brand span { color: var(--gold); }
-  .site-nav { display: flex; gap: 18px; font-size: 14px; font-weight: 600; color: var(--muted); }
-  .site-nav a { text-decoration: none; }
-  .site-nav a:hover { color: var(--forest); }
-  main { padding: 28px 0 64px; }
-  h1 { letter-spacing: -.02em; line-height: 1.25; }
-  .badge {
-    display: inline-flex; align-items: center; gap: 4px;
-    background: var(--forest); color: #fff; font-size: 12px; font-weight: 700;
-    padding: 3px 9px; border-radius: 999px; white-space: nowrap;
-  }
-  .badge.ghost { background: #eef0ec; color: var(--forest); }
-  .badge.cat-art { background: #8a5a7a; }
-  .badge.cat-study { background: #2f5d8a; }
-  .badge.cat-lang { background: #1f7a6c; }
-  .badge.cat-math { background: #2c5140; }
-  .badge.cat-job { background: #8a6430; }
-  .badge.cat-it { background: #3f4f9a; }
-  .badge.cat-etc { background: #6c726e; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); }
-  .ad-slot { background: #f3efe6; border: 1px dashed var(--gold); border-radius: 10px; padding: 20px; text-align: center; color: #7a6c5d; margin: 20px 0; font-size: 13px; }
-  .site-footer { border-top: 1px solid var(--border); padding: 26px 0 40px; font-size: 13px; color: var(--muted); }
-  .footer-inner { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-  .site-footer a { color: var(--muted); text-decoration: none; margin-left: 14px; }
-  .site-footer a:hover { color: var(--forest); }
-  .note { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  @media (max-width: 640px) {
-    .header-inner { height: 54px; }
-    .brand { font-size: 16px; }
-    .site-nav { gap: 12px; font-size: 13px; }
-  }
-</style>
-</head>
-<body>
-<header class="site-header"><div class="wrap header-inner"><a class="brand" href="/">ACADEMY<span>ARCHIVE</span></a><nav class="site-nav"><a href="/#regions">지역 찾기</a><a href="/about.html">데이터 안내</a></nav></div></header>
-
-<main><div class="wrap">
-  <nav class="crumbs"><a href="/">홈</a> › <span>데이터 안내</span></nav>
-  <article class="card" style="padding:26px 26px;">
-    <h1 style="margin:0 0 14px;font-size:26px;">데이터 안내</h1>
-    
-<p><strong>ACADEMY ARCHIVE</strong>는 전국 학원·교습소의 교육청 등록 현황과 교습비를 시·군·구별로 찾아볼 수 있게 정리한 공개 정보 아카이브입니다.</p>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1F5D45">
+<link rel="manifest" href="/manifest.webmanifest?v=1">
+<link rel="icon" href="/favicon.ico?v=1" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/icon.svg?v=1">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=1">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=1">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=1">
+<title>데이터 안내 | 우리동네좋은학원</title><meta name="description" content="우리동네좋은학원 데이터 출처와 교습비 기준 안내"><meta name="robots" content="index,follow">
+<link rel="canonical" href="https://academy-archive-34d.pages.dev/about.html"><meta property="og:url" content="https://academy-archive-34d.pages.dev/about.html"><meta property="og:title" content="데이터 안내 | 우리동네좋은학원"><meta property="og:description" content="우리동네좋은학원 데이터 출처와 교습비 기준 안내">
+<meta property="og:type" content="website"><meta property="og:site_name" content="우리동네좋은학원">
+<meta property="og:image" content="https://academy-archive-34d.pages.dev/og-card.png?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/png"><meta property="og:image:alt" content="우리동네좋은학원 — 전국 학원·교습소 교습비 한눈에">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="데이터 안내 | 우리동네좋은학원"><meta name="twitter:description" content="우리동네좋은학원 데이터 출처와 교습비 기준 안내"><meta name="twitter:image" content="https://academy-archive-34d.pages.dev/og-card.png?v=1"><meta name="twitter:image:alt" content="우리동네좋은학원 — 전국 학원·교습소 교습비 한눈에">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="/css/site.css?v=6585f8a067"><script src="/js/search.js?v=f5ccabe7b1"></script><script src="/js/app.js?v=f5ccabe7b1"></script></head><body><a class="skip" href="#main">본문 바로가기</a><header class="top"><div class="top-in"><a class="brand" href="/"><svg class="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><defs><linearGradient id="aalg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F7A5C"/><stop offset="1" stop-color="#173D2E"/></linearGradient></defs><rect x="1" y="1" width="30" height="30" rx="9" fill="url(#aalg)"/><path d="M5.6 13.1 16 8.1l10.4 5-10.4 5-10.4-5z" fill="#fff"/><path d="M9.6 15.5v3.9c0 1.7 2.9 3 6.4 3s6.4-1.3 6.4-3v-3.9L16 19.1l-6.4-3.6z" fill="#F3D9A4"/><path d="M26.4 13.2v6.1" stroke="#F3D9A4" stroke-width="1.7" stroke-linecap="round"/><circle cx="26.4" cy="20.1" r="1.35" fill="#F3D9A4"/></svg><span>우리동네<em>좋은학원</em></span></a><div class="top-right"><div class="top-pills"><button type="button" class="top-pill" data-open-favs="1">★ 찜 <span class="tp-n" data-fav-count hidden></span></button><button type="button" class="top-pill" data-open-compare="1">⚖️ 비교 <span class="tp-n" data-cmp-count hidden></span></button></div><a class="top-link" href="/about.html">데이터 안내</a><span class="std-badge num">기준일 2026-12-21</span></div></div><div class="top-search"><div class="hsearch" role="search"><span class="bs-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span><input id="gs" type="search" placeholder="지역·과목·동네 검색 (예: 목포 수학, 옥암동)" autocomplete="off" aria-label="지역·과목·동네 검색" aria-controls="gsd" aria-expanded="false"><button type="button" class="bs-clear" data-clear="gs" aria-label="검색어 지우기">×</button><div id="gsd" role="listbox" aria-label="검색 결과"></div></div>
+<script>(function(){const i=document.getElementById('gs'),d=document.getElementById('gsd');let comp=false,act=-1;
+const L=()=>[...d.querySelectorAll('a')];
+function open(t){if(!t){d.style.display='none';i.setAttribute('aria-expanded','false');return}d.innerHTML=t;act=-1;d.style.display='block';i.setAttribute('aria-expanded','true')}
+function mark(){const ls=L();if(!ls.length){act=-1;return}act=(act+ls.length)%ls.length;ls.forEach((a,k)=>a.classList.toggle('act',k===act));try{ls[act].scrollIntoView({block:'nearest'})}catch(e){}}
+function show(){const q=i.value.trim();if(!window.ASearch){open('');return}
+ if(!q){window.ASearch.load().then(()=>{if(!i.value.trim())open(window.ASearch.suggest())});return}
+ window.ASearch.load().then(()=>{open(window.ASearch.results(q,12)||'<div class="empty"><b>검색 결과가 없습니다</b></div>')})}
+i.addEventListener('focus',()=>{window.ASearch&&window.ASearch.load().then(()=>{if(!i.value.trim())show()})});
+i.addEventListener('compositionstart',()=>{comp=true});i.addEventListener('compositionend',()=>{comp=false;show()});
+i.addEventListener('input',e=>{if(comp||e.isComposing)return;show()});i.addEventListener('search',show);
+window.addEventListener('ageo',()=>{if(d.style.display==='block')show();});
+i.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();mark()}else if(e.key==='ArrowUp'){e.preventDefault();act=act<=0?L().length-1:act-1;const ls=L();ls.forEach((a,k)=>a.classList.toggle('act',k===act));try{ls[act]&&ls[act].scrollIntoView({block:'nearest'})}catch(_){}}else if(e.key==='Enter'){const ls=L(),a=act>=0?ls[act]:ls[0];if(a){e.preventDefault();location.href=a.getAttribute('href')}}else if(e.key==='Escape'){open('')}});
+document.addEventListener('click',e=>{if(!i.contains(e.target)&&!d.contains(e.target))open('')})})();</script><div class="locbar" data-locbar></div></div></header><div class="wrap" id="main"><nav class="crumb"><a href="/">홈</a> &gt; <span aria-current="page">데이터 안내</span></nav><article class="card" style="padding:26px;">
+<p><strong>우리동네좋은학원</strong>는 전국 학원·교습소의 교육청 등록 현황과 교습비를 시·군·구별로 찾아볼 수 있게 정리한 공개 정보 아카이브입니다. 전남포스트가 운영합니다.</p>
 <h2 style="font-size:18px;margin:22px 0 8px;">수록 현황</h2>
 <ul>
   <li>총 등록 학원·교습소: <strong>138,459곳</strong> (학원 95,260곳 · 교습소 43,199곳)</li>
   <li>교습비 공개: <strong>118,877곳</strong> (85.9%)</li>
   <li>지역: 전국 <strong>235개 시·군·구</strong> · 17개 시·도</li>
   <li>기준일: 2026-12-21 수집 · 데이터 ⓒ 공공데이터포털 및 각 시·도교육청</li>
+</ul>
+<h2 style="font-size:18px;margin:22px 0 8px;">편리한 기능</h2>
+<ul>
+  <li><strong>내 위치 기준 가까운 순</strong> — 📍 내 위치 기준을 누르면 가까운 시·군·구를 자동으로 찾아 검색 결과·지역 바로가기에서 우선 보여 드립니다. 위치는 브라우저에만 저장됩니다.</li>
+  <li><strong>과목·동네·학년 스마트 필터</strong> — 유아·초등, 중·고등, 영어·수학, 예체능, 코딩, <b>독서실 제외</b> 필터와 동네(읍·면·동) 칩으로 빠르게 좁혀 볼 수 있습니다.</li>
+  <li><strong>분야별 교습비 시세 차트</strong> — 시·군·구 페이지 상단에서 분류별 학원 수와 교습비 중위값을 막대로 비교합니다.</li>
+  <li><strong>학원 나란히 비교(최대 4곳)</strong> — 카드의 ⚖️ 비교를 눌러 분류·과정 수·최저/중위/최고 교습비·정원·동네·전화·출처를 표로 비교합니다.</li>
+  <li><strong>★ 찜한 학원과 상담 메모</strong> — 학원별 상담 메모를 남기고 브라우저에 저장해 다시 볼 수 있습니다.</li>
+  <li><strong>상세 모달</strong> — 과정별 교습비 표, 교습비 해석 안내, 네이버 지도·카카오맵·전화 걸기·링크 복사, 학원 상담 전 체크리스트 5가지를 제공합니다.</li>
 </ul>
 <h2 style="font-size:18px;margin:22px 0 8px;">데이터 출처</h2>
 <ul>
@@ -109,7 +54,7 @@
   <li>교습비는 교육청에 등록·신고된 <strong>과정별 금액</strong>입니다. 과정마다 기간·주당 횟수·대상이 달라 금액이 다릅니다.</li>
   <li>목록의 금액은 해당 학원에서 공개한 교습비의 <strong>최저~최고 범위</strong>이며, 카드를 누르면 과정별 금액을 볼 수 있습니다.</li>
   <li>교재비·모의고사비·재료비·급식비·차량비 등은 포함되지 않을 수 있으므로 실제 수강료는 학원에 직접 확인하세요.</li>
-  <li>일부 교육청 자료는 <strong>총교습비</strong>(과정 전체 기간 기준)만 공개되어 월 환산 금액과 다를 수 있습니다.</li>
+  <li><strong>독서실 일일권·시간권</strong>(예: 4,000원)이나 <strong>직업과정 전체 기간 총액</strong>이 섞여 있을 수 있습니다. 과정명과 단위를 확인하고 시세 차트·목록에서는 '독서실 제외' 필터를 활용하세요.</li>
 </ul>
 <h2 style="font-size:18px;margin:22px 0 8px;">유의사항</h2>
 <ul>
@@ -117,9 +62,4 @@
   <li>정보의 정확성을 보장하지 않으며, 수강 계약 전 학원과 교육청에 최신 정보를 확인하시기 바랍니다.</li>
   <li>문의: <a href="mailto:champ8@naver.com">champ8@naver.com</a></li>
 </ul>
-
-  </article>
-</div></main>
-<footer class="site-footer"><div class="wrap footer-inner"><span>데이터: 교육부 나이스(NEIS) 학원·교습소 현황 · 한국교육학술정보원 · 시·도교육청 공공데이터</span><span><a href="/about.html">데이터 안내</a><a href="/privacy.html">개인정보처리방침</a><a href="mailto:champ8@naver.com">champ8@naver.com</a></span></div></footer>
-</body>
-</html>
+</article><footer><span>출처: 교육부 나이스(NEIS) 학원·교습소 현황 · 한국교육학술정보원 · 시·도교육청 공개데이터 · 기준일 <b class="num">2026-12-21</b></span><span class="ft-links"><a href="/about.html">데이터 안내</a><a href="/privacy.html">개인정보처리방침</a><a href="mailto:champ8@naver.com">정정·문의 champ8@naver.com</a></span><div class="ft-brand"><span class="ft-by">우리동네좋은학원 · 전남포스트 운영</span><a class="ft-jp" href="https://jeonnampost.kr/" target="_blank" rel="noopener" aria-label="전남포스트 본지 홈페이지로 이동"><img src="/brand/jeonnampost-h.png" alt="전남포스트" width="110" height="40"><span class="ft-go">본지 ↗</span></a></div></footer><nav class="mnav" aria-label="빠른 이동(모바일)"><a href="/" class="on" aria-current="page"><span class="mni" aria-hidden="true">🏠</span><span>홈</span></a><a href="#search" data-mnav-search="1"><span class="mni" aria-hidden="true">🔎</span><span>검색</span></a><a href="#near" data-loctog="near"><span class="mni" aria-hidden="true">📍</span><span>내 주변</span></a><a href="#compare" data-open-compare="1"><span class="mni" aria-hidden="true">⚖️</span><span>비교</span><span class="mn-badge" data-cmp-count hidden></span></a><a href="#favs" data-open-favs="1"><span class="mni" aria-hidden="true">★</span><span>찜</span><span class="mn-badge" data-fav-count hidden></span></a></nav></div></body></html>

@@ -1,23 +1,30 @@
 #!/usr/bin/env python3
-"""Academy Archive 실브라우저 검증 + 스크린샷 (Playwright).
+"""우리동네좋은학원 실브라우저 검증 + 스크린샷 (Playwright).
 
-로컬 dist/ 를 띄워 검증하거나, `--base https://academy-archive-34d.pages.dev`
-처럼 실제 배포 주소로 검증한다.
+로컬 dist/ 를 검증하거나, `--base https://academy-archive-34d.pages.dev` 로 라이브를 검증한다.
 
-  python3 scripts/verify_site.py                 # 로컬 dist/ 검증
-  python3 scripts/verify_site.py --base URL --tag live
+  python3 scripts/verify_site.py                                  # 로컬 dist/ 검증
+  python3 scripts/verify_site.py --base URL --tag live            # 라이브 검증
+  python3 scripts/verify_site.py --out screenshots/upgrade-1221   # 스크린샷 폴더 지정
 
-검증 항목: 홈·지역 페이지 로딩, 지역 검색, 학원명/과목 검색, 분류 필터,
-정렬, 상세 모달, 모바일 가로 오버플로, 콘솔/페이지/요청 오류 0건.
+검증 항목 (데스크톱 1440 · 모바일 390 · 위치 미허용 컨텍스트):
+  브랜드(우리동네좋은학원)·타이틀·매니페스트·OG, 홈 큰 검색창(48px)·지우기 버튼·검색 드롭다운,
+  내 위치 기준 가까운 순(목포시)·전국 보기 전환, 목포 수학/수학/옥암동/피아노/독서실 검색,
+  목포시 페이지 동네 칩·스마트 칩·독서실 제외·분야별 시세 차트·분류·정렬·교습비 공개만,
+  ⚖️ 비교함(최대 4곳) 담기·하단 바·비교 모달·저장 유지, ★ 찜·상담 메모 모달·저장 유지,
+  상세 모달(과정별 교습비·해석 안내·상담 체크리스트·전화·네이버/카카오 지도·링크 복사),
+  해시 딥링크, 헤더 전역 검색(#gs), 가까운 시·군·구 이동, 강남구 페이지, 모바일 하단 5탭,
+  가로 오버플로 0, 콘솔·페이지 오류 0, 실패 요청 0.
 """
 from __future__ import annotations
 
 import argparse
 import functools
 import http.server
+import json
+import os
 import socketserver
 import threading
-import time
 import urllib.parse
 from pathlib import Path
 
@@ -25,6 +32,13 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
+DEFAULT_OUT = ROOT / "screenshots" / "upgrade-1221"
+BRAND = "우리동네좋은학원"
+BRAND_SHORT = "우리동네좋은학원"
+MANIFEST_NAME = "우리동네좋은학원 — 전국 학원·교습소 교습비 비교"
+MOKPO = {"latitude": 34.7916, "longitude": 126.3859}
+EXE = Path("/workspace/.pw/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell")
+LIBS = "/workspace/.libs/usr/lib/x86_64-linux-gnu:/workspace/.sysroot/usr/lib/x86_64-linux-gnu"
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -46,196 +60,573 @@ def q(s: str) -> str:
     return urllib.parse.quote(s)
 
 
+def unq(s: str | None) -> str:
+    return urllib.parse.unquote(s or "")
+
+
+def launch_kwargs():
+    env = dict(os.environ)
+    cur = env.get("LD_LIBRARY_PATH", "")
+    if EXE.exists():
+        env["LD_LIBRARY_PATH"] = LIBS + (":" + cur if cur else "")
+        return {"executable_path": str(EXE), "env": env}
+    return {"env": env}
+
+
 def run(base: str, tag: str, out_dir: Path):
     out_dir.mkdir(parents=True, exist_ok=True)
-    report = {"base": base, "checks": [], "errors": [], "shots": []}
+    report = {"base": base, "tag": tag, "checks": [], "errors": [], "failed_requests": [], "shots": [], "metrics": {}}
 
     def check(name, ok, detail=""):
         report["checks"].append({"name": name, "ok": bool(ok), "detail": str(detail)})
         print(("PASS  " if ok else "FAIL  ") + name + (f" — {detail}" if detail else ""))
 
+    def shot(page, name, full=False):
+        p = out_dir / f"{tag}-{name}.png"
+        page.screenshot(path=str(p), full_page=full)
+        report["shots"].append(str(p))
+
+    def wait_cards(page, timeout=20000):
+        page.wait_for_function(
+            "() => document.querySelectorAll('#list .ac-card').length > 0 && getComputedStyle(document.getElementById('skeleton')).display === 'none'",
+            timeout=timeout)
+
+    def overflow_ok(page):
+        ov = page.evaluate("({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth})")
+        return ov["sw"] <= ov["cw"] + 1, ov
+
     with sync_playwright() as p:
-        browser = p.chromium.launch()
-        errs = []
-        failed_requests = []
+        browser = p.chromium.launch(**launch_kwargs())
+        errs, failed = [], []
 
         def wire(page):
             page.on("console", lambda m: errs.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
             page.on("pageerror", lambda e: errs.append(f"pageerror: {e}"))
-            page.on("requestfailed", lambda r: failed_requests.append(f"{r.url} :: {r.failure}") if "/data/" not in r.url or True else None)
+            page.on("requestfailed", lambda r: failed.append(f"{r.url} :: {r.failure}"))
 
-        # ---------- 데스크톱 ----------
-        ctx = browser.new_context(viewport={"width": 1440, "height": 1000}, device_scale_factor=1)
+        # ======================= 데스크톱 1440 (위치: 목포) =======================
+        ctx = browser.new_context(viewport={"width": 1440, "height": 1000}, device_scale_factor=1,
+                                  geolocation=MOKPO, permissions=["geolocation", "clipboard-read", "clipboard-write"], locale="ko-KR")
         page = ctx.new_page()
         wire(page)
         page.goto(base + "/", wait_until="networkidle")
-        page.wait_for_timeout(500)
-        h1 = page.locator("h1").inner_text()
-        check("홈 h1", "학원" in h1, h1.replace("\n", " "))
-        stat_first = page.locator(".stat .num").first.inner_text()
-        check("홈 총 수록 통계 표시", stat_first.replace(",", "").isdigit() and int(stat_first.replace(",", "")) > 100000, stat_first)
-        chips_total = page.locator(".region-chip").count()
-        chips_visible = page.locator(".region-chip:not(.hide)").count()
-        check("홈 지역 칩 렌더", chips_total > 200 and chips_visible == chips_total, f"{chips_visible}/{chips_total}")
-        page.screenshot(path=str(out_dir / f"{tag}-home-desktop.png"))
-        page.screenshot(path=str(out_dir / f"{tag}-home-desktop-full.png"), full_page=True)
+        page.wait_for_timeout(1500)
 
-        # 지역 검색: 목포
-        page.fill("#q", "목포")
-        page.wait_for_timeout(300)
-        vis = page.locator(".region-chip:not(.hide)")
-        vis_names = [vis.nth(i).inner_text() for i in range(vis.count())]
-        check("홈 지역 검색 '목포'", vis.count() >= 1 and any("목포" in n for n in vis_names), f"{vis.count()}개: {vis_names[:4]}")
-        page.screenshot(path=str(out_dir / f"{tag}-home-search-mokpo.png"))
-        # 검색 결과 클릭 → 목포시 페이지
-        vis.first.click()
-        page.wait_for_load_state("networkidle")
-        page.wait_for_timeout(700)
-        check("지역 검색 → 목포시 이동", "목포시" in page.locator("h1").inner_text(), page.url)
-
-        # ---------- 목포시 페이지 ----------
-        page.wait_for_selector(".ac-card", timeout=15000)
-        n_cards = page.locator(".ac-card").count()
-        rc = page.locator("#resultCount").inner_text()
-        check("목포시 목록 로딩", n_cards > 0 and int(rc.replace(",", "")) == int(rc.replace(",", "")), f"카드 {n_cards}장 / 검색결과 {rc}곳")
-        page.screenshot(path=str(out_dir / f"{tag}-region-mokpo-desktop.png"))
-        # 검색
+        check("홈 h1", "학원" in page.locator("h1").inner_text(), page.locator("h1").inner_text().replace("\n", " "))
+        check("홈 브랜드 워드마크", page.locator(".brand").inner_text().strip() == BRAND, page.locator(".brand").inner_text().strip())
+        check("홈 title 브랜드", BRAND in page.title(), page.title())
+        check("og:site_name 브랜드", page.locator('meta[property="og:site_name"]').get_attribute("content") == BRAND)
+        sb = page.eval_on_selector("#q", "e => { const r=e.getBoundingClientRect(), s=getComputedStyle(e); return {h:r.height, fs:s.fontSize, mh:s.minHeight}; }")
+        check("홈 큰 검색창 48px 이상·16px", sb["h"] >= 48 and sb["fs"] == "16px", sb)
+        stat = page.locator(".quick-stats").inner_text()
+        check("홈 통계(138,459곳)", "138,459" in stat, stat.replace("\n", " ")[:80])
+        pri_n = page.locator("#priorityGrid .region-chip").count()
+        pri_txt = page.locator("#priorityGrid .region-chip").first.inner_text()
+        check("전남·광주 우선 지역 칩 27개", pri_n == 27 and "목포시" in page.locator("#priorityGrid").inner_text(), f"{pri_n}개·첫칩 {pri_txt}")
+        chips_total = page.locator(".sido-block .region-chip").count()
+        check("전국 시·군·구 칩 235개", chips_total == 235, chips_total)
+        subj_n = page.locator(".subjcard").count()
+        check("과목별로 찾기 카드", subj_n >= 6, f"{subj_n}개")
+        # 지우기 버튼
         page.fill("#q", "수학")
         page.wait_for_timeout(400)
-        rc2 = page.locator("#resultCount").inner_text()
-        check("목포시 '수학' 검색", int(rc2.replace(",", "")) < int(rc.replace(",", "")) and page.locator(".ac-card").count() > 0, f"{rc} → {rc2}곳")
-        page.screenshot(path=str(out_dir / f"{tag}-region-mokpo-search-math.png"))
-        # 필터 초기화 후 분류 필터
+        check("검색 드롭다운 열림", page.locator("#qd").is_visible())
+        page.click('[data-clear="q"]')
+        page.wait_for_timeout(200)
+        check("검색창 × 지우기", page.input_value("#q") == "")
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(200)
+        # 위치 바 (권한 허용 → 무음 자동 좌표 → 목포시)
+        try:
+            page.wait_for_function("() => { const e=document.querySelector('[data-locbar] .locbadge.on'); return e && e.textContent.includes('목포시'); }", timeout=8000)
+            loc_on = True
+        except Exception:
+            loc_on = False
+        loc_txt = page.locator("[data-locbar]").first.inner_text().replace("\n", " ")
+        check("내 위치 기준 자동 연결 · 목포시", loc_on and "현재 위치 기준" in loc_txt and "목포시" in loc_txt, loc_txt)
+        near_txt = page.locator("#nearHome").inner_text().replace("\n", " ")
+        check("홈 내 주변 바로가기 카드", page.locator("#nearHome").is_visible() and "목포시" in near_txt and "수학" in near_txt, near_txt[:100])
+        # 위치 토글
+        page.locator('[data-loctog="nation"]').first.click()
+        page.wait_for_timeout(350)
+        off_txt = page.locator("[data-locbar]").first.inner_text().replace("\n", " ")
+        check("전국 보기 전환", "전국 기준으로 보는 중" in off_txt, off_txt[:70])
+        page.locator('[data-loctog="near"]').first.click()
+        page.wait_for_timeout(350)
+        on_txt = page.locator("[data-locbar]").first.inner_text().replace("\n", " ")
+        check("내 위치 기준으로 복귀", "현재 위치 기준" in on_txt and "목포시" in on_txt, on_txt[:70])
+        # 검색 드롭다운 시나리오
+        searches = {}
+        for qq, expect_slug, expect_q in [("목포 수학", "전라남도-목포시", "수학"), ("수학", "전라남도-목포시", "수학"),
+                                           ("옥암동", "전라남도-목포시", "옥암동"), ("피아노", "전라남도-목포시", "피아노"),
+                                           ("독서실", "전라남도-목포시", "독서실")]:
+            page.fill("#q", qq)
+            page.wait_for_timeout(500)
+            links = page.locator("#qd a")
+            first = unq(links.first.get_attribute("href")) if links.count() else ""
+            ftxt = links.first.inner_text().replace("\n", " ") if links.count() else ""
+            ok = links.count() > 0 and f"/region/{expect_slug}.html" in first and f"q={expect_q}" in first
+            if qq == "수학":
+                ok = ok and "목포시" in ftxt and "📍" in ftxt
+            check(f"검색 '{qq}' → {expect_slug} ?q={expect_q}", ok, f"{first} · {ftxt[:60]}")
+            searches[qq] = ftxt
+        page.fill("#q", "강남구 영어")
+        page.wait_for_timeout(500)
+        g_first = unq(page.locator("#qd a").first.get_attribute("href"))
+        check("검색 '강남구 영어' → 강남구 ?q=영어", "/region/서울특별시-강남구.html" in g_first and "q=영어" in g_first, g_first)
+        # 과목 카드 클릭 → 검색창 채워짐 + 드롭다운
         page.fill("#q", "")
+        page.wait_for_timeout(200)
+        page.locator('.subjcard[data-q="수학"]').click()
+        page.wait_for_timeout(500)
+        check("과목 카드 클릭 → 검색 실행", page.input_value("#q") == "수학" and page.locator("#qd").is_visible() and page.locator("#qd a").count() > 0)
+        page.fill("#q", "")
+        page.wait_for_timeout(200)
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(150)
+        # 지역 빠른 필터
+        page.fill("#rq", "목포")
         page.wait_for_timeout(300)
-        fbtn = page.locator(".fbtn").nth(1)
-        cat_name = fbtn.get_attribute("data-cat")
-        fbtn.click()
-        page.wait_for_timeout(400)
-        rc3 = page.locator("#resultCount").inner_text()
-        check("목포시 분류 필터", fbtn.get_attribute("class").find("active") >= 0 and int(rc3.replace(",", "")) > 0, f"{cat_name} → {rc3}곳")
-        # 교습비 공개만
-        page.locator(".fbtn").first.click()
+        vis_chips = page.locator(".sido-block .region-chip:not(.hide)")
+        vis_names = [vis_chips.nth(i).inner_text() for i in range(vis_chips.count())]
+        check("지역 빠른 필터 '목포'", vis_chips.count() >= 1 and all("목포" in n for n in vis_names), f"{vis_chips.count()}개: {vis_names[:3]}")
+        page.click('[data-clear="rq"]')
         page.wait_for_timeout(200)
-        page.check("#feeOnly")
+        # 푸터
+        ft = page.locator("footer").inner_text()
+        jp_href = page.locator("footer a.ft-jp").get_attribute("href")
+        check("푸터 전남포스트 본지 링크·이메일", "jeonnampost.kr" in (jp_href or "") and "champ8@naver.com" in ft and BRAND in ft, f"{jp_href} · {len(ft)}자")
+        shot(page, "01-home-desktop")
+        shot(page, "02-home-desktop-full", full=True)
+
+        # 검색 결과 클릭 → 목포시 ?q=수학
+        page.fill("#q", "목포 수학")
+        page.wait_for_timeout(500)
+        page.locator("#qd a").first.click()
+        page.wait_for_load_state("networkidle")
+        wait_cards(page)
         page.wait_for_timeout(400)
-        rc4 = page.locator("#resultCount").inner_text()
-        check("교습비 공개만 토글", int(rc4.replace(",", "")) > 0, f"{rc4}곳")
-        page.uncheck("#feeOnly")
-        page.wait_for_timeout(200)
-        # 정렬: 교습비 높은순
+        check("검색 클릭 → 목포시 딥링크 이동", "목포시" in page.locator("h1").inner_text() and "q=" in page.url, unq(page.url)[-60:])
+        rc_deep = page.locator("#resultCount").inner_text().replace(",", "")
+        check("목포시 ?q=수학 결과 수", page.input_value("#q") == "수학" and 0 < int(rc_deep) < 504, f"수학 → {rc_deep}곳 / 전체 504곳")
+        report["metrics"]["mokpo_math"] = int(rc_deep)
+
+        # ======================= 목포시 페이지 =======================
+        h1 = page.locator("h1").inner_text()
+        check("목포시 h1", "목포시" in h1 and "학원" in h1, h1.replace("\n", " ")[:60])
+        # 차트
+        rows = page.locator(".chart-row")
+        chart_txt = page.locator(".chartcard").inner_text().replace("\n", " ")
+        check("분야별 교습비 시세 차트 6개 분류", rows.count() == 6 and "입시·보습" in chart_txt and "예체능" in chart_txt and "원" in chart_txt and "독서실 일일권 제외" in chart_txt, f"{rows.count()}행")
+        bar_w = page.eval_on_selector(".chart-bar i", "e => e.getBoundingClientRect().width")
+        check("시세 막대 렌더", bar_w > 10, f"{bar_w:.0f}px")
+        # 동네 칩
+        dchips = page.locator(".dchip")
+        dchip_txt = [dchips.nth(i).inner_text().replace("\n", " ") for i in range(dchips.count())]
+        check("동네 칩 10개 내외 + 옥암동", dchips.count() >= 10 and any("옥암동" in t for t in dchip_txt) and any("상동" in t for t in dchip_txt), f"{dchips.count()}개: {dchip_txt[:4]}")
+        # 스마트 칩
+        smart_txt = [page.locator(".schip").nth(i).inner_text() for i in range(page.locator(".schip").count())]
+        check("스마트 칩 6종", page.locator(".schip").count() == 6 and all(k in " ".join(smart_txt) for k in ["유아·초등", "중·고등", "영어·수학", "예체능", "코딩", "독서실 제외"]), smart_txt)
+        # 검색 초기화
+        page.fill("#q", "")
+        page.wait_for_timeout(450)
+        rc_all = page.locator("#resultCount").inner_text().replace(",", "")
+        check("목포시 전체 목록 504곳", int(rc_all) == 504, rc_all)
+        shot(page, "03-mokpo-desktop-top")
+        # 동네 필터
+        page.locator('.dchip[data-dong="옥암동"]').click()
+        page.wait_for_timeout(450)
+        rc_dong = page.locator("#resultCount").inner_text().replace(",", "")
+        first_meta = page.locator(".ac-card .ac-meta").first.inner_text()
+        check("동네 칩 '옥암동' 필터", int(rc_dong) == 144 and "옥암동" in first_meta, f"{rc_dong}곳 · {first_meta}")
+        shot(page, "04-mokpo-dong-okam")
+        page.locator('.dchip[data-dong=""]').click()
+        page.wait_for_timeout(350)
+        # 독서실 제외
+        page.locator('.schip[data-smart="rd"]').click()
+        page.wait_for_timeout(400)
+        rc_nord = page.locator("#resultCount").inner_text().replace(",", "")
+        rd_badge = page.locator(".ac-card .badge", has_text="독서실").count()
+        check("스마트 필터 '독서실 제외'", 0 < int(rc_nord) < 504 and rd_badge == 0, f"504 → {rc_nord}곳 · 독서실 배지 {rd_badge}")
+        page.locator('.schip[data-smart="rd"]').click()
+        page.wait_for_timeout(350)
+        # 유아·초등
+        page.locator('.schip[data-smart="elem"]').click()
+        page.wait_for_timeout(400)
+        rc_elem = page.locator("#resultCount").inner_text().replace(",", "")
+        check("스마트 필터 '유아·초등'", 0 < int(rc_elem) < 504, f"{rc_elem}곳")
+        page.locator('.schip[data-smart="elem"]').click()
+        page.wait_for_timeout(350)
+        # 분류 필터
+        page.locator('.fbtn[data-cat="예체능"]').click()
+        page.wait_for_timeout(400)
+        rc_art = page.locator("#resultCount").inner_text().replace(",", "")
+        first_cat = page.locator(".ac-card .ac-top .badge").first.inner_text()
+        check("분류 필터 '예체능'", int(rc_art) == 146 and first_cat == "예체능", f"{rc_art}곳 · {first_cat}")
+        page.locator('.fbtn[data-cat="ALL"]').click()
+        page.wait_for_timeout(350)
+        # 정렬
         page.select_option("#sort", "price_desc")
         page.wait_for_timeout(400)
-        first_price = page.locator(".ac-card .ac-price").first.inner_text()
-        check("정렬(교습비 높은순)", "원" in first_price, first_price)
+        first_desc = page.locator(".ac-card .ac-price").first.inner_text()
         page.select_option("#sort", "price_asc")
+        page.wait_for_timeout(400)
+        first_asc = page.locator(".ac-card .ac-price").first.inner_text()
+        check("정렬(교습비 높은순/낮은순)", "원" in first_desc and "원" in first_asc and first_desc != first_asc, f"{first_desc} vs {first_asc}")
+        # 교습비 공개만
+        page.check("#feeOnly")
+        page.wait_for_timeout(400)
+        rc_fee = page.locator("#resultCount").inner_text().replace(",", "")
+        check("교습비 공개만 토글", 0 < int(rc_fee) < 504, f"{rc_fee}곳")
+        page.uncheck("#feeOnly")
+        page.wait_for_timeout(350)
+        # 로컬 검색 (동네 우선 + 옥암동 수학)
+        page.fill("#q", "옥암동 수학")
+        page.wait_for_timeout(450)
+        rc_local = page.locator("#resultCount").inner_text().replace(",", "")
+        check("로컬 검색 '옥암동 수학'", 0 < int(rc_local) <= 144 and all("옥암동" in page.locator(".ac-card .ac-meta").nth(i).inner_text() for i in range(min(3, page.locator(".ac-card").count()))), f"{rc_local}곳")
+        shot(page, "05-mokpo-local-search")
+        page.click("#resetBtn")
+        page.wait_for_timeout(400)
+        check("필터 초기화 버튼", page.input_value("#q") == "" and page.locator("#resultCount").inner_text().replace(",", "") == "504")
+
+        # ---- ⚖️ 비교함 ----
+        cards = page.locator("#list .ac-card")
+        first_name = cards.nth(0).locator(".ac-name").inner_text()
+        second_name = cards.nth(1).locator(".ac-name").inner_text()
+        cards.nth(0).locator("[data-cmp-toggle]").click()
+        page.wait_for_timeout(250)
+        cards.nth(1).locator("[data-cmp-toggle]").click()
         page.wait_for_timeout(300)
-        page.locator(".fbtn").first.click()
-        page.wait_for_timeout(300)
-        # 상세 모달
-        page.locator(".ac-card").first.click()
+        tray_visible = page.locator("#cmpTray").is_visible()
+        tray_n = page.locator("#ctrayN").inner_text()
+        go_txt = page.locator("#ctrayGo").inner_text()
+        check("비교함 담기 → 하단 바", tray_visible and tray_n == "2" and "2곳" in go_txt and "비교 중" in cards.nth(0).locator("[data-cmp-toggle]").inner_text(), f"{tray_n}곳 · {go_txt}")
+        shot(page, "06-mokpo-compare-tray")
+        page.locator("#ctrayGo").click()
+        page.wait_for_timeout(400)
+        cols = page.locator("#cmpModal .cmpcol")
+        mtxt = page.locator("#cmpModal").inner_text().replace("\n", " ")
+        modal_fields = all(k in mtxt for k in ["분류", "과정 수", "교습비 최저 ~ 최고", "교습비 출처", "정원", "동네", "전화", "네이버지도", "카카오맵"])
+        check("비교 모달 (2곳 나란히)", (not page.locator("#cmpModal").get_attribute("hidden") is not None) and cols.count() == 2 and modal_fields and first_name[:6] in mtxt and second_name[:6] in mtxt, f"{cols.count()}열 · {first_name[:12]} / {second_name[:12]}")
+        check("비교 모달 최저 표시", page.locator("#cmpModal .cmp-price b").count() >= 2, page.locator("#cmpModal .cmp-price b").first.inner_text())
+        shot(page, "07-mokpo-compare-modal")
+        page.locator("#cmpModal .cmodal-x").click()
+        page.wait_for_timeout(250)
+        # 3곳째도 담기 (최대 4)
+        cards.nth(2).locator("[data-cmp-toggle]").click()
+        page.wait_for_timeout(200)
+        check("비교함 3곳째 담기", page.locator("#ctrayN").inner_text() == "3")
+
+        # ---- 상세 모달 + 찜/메모 ----
+        cards.nth(0).locator(".ac-main").click()
         page.wait_for_timeout(500)
         dlg_open = page.evaluate("document.getElementById('detail').open")
         dname = page.locator("#dName").inner_text()
+        fees_n = page.locator("#dFees tbody tr").count()
+        info_n = page.locator("#dInfo tr").count()
+        dlg_txt = page.locator("#detail").text_content() or ""
         check("상세 모달 열림", bool(dlg_open) and len(dname) > 0, dname)
-        page.screenshot(path=str(out_dir / f"{tag}-region-mokpo-modal-desktop.png"))
-        page.locator("#dClose").click()
-        page.wait_for_timeout(300)
+        check("상세 모달 과정별 교습비 표", fees_n > 0 and info_n == 8, f"과정 {fees_n}행 · 기본정보 {info_n}행")
+        check("상세 모달 교습비 해석 안내(일일권)", "교습비 해석 안내" in dlg_txt and "일일권" in dlg_txt and "월 단위" in dlg_txt)
+        check("상세 모달 상담 체크리스트 5가지", "학원 상담 전 체크리스트 5가지" in dlg_txt and "기타경비 6종" in dlg_txt and "최근 교습비" in dlg_txt)
+        tel_href = page.locator("#dTel").get_attribute("href")
+        mapn = page.locator("#dMapN").get_attribute("href")
+        mapk = page.locator("#dMapK").get_attribute("href")
+        check("상세 모달 전화·네이버지도·카카오맵", (tel_href or "").startswith("tel:") and "map.naver.com" in (mapn or "") and "map.kakao.com" in (mapk or ""), f"{tel_href} · {mapn[:40]}")
+        page.locator("#detail .checklist summary").click()
+        page.wait_for_timeout(200)
+        check("상세 모달 체크리스트 펼침", page.locator("#detail .checklist").get_attribute("open") is not None)
+        page.locator("#detail .guide summary").click()
+        page.wait_for_timeout(150)
+        page.evaluate("document.querySelector('#detail .dlg-inner').scrollTop = 0")
+        page.wait_for_timeout(200)
+        shot(page, "08-mokpo-detail-modal")
+        page.evaluate("document.querySelector('#detail .dlg-inner').scrollTop = document.querySelector('#detail .dlg-inner').scrollHeight")
+        page.wait_for_timeout(250)
+        shot(page, "08b-mokpo-detail-modal-bottom")
+        page.evaluate("document.querySelector('#detail .dlg-inner').scrollTop = 0")
+        page.wait_for_timeout(150)
+        # 찜 + 메모
+        page.click("#dFav")
+        page.wait_for_timeout(250)
+        check("상세 모달 ★ 찜", "찜됨" in page.locator("#dFav").inner_text())
+        page.fill("#dNote", "레벨테스트 12/27 4시 · 셔틀 확인")
+        page.wait_for_timeout(250)
+        # 링크 복사
+        page.click("#dShare")
+        page.wait_for_timeout(350)
+        toast_txt = page.locator("#aaToast").inner_text() if page.locator("#aaToast").count() else ""
+        check("상세 모달 링크 복사 토스트", "복사" in toast_txt, toast_txt)
+        page.click("#dClose")
+        page.wait_for_timeout(250)
         check("상세 모달 닫힘", not page.evaluate("document.getElementById('detail').open"))
-        # 더 보기
-        if page.locator("#more").is_visible():
-            before = page.locator(".ac-card").count()
-            page.locator("#more").click()
-            page.wait_for_timeout(400)
-            after = page.locator(".ac-card").count()
-            check("더 보기 동작", after > before, f"{before} → {after}")
-        ov = page.evaluate("({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth})")
-        check("데스크톱 가로 오버플로 없음", ov["sw"] <= ov["cw"] + 1, f"{ov['sw']} vs {ov['cw']}")
 
-        # ---------- 강남구 페이지 ----------
-        slug_g = q("서울특별시-강남구")
-        page.goto(f"{base}/region/{slug_g}.html", wait_until="networkidle")
-        page.wait_for_selector(".ac-card", timeout=15000)
+        # ---- ★ 찜 모달 (데스크톱 상단 버튼) ----
+        check("상단 찜/비교 버튼 표시", page.locator(".top-pill[data-open-favs]").is_visible() and page.locator(".top-pill[data-open-compare]").is_visible())
+        page.locator(".top-pill[data-open-favs]").first.click()
         page.wait_for_timeout(400)
-        rc_g = page.locator("#resultCount").inner_text()
-        check("강남구 페이지 로딩", int(rc_g.replace(",", "")) > 1000, f"{rc_g}곳")
-        page.screenshot(path=str(out_dir / f"{tag}-region-gangnam-desktop.png"))
-        page.fill("#q", "대치동 수학")
+        fav_items = page.locator("#favModal .favitem")
+        fav_txt = page.locator("#favModal").inner_text().replace("\n", " ")
+        note_val = page.locator("#favModal .fav-note").first.input_value() if fav_items.count() else ""
+        check("★ 찜한 학원 모달", page.locator("#favModal").is_visible() and fav_items.count() == 1 and dname[:6] in fav_txt and "1곳" in page.locator("#favModalN").inner_text(), f"{fav_items.count()}개")
+        check("상담 메모 저장 표시", "레벨테스트" in note_val and "셔틀" in note_val, note_val)
+        page.fill("#favModal .fav-note", "레벨테스트 12/27 4시 · 셔틀 확인 · 형제 할인 문의")
+        page.wait_for_timeout(250)
+        shot(page, "09-mokpo-favorites-modal")
+        page.locator("#favModal .cmodal-x").click()
+        page.wait_for_timeout(200)
+
+        # 새로고침 후 저장 유지 확인
+        page.reload(wait_until="networkidle")
+        wait_cards(page)
         page.wait_for_timeout(500)
-        rc_g2 = page.locator("#resultCount").inner_text()
-        check("강남구 '대치동 수학' 검색", 0 < int(rc_g2.replace(",", "")) < int(rc_g.replace(",", "")), f"{rc_g} → {rc_g2}곳")
-        page.fill("#q", "")
-        page.wait_for_timeout(300)
-        page.locator(".ac-card").first.click()
+        tray_after = page.locator("#ctrayN").inner_text()
+        check("새로고침 후 비교함 유지 (3곳)", page.locator("#cmpTray").is_visible() and tray_after == "3", f"{tray_after}곳")
+        page.locator(".top-pill[data-open-favs]").first.click()
         page.wait_for_timeout(400)
-        fees = page.locator("#dFees tbody tr").count()
-        check("강남구 상세 모달 교습비 표", page.evaluate("document.getElementById('detail').open") and fees > 0, f"{fees}개 과정")
-        page.screenshot(path=str(out_dir / f"{tag}-region-gangnam-modal-desktop.png"))
+        note_after = page.locator("#favModal .fav-note").first.input_value()
+        check("새로고침 후 찜·메모 유지", page.locator("#favModal .favitem").count() == 1 and "형제 할인" in note_after, note_after)
+        page.locator("#favModal .cmodal-x").click()
+        page.wait_for_timeout(200)
+        # 비교함 비우기
+        page.locator("#ctrayGo").click()
+        page.wait_for_timeout(350)
+        check("새로고침 후 비교 모달 3곳", page.locator("#cmpModal .cmpcol").count() == 3)
+        page.locator("#cmpModal [data-cmp-clear]").click()
+        page.wait_for_timeout(300)
+        check("비교함 비우기", not page.locator("#cmpTray").is_visible() and page.locator("#cmpModal").get_attribute("hidden") is not None)
+
+        # ---- 해시 딥링크 ----
+        first_id = page.locator("#list .ac-card").first.get_attribute("data-id")
+        page.goto(f"{base}/region/{q('전라남도-목포시')}.html#{q(first_id)}", wait_until="networkidle")
+        wait_cards(page)
+        page.wait_for_timeout(600)
+        check("해시 딥링크 → 상세 모달", bool(page.evaluate("document.getElementById('detail').open")) and page.locator("#dName").inner_text() == first_name, first_id)
         page.keyboard.press("Escape")
         page.wait_for_timeout(200)
-        check("ESC로 모달 닫힘", not page.evaluate("document.getElementById('detail').open"))
+        check("ESC 로 모달 닫힘", not page.evaluate("document.getElementById('detail').open"))
 
-        # 해시 딥링크 확인 (첫 카드 id)
-        first_id = page.locator(".ac-card").first.get_attribute("data-id")
-        page.goto(f"{base}/region/{slug_g}.html#{urllib.parse.quote(first_id)}", wait_until="networkidle")
-        page.wait_for_timeout(900)
-        check("해시 딥링크 모달", bool(page.evaluate("document.getElementById('detail').open")))
+        # ---- 헤더 전역 검색(#gs) ----
+        page.fill("#gs", "강남구 영어")
+        page.wait_for_timeout(500)
+        gs_visible = page.locator("#gsd").is_visible()
+        gs_first = unq(page.locator("#gsd a").first.get_attribute("href")) if page.locator("#gsd a").count() else ""
+        check("헤더 전역 검색(#gs) '강남구 영어'", gs_visible and "/region/서울특별시-강남구.html" in gs_first and "q=영어" in gs_first, gs_first)
+        page.click('[data-clear="gs"]')
+        page.wait_for_timeout(200)
+        check("헤더 검색 × 지우기", page.input_value("#gs") == "")
+
+        # ---- 강남구 페이지 ----
+        page.goto(f"{base}/region/{q('서울특별시-강남구')}.html", wait_until="networkidle")
+        wait_cards(page)
+        page.wait_for_timeout(600)
+        rc_g = page.locator("#resultCount").inner_text().replace(",", "")
+        check("강남구 페이지 로딩", int(rc_g) == 3445, f"{rc_g}곳")
+        loc_link = page.locator("[data-locbar] a.loctab")
+        check("지역 페이지 '내 위치 가까운 목포시 보기' 링크", loc_link.count() == 1 and "목포시" in loc_link.first.inner_text(), loc_link.first.inner_text() if loc_link.count() else "")
+        near_block = page.locator(".related").inner_text().replace("\n", " ")
+        check("가까운 시·군·구 안내", "가까운 시·군·구" in near_block and "서초구" in near_block, near_block[:80])
+        page.fill("#q", "대치동 수학")
+        page.wait_for_timeout(500)
+        rc_g2 = page.locator("#resultCount").inner_text().replace(",", "")
+        check("강남구 '대치동 수학' 검색", 0 < int(rc_g2) < 3445, f"{rc_g} → {rc_g2}곳")
+        shot(page, "10-gangnam-desktop")
+        page.fill("#q", "")
+        page.wait_for_timeout(400)
+        page.locator("#list .ac-card .ac-main").first.click()
+        page.wait_for_timeout(450)
+        check("강남구 상세 모달", page.evaluate("document.getElementById('detail').open") and page.locator("#dFees tbody tr").count() > 0)
+        page.keyboard.press("Escape")
         ctx.close()
 
-        # ---------- 모바일 ----------
-        mctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        # ======================= 정적 페이지·자산·매니페스트 =======================
+        ctx2 = browser.new_context(viewport={"width": 1280, "height": 900}, locale="ko-KR")
+        p2 = ctx2.new_page()
+        wire(p2)
+        for path in ["/about.html", "/privacy.html", "/404.html"]:
+            resp = p2.goto(base + path, wait_until="domcontentloaded")
+            check(f"정적 페이지 {path}", resp is not None and resp.status == 200, resp.status if resp else "no resp")
+            t = p2.title()
+            check(f"{path} 브랜드·타이틀", BRAND in t and BRAND in p2.locator("body").inner_text(), t)
+        p2.goto(base + "/about.html", wait_until="networkidle")
+        atxt = p2.locator("body").inner_text()
+        check("about 기능 안내", all(k in atxt for k in ["내 위치 기준", "분야별 교습비 시세", "학원 나란히 비교", "상담 메모"]))
+        shot(p2, "11-about-desktop")
+        p2.goto(base + "/privacy.html", wait_until="networkidle")
+        check("privacy localStorage 안내", "localStorage" in p2.locator("body").inner_text())
+        for path in ["/sitemap.xml", "/robots.txt"]:
+            resp = p2.goto(base + path, wait_until="domcontentloaded")
+            check(f"정적 파일 {path}", resp is not None and resp.status == 200, resp.status if resp else "no resp")
+        p2.goto(base + "/robots.txt", wait_until="domcontentloaded")
+        check("robots.txt sitemap", "Sitemap:" in p2.locator("body").inner_text())
+
+        req = ctx2.request
+        r_man = req.get(base + "/manifest.webmanifest")
+        man = r_man.json() if r_man.ok else {}
+        check("manifest name/short_name", man.get("name") == MANIFEST_NAME and man.get("short_name") == BRAND_SHORT, f"{man.get('name')} / {man.get('short_name')}")
+        check("manifest 아이콘 4종", len(man.get("icons") or []) == 4 and man.get("theme_color") == "#1F5D45")
+        icon_ok = True
+        for f in ["icon-192.png", "icon-512.png", "icon-maskable-192.png", "icon-maskable-512.png", "apple-touch-icon.png",
+                  "favicon.ico", "favicon-16x16.png", "favicon-32x32.png", "icon.svg", "og-card.png", "og-card.webp", "brand/jeonnampost-h.png"]:
+            rr = req.get(base + "/" + f)
+            if rr.status != 200:
+                icon_ok = False
+        check("아이콘·OG·본지 로고 200", icon_ok)
+        r_idx = req.get(base + "/data/search_index.json")
+        idx_json = r_idx.json() if r_idx.ok else {}
+        idx_size = len(r_idx.body()) if r_idx.ok else 0
+        check("search_index.json 구조", len(idx_json.get("regions") or []) == 235 and len(idx_json.get("keywords") or []) >= 30 and len(idx_json.get("dongs") or []) >= 2000 and idx_size < 600000,
+              f"regions {len(idx_json.get('regions') or [])} · keywords {len(idx_json.get('keywords') or [])} · dongs {len(idx_json.get('dongs') or [])} · {idx_size/1024:.0f}KB")
+        r_geo = req.get(base + "/data/regions_geo.json")
+        geo_json = r_geo.json() if r_geo.ok else {}
+        check("regions_geo.json 235개", geo_json.get("count") == 235 and len(geo_json.get("regions") or []) == 235)
+        # 옛 브랜드 잔존 확인
+        leftover = []
+        for path in ["/", "/about.html", "/privacy.html", "/404.html", "/manifest.webmanifest", "/region/" + q("전라남도-목포시") + ".html"]:
+            rt = req.get(base + path).text()
+            if "ACADEMY ARCHIVE" in rt.upper().replace("ACADEMYARCHIVE", "ACADEMY ARCHIVE") or "Academy Archive" in rt:
+                leftover.append(path)
+        check("옛 영문 브랜드 잔존 0", len(leftover) == 0, leftover)
+        ctx2.close()
+
+        # ======================= 위치 미허용 컨텍스트 =======================
+        ngctx = browser.new_context(viewport={"width": 1280, "height": 900}, locale="ko-KR")
+        ngp = ngctx.new_page()
+        wire(ngp)
+        ngp.goto(base + "/", wait_until="networkidle")
+        ngp.wait_for_timeout(700)
+        ng_txt = ngp.locator("[data-locbar]").first.inner_text().replace("\n", " ")
+        check("위치 미허용: '내 위치 기준' 버튼 표시", "내 위치 기준" in ng_txt and "현재 위치 기준" not in ng_txt, ng_txt[:60])
+        ngp.fill("#q", "수학")
+        ngp.wait_for_timeout(500)
+        ng_first = ngp.locator("#qd a").first.inner_text().replace("\n", " ") if ngp.locator("#qd a").count() else ""
+        check("위치 없음: 전국 기준 '수학' 결과", ngp.locator("#qd a").count() > 0 and "수학" in ng_first and "목포시 · 수학" not in ng_first, ng_first[:70])
+        ngp.screenshot(path=str(out_dir / f"{tag}-12-home-nolocation.png"))
+        report["shots"].append(str(out_dir / f"{tag}-12-home-nolocation.png"))
+        ngctx.close()
+
+        # ======================= 모바일 390 =======================
+        mctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                   geolocation=MOKPO, permissions=["geolocation"], locale="ko-KR")
         mp = mctx.new_page()
         wire(mp)
         mp.goto(base + "/", wait_until="networkidle")
+        mp.wait_for_timeout(1500)
+        mnav = mp.locator(".mnav")
+        mnav_labels = [mnav.locator("a").nth(i).inner_text().replace("\n", " ") for i in range(mnav.locator("a").count())]
+        check("모바일 하단 5탭 내비게이션", mnav.is_visible() and mnav.locator("a").count() == 5 and all(k in " ".join(mnav_labels) for k in ["홈", "검색", "내 주변", "비교", "찜"]), mnav_labels)
+        ok, ov = overflow_ok(mp)
+        check("모바일 홈 가로 오버플로 없음", ok, ov)
+        msb = mp.eval_on_selector("#q", "e => e.getBoundingClientRect().height")
+        check("모바일 검색창 48px 이상", msb >= 48, f"{msb:.0f}px")
+        shot(mp, "13-home-mobile")
+        mp.fill("#q", "수학")
         mp.wait_for_timeout(500)
-        mp.screenshot(path=str(out_dir / f"{tag}-home-mobile.png"))
-        ov = mp.evaluate("({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth})")
-        check("모바일 홈 가로 오버플로 없음", ov["sw"] <= ov["cw"] + 1, f"{ov['sw']} vs {ov['cw']}")
-        mp.goto(f"{base}/region/{q('전라남도-목포시')}.html", wait_until="networkidle")
-        mp.wait_for_selector(".ac-card", timeout=15000)
+        shot(mp, "14-home-mobile-search")
+        mp.locator("#qd a").first.click()
+        mp.wait_for_load_state("networkidle")
+        wait_cards(mp)
+        mp.wait_for_timeout(500)
+        check("모바일 검색 → 목포시 ?q=수학", "목포시" in mp.locator("h1").inner_text() and mp.input_value("#q") == "수학", mp.locator("#resultCount").inner_text())
+        ok, ov = overflow_ok(mp)
+        check("모바일 지역 페이지 가로 오버플로 없음", ok, ov)
+        mp.screenshot(path=str(out_dir / f"{tag}-15-mokpo-mobile-top.png"))
+        report["shots"].append(str(out_dir / f"{tag}-15-mokpo-mobile-top.png"))
+        mp.fill("#q", "")
+        mp.wait_for_timeout(450)
+        # 차트·컨트롤 화면
+        mp.locator(".chartcard").scroll_into_view_if_needed()
+        mp.wait_for_timeout(200)
+        shot(mp, "16-mokpo-mobile-chart")
+        mp.locator(".controls").scroll_into_view_if_needed()
+        mp.wait_for_timeout(200)
+        shot(mp, "17-mokpo-mobile-controls")
+        # mnav 검색 버튼 → 검색창 포커스
+        mp.locator("[data-mnav-search]").click()
+        mp.wait_for_timeout(250)
+        check("모바일 검색 탭 → 검색창 포커스", mp.evaluate("document.activeElement && document.activeElement.id") == "q")
+        mp.keyboard.press("Escape")
+        mp.locator("h1").click()
+        mp.wait_for_timeout(200)
+        # 비교함 (모바일)
+        mcards = mp.locator("#list .ac-card")
+        # 목록 중앙으로 스크롤해 카드 버튼 클릭 (고정 헤더·하단 탭에 가리지 않게)
+        mcards.nth(0).evaluate("e => e.scrollIntoView({block:'center'})")
+        mp.wait_for_timeout(200)
+        mcards.nth(0).locator("[data-cmp-toggle]").click()
+        mp.wait_for_timeout(250)
+        mcards.nth(1).evaluate("e => e.scrollIntoView({block:'center'})")
+        mcards.nth(1).locator("[data-cmp-toggle]").click()
+        mp.wait_for_timeout(300)
+        check("모바일 비교함 하단 바", mp.locator("#cmpTray").is_visible() and mp.locator("#ctrayN").inner_text() == "2")
+        mnav_after = mp.locator(".mnav").is_visible()
+        ok, ov = overflow_ok(mp)
+        check("모바일 비교함 표시 시 5탭 숨김·오버플로 없음", (not mnav_after) and ok, f"mnav {mnav_after} · {ov}")
+        shot(mp, "18-mokpo-mobile-compare-tray")
+        mp.locator("#ctrayGo").click()
         mp.wait_for_timeout(400)
-        mp.screenshot(path=str(out_dir / f"{tag}-region-mokpo-mobile.png"))
-        mp.screenshot(path=str(out_dir / f"{tag}-region-mokpo-mobile-full.png"), full_page=True)
-        ov = mp.evaluate("({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth})")
-        check("모바일 목포 가로 오버플로 없음", ov["sw"] <= ov["cw"] + 1, f"{ov['sw']} vs {ov['cw']}")
-        mp.fill("#q", "피아노")
+        check("모바일 비교 모달", mp.locator("#cmpModal").is_visible() and mp.locator("#cmpModal .cmpcol").count() == 2)
+        shot(mp, "19-mokpo-mobile-compare-modal")
+        mp.locator("#cmpModal .cmodal-x").click()
+        mp.wait_for_timeout(250)
+        mp.locator("#ctrayClear").click()
+        mp.wait_for_timeout(250)
+        check("모바일 비교함 비우기 → 5탭 복귀", (not mp.locator("#cmpTray").is_visible()) and mp.locator(".mnav").is_visible())
+        # 찜 (모바일) — 상세 모달에서 찜 + 메모
+        mcards.nth(0).evaluate("e => e.scrollIntoView({block:'center'})")
+        mp.wait_for_timeout(200)
+        mcards.nth(0).locator(".ac-main").click()
+        mp.wait_for_timeout(500)
+        check("모바일 상세 모달", mp.evaluate("document.getElementById('detail').open"))
+        shot(mp, "20-mokpo-mobile-detail-top")
+        mp.click("#dFav")
+        mp.wait_for_timeout(200)
+        mp.fill("#dNote", "모바일 메모: 레벨테스트 12/27 4시")
+        mp.wait_for_timeout(200)
+        mp.evaluate("document.querySelector('#detail .dlg-inner').scrollTop = document.querySelector('#detail .dlg-inner').scrollHeight")
+        mp.wait_for_timeout(300)
+        shot(mp, "21-mokpo-mobile-detail-bottom")
+        mp.click("#dClose")
+        mp.wait_for_timeout(250)
+        mp.locator(".mnav [data-open-favs]").click()
         mp.wait_for_timeout(400)
-        mp.screenshot(path=str(out_dir / f"{tag}-region-mokpo-mobile-search.png"))
-        mp.locator(".ac-card").first.click()
-        mp.wait_for_timeout(400)
-        mp.screenshot(path=str(out_dir / f"{tag}-region-mokpo-modal-mobile.png"))
-        check("모바일 모달 열림", bool(mp.evaluate("document.getElementById('detail').open")))
-        mp.goto(f"{base}/region/{slug_g}.html", wait_until="networkidle")
-        mp.wait_for_selector(".ac-card", timeout=15000)
-        mp.wait_for_timeout(400)
-        mp.screenshot(path=str(out_dir / f"{tag}-region-gangnam-mobile.png"))
+        mfav_items = mp.locator("#favModal .favitem").count()
+        mfav_note = mp.locator("#favModal .fav-note").first.input_value() if mfav_items else ""
+        check("모바일 찜 모달 (학원·메모 표시)", mp.locator("#favModal").is_visible() and mfav_items == 1 and "모바일 메모" in mfav_note, f"{mfav_items}개")
+        shot(mp, "22-mokpo-mobile-fav-modal")
+        mp.locator("#favModal .cmodal-x").click()
+        mp.wait_for_timeout(200)
+        # 목록 중앙으로 스크롤해 카드 계층 스크린샷
+        mcards.nth(0).evaluate("e => e.scrollIntoView({block:'center'})")
+        mp.wait_for_timeout(200)
+        shot(mp, "23-mokpo-mobile-cards")
+        # 모바일 홈 전체
+        mp.goto(base + "/", wait_until="networkidle")
+        mp.wait_for_timeout(1200)
+        ok, ov = overflow_ok(mp)
+        check("모바일 홈 재확인 오버플로", ok, ov)
         mctx.close()
 
-        # ---------- 정적 페이지 ----------
-        ctx2 = browser.new_context(viewport={"width": 1280, "height": 900})
-        p2 = ctx2.new_page()
-        wire(p2)
-        for path in ["/about.html", "/privacy.html", "/sitemap.xml", "/robots.txt", "/404.html"]:
-            resp = p2.goto(base + path, wait_until="domcontentloaded")
-            check(f"정적 페이지 {path}", resp is not None and resp.status in (200, 404), resp.status if resp else "no resp")
-        p2.goto(base + "/about.html", wait_until="networkidle")
-        p2.screenshot(path=str(out_dir / f"{tag}-about-desktop.png"))
-        ctx2.close()
         browser.close()
 
-    # 오류 정리 (favicon 404는 제외)
-    real_failed = [f for f in failed_requests if "favicon" not in f]
-    report["errors"] = errs + real_failed
-    print("\n콘솔/페이지 오류:", len(errs), errs[:5])
-    print("실패 요청:", len(real_failed), real_failed[:5])
-    check("콘솔·페이지 오류 0건", len(errs) == 0, len(errs))
-    check("실패한 요청 0건", len(real_failed) == 0, len(real_failed))
+    # 오류 정리 (파비콘·페이지 이동 중 취소된 외부 폰트 조각은 브라우저 정상 동작이라 제외하고 기록)
+    report["errors"] = errs[:]
+    benign = [f for f in failed if "cdn.jsdelivr.net" in f and "ERR_ABORTED" in f]
+    report["benign_aborted"] = benign
+    report["failed_requests"] = [f for f in failed if "favicon" not in f and f not in benign]
+    print("\n콘솔/페이지 오류:", len(report["errors"]), report["errors"][:5])
+    print("실패 요청:", len(report["failed_requests"]), report["failed_requests"][:5])
+    check("콘솔·페이지 오류 0건", len(report["errors"]) == 0, len(report["errors"]))
+    check("실패한 요청 0건", len(report["failed_requests"]) == 0, len(report["failed_requests"]))
 
     fails = [c for c in report["checks"] if not c["ok"]]
     print(f"\n결과: {len(report['checks']) - len(fails)}/{len(report['checks'])} 통과")
     if fails:
         for f in fails:
-            print("  FAIL:", f["name"], f["detail"])
+            print("  FAIL:", f["name"], "—", f["detail"][:120])
+    report["summary"] = {"total": len(report["checks"]), "passed": len(report["checks"]) - len(fails), "failed": len(fails)}
+    (out_dir / f"{tag}-verify-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     return report
 
 
@@ -243,17 +634,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="")
     ap.add_argument("--tag", default="local")
-    ap.add_argument("--out", default=str(ROOT / "screenshots"))
+    ap.add_argument("--out", default=str(DEFAULT_OUT))
     args = ap.parse_args()
     httpd = None
-    base = args.base
+    base = args.base.rstrip("/")
     if not base:
         httpd, base = start_local_server()
+        base = base.rstrip("/")
     try:
         rep = run(base, args.tag, Path(args.out))
     finally:
         if httpd:
             httpd.shutdown()
+    raise SystemExit(0 if rep.get("summary", {}).get("failed", 1) == 0 else 1)
 
 
 if __name__ == "__main__":
