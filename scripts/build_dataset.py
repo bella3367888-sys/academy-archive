@@ -173,6 +173,29 @@ def phone_sig(phone: str) -> str:
     return pd._phone_sig(phone)
 
 
+def load_keris_index() -> dict:
+    """한국교육학술정보원 전국 CSV(2026-04-30)를 (학원명, 도로명 시그니처) 색인으로 읽는다."""
+    import csv
+
+    paths = sorted(Path("data/raw").glob("한국교육학술정보원*.csv"))
+    if not paths:
+        return {}
+    text = paths[0].read_bytes().decode("utf-8-sig", errors="replace")
+    rows = csv.reader(text.splitlines())
+    try:
+        next(rows)
+    except StopIteration:
+        return {}
+    idx = {}
+    for r in rows:
+        if len(r) < 9 or not r[3].strip():
+            continue
+        key = (norm_name(r[3]), addr_sig(r[6]))
+        if key[1]:
+            idx.setdefault(key, r)
+    return idx
+
+
 def load_regional(refresh: bool = False) -> list[dict]:
     """data/raw 의 파일데이터를 읽어 학원 단위로 집계한 목록을 돌려준다(캐시 사용)."""
     if REGION_CACHE.exists() and not refresh:
@@ -288,9 +311,12 @@ def main():
         return
 
     # ---- 병합 레코드 생성 ----
+    keris = load_keris_index()
+    keris_filled = Counter()
     records = []
     for rec in neis:
         m = matched.get(rec["id"])
+        kr = keris.get((rec["_name_k"], rec["_addr_sig"])) if keris else None
         tlist = rec["tlist"]
         tsrc = "NEIS" if tlist else ""
         if not tlist and m and m["has_tuition"]:
@@ -315,6 +341,18 @@ def main():
         capacity = rec["capacity"] or (m["capacity"] if m else 0) or 0
         course = rec["course"] or (m["course"] if m else "") or ""
         addr = rec["addr"] or (m["addr"] if m else "") or ""
+        if kr is not None:
+            if not phone and kr[7].strip():
+                phone = s(kr[7])
+                keris_filled["phone"] += 1
+            if not capacity:
+                cap_k = pd.parse_int(kr[8])
+                if cap_k:
+                    capacity = cap_k
+                    keris_filled["capacity"] += 1
+            if not course and kr[5].strip():
+                course = s(kr[5])
+                keris_filled["course"] += 1
         records.append(
             {
                 "id": rec["id"],
@@ -359,6 +397,8 @@ def main():
         "tuition_sources": dict(Counter(r["tsrc"] for r in records if r["tmin"] > 0).most_common()),
         "neis_raw": len(neis_raw),
         "matched_regional": len(matched),
+        "keris_enriched": dict(keris_filled),
+        "keris_index": len(keris),
         "catalog": "한국교육학술정보원_전국 교육 학원 및 체육시설 현황(2026-04-30) + 교육청 최신 파일데이터 + NEIS 실시간 교습비",
     }
     META_PATH.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
