@@ -511,7 +511,8 @@ dialog.detail::backdrop{background:rgba(18,26,22,.5);-webkit-backdrop-filter:blu
 .dlg-bar{position:sticky;top:0;z-index:6;display:flex;justify-content:flex-end;padding:10px 0 4px;background:#fff}
 .dlg-close{border:1px solid var(--border);background:#fff;border-radius:999px;width:34px;height:34px;font-size:16px;line-height:1;cursor:pointer;color:var(--muted);flex:0 0 auto}
 .dlg-close:hover{color:var(--ink);border-color:var(--forest)}
-.dlg-name{font-size:21px;font-weight:900;letter-spacing:-.02em;margin:8px 40px 6px 0;line-height:1.3;word-break:keep-all}
+.dlg-name{font-size:21px;font-weight:900;letter-spacing:-.02em;margin:4px 40px 6px 0;line-height:1.3;word-break:keep-all}
+.dlg-name::before{display:none}
 .dlg-badges{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .dlg-price{font-size:15px;font-weight:800;color:var(--forest-d);margin:2px 0 10px}
 .dlg-tools{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
@@ -968,7 +969,7 @@ REGION_JS = r"""
     badges.appendChild(el("span", "badge " + catClass(it[I.cat]), it[I.cat]));
     badges.appendChild(el("span", "badge ghost", it[I.type]));
     if (it[I.realm]) badges.appendChild(el("span", "badge ghost", it[I.realm]));
-    if (flagsOf(it).indexOf("rd") >= 0) badges.appendChild(el("span", "badge ghost", "독서실"));
+    if (flagsOf(it).indexOf("rd") >= 0 && it[I.realm] !== "독서실") badges.appendChild(el("span", "badge ghost", "독서실"));
     if (it[I.dong]) badges.appendChild(el("span", "badge ghost", it[I.dong]));
     $("#dPrice").textContent = it[I.tmin] ? (priceText(it) + (it[I.tmax] && it[I.tmax] !== it[I.tmin] ? " (과정별)" : "")) : "교습비가 공개되지 않은 학원입니다";
 
