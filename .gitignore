@@ -9,3 +9,7 @@ venv/
 .wrangler/
 # 로컬 검증용 스크린샷(사이트 자산 아님)
 screenshots/
+# 원본 파일데이터(수백 MB)와 중간 산출물 — scripts/fetch_public_datasets.py 로 다시 받는다
+data/raw/
+data/neis_academies.json
+data/academies.json

@@ -1,0 +1,108 @@
+{
+  "fetched_at": "2026-12-21 05:53:00",
+  "total": 138459,
+  "offices": {
+    "F10": {
+      "sido": "광주광역시",
+      "total": 4818,
+      "collected": 4818,
+      "pages": 5
+    },
+    "E10": {
+      "sido": "인천광역시",
+      "total": 6959,
+      "collected": 6959,
+      "pages": 7
+    },
+    "C10": {
+      "sido": "부산광역시",
+      "total": 9093,
+      "collected": 9093,
+      "pages": 10
+    },
+    "D10": {
+      "sido": "대구광역시",
+      "total": 8007,
+      "collected": 8007,
+      "pages": 9
+    },
+    "I10": {
+      "sido": "세종특별자치시",
+      "total": 1770,
+      "collected": 1770,
+      "pages": 2
+    },
+    "G10": {
+      "sido": "대전광역시",
+      "total": 3840,
+      "collected": 3840,
+      "pages": 4
+    },
+    "H10": {
+      "sido": "울산광역시",
+      "total": 3684,
+      "collected": 3684,
+      "pages": 4
+    },
+    "K10": {
+      "sido": "강원특별자치도",
+      "total": 3189,
+      "collected": 3189,
+      "pages": 4
+    },
+    "M10": {
+      "sido": "충청북도",
+      "total": 3491,
+      "collected": 3491,
+      "pages": 4
+    },
+    "N10": {
+      "sido": "충청남도",
+      "total": 4511,
+      "collected": 4511,
+      "pages": 5
+    },
+    "P10": {
+      "sido": "전북특별자치도",
+      "total": 4682,
+      "collected": 4682,
+      "pages": 5
+    },
+    "Q10": {
+      "sido": "전라남도",
+      "total": 3470,
+      "collected": 3470,
+      "pages": 4
+    },
+    "T10": {
+      "sido": "제주특별자치도",
+      "total": 1768,
+      "collected": 1768,
+      "pages": 2
+    },
+    "R10": {
+      "sido": "경상북도",
+      "total": 5721,
+      "collected": 5721,
+      "pages": 6
+    },
+    "S10": {
+      "sido": "경상남도",
+      "total": 8737,
+      "collected": 8737,
+      "pages": 9
+    },
+    "B10": {
+      "sido": "서울특별시",
+      "total": 25481,
+      "collected": 25481,
+      "pages": 26
+    },
+    "J10": {
+      "sido": "경기도",
+      "total": 39239,
+      "collected": 39238,
+      "pages": 40
+    }
+  }
+}

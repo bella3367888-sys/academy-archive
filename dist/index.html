@@ -3,81 +3,217 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>전국 학원·교습소 교습비(수강료) 비교 아카이브</title>
-  <meta name="description" content="교육부 나이스(NEIS) 공식 데이터 기반 전국 7개 학원·교습소의 수강료를 지역별로 비교하세요.">
+  <title>전국 학원·교습소 교습비 비교 | ACADEMY ARCHIVE</title>
+  <meta name="description" content="전국 138,459곳 학원·교습소의 교육청 등록 교습비와 과정·주소·정원을 시·군·구별로 비교하세요. 교습비 공개 118,877곳.">
+  <link rel="canonical" href="https://academy-archive-34d.pages.dev/">
+  <meta property="og:title" content="전국 학원·교습소 교습비 비교 | ACADEMY ARCHIVE">
+  <meta property="og:description" content="전국 138,459곳 학원·교습소의 교육청 등록 교습비와 과정·주소·정원을 시·군·구별로 비교하세요. 교습비 공개 118,877곳.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://academy-archive-34d.pages.dev/">
   
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "ACADEMY ARCHIVE", "url": "https://academy-archive-34d.pages.dev/", "inLanguage": "ko", "potentialAction": {"@type": "SearchAction", "target": "https://academy-archive-34d.pages.dev/#regions", "query-input": "required name=q"}}</script>
   <style>
-    
   :root {
-    --bg: #faf8f3;
+    --bg: #f7f4ee;
     --card: #ffffff;
-    --ink: #1f2421;
-    --muted: #5f6660;
+    --ink: #1b211d;
+    --muted: #666d66;
+    --soft: #8a9089;
     --forest: #1f3a2e;
-    --gold: #c9975b;
-    --border: #e6e2d8;
+    --forest-2: #2d5642;
+    --gold: #b3833f;
+    --gold-soft: #f3e7d3;
+    --border: #e3ded3;
+    --chip: #f1ede4;
+    --shadow: 0 1px 2px rgba(27,33,29,.05), 0 8px 24px rgba(27,33,29,.05);
   }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
     background: var(--bg);
     color: var(--ink);
     margin: 0;
     line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    word-break: keep-all;
   }
-  .wrap { max-width: 880px; margin: 0 auto; padding: 28px 16px 64px; }
-  header.top {
+  a { color: inherit; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 18px; }
+  .site-header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(247,244,238,.92);
+    backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border);
-    padding-bottom: 16px;
-    margin-bottom: 24px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
   }
-  .brand { font-size: 17px; font-weight: 800; color: var(--forest); text-decoration: none; }
+  .header-inner { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 12px; }
+  .brand { font-size: 18px; font-weight: 900; letter-spacing: -.01em; color: var(--forest); text-decoration: none; }
   .brand span { color: var(--gold); }
-  .nav { font-size: 13px; color: var(--muted); }
-  .nav a { color: var(--forest); text-decoration: none; font-weight: 600; }
-  .badge { display: inline-block; background: var(--forest); color: #fff; font-size: 12px; padding: 3px 10px; border-radius: 999px; font-weight: 700; }
-  .badge.gold { background: #7a6c5d; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 22px; margin: 16px 0; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { padding: 12px 10px; border-bottom: 1px solid #efece4; text-align: left; }
-  th { width: 30%; color: var(--muted); background: #fcfbf8; font-weight: 600; }
-  .price { font-weight: 800; color: var(--forest); white-space: nowrap; }
+  .site-nav { display: flex; gap: 18px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .site-nav a { text-decoration: none; }
+  .site-nav a:hover { color: var(--forest); }
+  main { padding: 28px 0 64px; }
+  h1 { letter-spacing: -.02em; line-height: 1.25; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--forest); color: #fff; font-size: 12px; font-weight: 700;
+    padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .badge.ghost { background: #eef0ec; color: var(--forest); }
+  .badge.cat-art { background: #8a5a7a; }
+  .badge.cat-study { background: #2f5d8a; }
+  .badge.cat-lang { background: #1f7a6c; }
+  .badge.cat-math { background: #2c5140; }
+  .badge.cat-job { background: #8a6430; }
+  .badge.cat-it { background: #3f4f9a; }
+  .badge.cat-etc { background: #6c726e; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); }
   .ad-slot { background: #f3efe6; border: 1px dashed var(--gold); border-radius: 10px; padding: 20px; text-align: center; color: #7a6c5d; margin: 20px 0; font-size: 13px; }
-  footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
-  footer a { color: var(--muted); text-decoration: none; margin-left: 12px; }
+  .site-footer { border-top: 1px solid var(--border); padding: 26px 0 40px; font-size: 13px; color: var(--muted); }
+  .footer-inner { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .site-footer a { color: var(--muted); text-decoration: none; margin-left: 14px; }
+  .site-footer a:hover { color: var(--forest); }
+  .note { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media (max-width: 640px) {
+    .header-inner { height: 54px; }
+    .brand { font-size: 16px; }
+    .site-nav { gap: 12px; font-size: 13px; }
+  }
 
-    input { width:100%; padding:14px 16px; font-size:16px; border:1px solid #d5cfc2; border-radius:10px; margin:16px 0 24px; background:#fff; }
-    .grid { display:flex; flex-wrap:wrap; gap:10px; }
-    .chip { background:#fff; border:1px solid var(--border); border-radius:10px; padding:12px 16px; text-decoration:none; color:var(--ink); font-size:14px; font-weight:700; }
-    .chip:hover { border-color:var(--forest); background:var(--forest); color:#fff; }
-    .chip span { font-weight:400; opacity:0.75; margin-left:4px; }
-  </style>
+  .hero { padding: 26px 0 8px; }
+  .eyebrow { display: inline-block; font-size: 12.5px; font-weight: 800; letter-spacing: .04em; color: var(--gold); margin-bottom: 8px; }
+  .hero h1 { font-size: clamp(28px, 4.4vw, 42px); margin: 0 0 10px; }
+  .hero p.lead { color: var(--muted); font-size: 16px; margin: 0 0 22px; max-width: 720px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0 22px; }
+  .stat { padding: 16px 18px; }
+  .stat .num { font-size: 24px; font-weight: 900; color: var(--forest); letter-spacing: -.02em; }
+  .stat .lbl { font-size: 12.5px; color: var(--muted); }
+  .search-box { position: relative; margin: 6px 0 8px; }
+  .search-box input {
+    width: 100%; padding: 16px 18px 16px 46px; font-size: 16px; border: 1.5px solid #d3ccbd;
+    border-radius: 14px; background: #fff; outline: none; box-shadow: var(--shadow);
+  }
+  .search-box input:focus { border-color: var(--forest); }
+  .search-box::before {
+    content: "⌕"; position: absolute; left: 16px; top: 50%; transform: translateY(-54%);
+    font-size: 22px; color: var(--soft);
+  }
+  .search-feedback { font-size: 13px; color: var(--muted); min-height: 20px; padding-left: 4px; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 34px 0 12px; flex-wrap: wrap; }
+  .section-head h2 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
+  .section-head .sub { font-size: 13px; color: var(--muted); }
+  .featured { display: flex; flex-wrap: wrap; gap: 8px; }
+  .featured a {
+    display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px;
+    background: #fff; border: 1px solid var(--border); font-size: 14px; font-weight: 700; text-decoration: none;
+  }
+  .featured a:hover { border-color: var(--forest); color: var(--forest); }
+  .featured a span { font-weight: 500; color: var(--muted); font-size: 12.5px; }
+  .sido-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .sido-card { padding: 14px 16px; text-decoration: none; display: block; }
+  .sido-card:hover { border-color: var(--forest); }
+  .sido-card .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .sido-card .nm { font-weight: 800; font-size: 15px; color: var(--forest); }
+  .sido-card .cnt { font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .sido-card .bar { height: 5px; border-radius: 99px; background: #ece7dc; margin: 9px 0 7px; overflow: hidden; }
+  .sido-card .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--forest), var(--forest-2)); border-radius: 99px; }
+  .sido-card .meta { font-size: 12px; color: var(--muted); }
+  .sido-block { margin: 18px 0 26px; }
+  .sido-block h3 { font-size: 17px; margin: 0 0 10px; display: flex; align-items: baseline; gap: 8px; }
+  .sido-block h3 span { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .region-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .region-chip {
+    display: inline-flex; align-items: baseline; gap: 6px; padding: 8px 13px; border-radius: 10px;
+    background: #fff; border: 1px solid var(--border); text-decoration: none; font-size: 13.5px; font-weight: 700;
+  }
+  .region-chip:hover { border-color: var(--forest); background: var(--forest); color: #fff; }
+  .region-chip:hover small { color: #e6ede8; }
+  .region-chip small { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .region-chip.hide { display: none; }
+  .sido-block.hide { display: none; }
+  .empty-msg { padding: 26px; text-align: center; color: var(--muted); display: none; }
+  .source-box { padding: 20px 22px; margin-top: 36px; }
+  .source-box h2 { font-size: 16px; margin: 0 0 8px; }
+  .source-box ul { margin: 0; padding-left: 18px; }
+  .source-box li { font-size: 13px; color: var(--muted); margin: 3px 0; }
+  @media (max-width: 760px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stat .num { font-size: 20px; }
+  }
+</style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <a class="brand" href="/">ACADEMY<span>ARCHIVE</span></a>
-    <div class="nav">총 7개 학원 수록</div>
-  </header>
-  <h1 style="margin:0 0 8px;">전국 학원·교습소 교습비 비교</h1>
-  <p style="color:var(--muted);margin-top:0;">영어·수학·입시·예체능·코딩 학원의 교육청 공식 등록 수강료를 지역별로 빠르게 찾아보세요.</p>
-  <input id="q" type="search" placeholder="지역명 검색 (예: 목포, 무안, 광주, 강남구, 수원)..." oninput="filterRegions()">
-  <div class="grid" id="grid"><a class="chip" href="/region/전라남도-목포시.html" data-name="전라남도 목포시">전라남도 목포시 <span>(2곳)</span></a><a class="chip" href="/region/전라남도-무안군.html" data-name="전라남도 무안군">전라남도 무안군 <span>(1곳)</span></a><a class="chip" href="/region/광주광역시-서구.html" data-name="광주광역시 서구">광주광역시 서구 <span>(1곳)</span></a><a class="chip" href="/region/서울특별시-강남구.html" data-name="서울특별시 강남구">서울특별시 강남구 <span>(1곳)</span></a><a class="chip" href="/region/경기도-수원시.html" data-name="경기도 수원시">경기도 수원시 <span>(1곳)</span></a><a class="chip" href="/region/부산광역시-해운대구.html" data-name="부산광역시 해운대구">부산광역시 해운대구 <span>(1곳)</span></a></div>
-  
-  <footer><span>교육부 나이스(NEIS) 학원·교습소 공공데이터 기반</span><span><a href="/about.html">서비스 소개</a><a href="/privacy.html">개인정보처리방침</a></span></footer>
-</div>
+<header class="site-header"><div class="wrap header-inner"><a class="brand" href="/">ACADEMY<span>ARCHIVE</span></a><nav class="site-nav"><a href="/#regions">지역 찾기</a><a href="/about.html">데이터 안내</a></nav></div></header>
+
+<main>
+  <div class="wrap">
+    <section class="hero">
+      <span class="eyebrow">전국 학원·교습소 교습비 아카이브</span>
+      <h1>우리 동네 학원,<br>교습비 한눈에</h1>
+      <p class="lead">교육청에 등록된 전국 138,459곳 학원·교습소의 교습비와 과정·주소·정원을 시·군·구별로 정리했습니다. 지역을 고르면 학원명·과목·동네로 바로 찾아볼 수 있습니다.</p>
+      <div class="stats"><div class="stat card"><div class="num">138,459</div><div class="lbl">등록 학원·교습소 (곳)</div></div><div class="stat card"><div class="num">118,877</div><div class="lbl">교습비 공개 (85.9%)</div></div><div class="stat card"><div class="num">235</div><div class="lbl">전국 시·군·구</div></div><div class="stat card"><div class="num">17</div><div class="lbl">시·도</div></div></div>
+    </section>
+
+    <section aria-label="지역 검색">
+      <div class="search-box">
+        <label class="sr-only" for="q">지역 검색</label>
+        <input id="q" type="search" placeholder="시·도 또는 시·군·구 검색 (예: 목포, 강남구, 수원, 제주)" autocomplete="off">
+      </div>
+      <div class="search-feedback" id="searchFeedback" role="status"></div>
+    </section>
+
+    <div class="section-head"><h2>대표 지역 바로가기</h2><span class="sub">학원이 많은 주요 지역</span></div>
+    <div class="featured"><a href="/region/서울특별시-강남구.html">강남구 <span>서울특별시 · 3,445곳</span></a><a href="/region/서울특별시-서초구.html">서초구 <span>서울특별시 · 1,855곳</span></a><a href="/region/서울특별시-송파구.html">송파구 <span>서울특별시 · 1,978곳</span></a><a href="/region/경기도-수원시.html">수원시 <span>경기도 · 3,708곳</span></a><a href="/region/경기도-성남시.html">성남시 <span>경기도 · 3,298곳</span></a><a href="/region/부산광역시-해운대구.html">해운대구 <span>부산광역시 · 1,393곳</span></a><a href="/region/대구광역시-수성구.html">수성구 <span>대구광역시 · 2,521곳</span></a><a href="/region/광주광역시-북구.html">북구 <span>광주광역시 · 1,324곳</span></a><a href="/region/전라남도-목포시.html">목포시 <span>전라남도 · 504곳</span></a><a href="/region/전라남도-무안군.html">무안군 <span>전라남도 · 352곳</span></a><a href="/region/대전광역시-서구.html">서구 <span>대전광역시 · 1,502곳</span></a><a href="/region/제주특별자치도-제주시.html">제주시 <span>제주특별자치도 · 1,317곳</span></a></div>
+
+    <div class="section-head"><h2>시·도별 현황</h2><span class="sub">교육청 등록 기준 · 2026년 12월</span></div>
+    <div class="sido-grid"><a class="sido-card card" href="#sido-서울특별시"><div class="top"><span class="nm">서울특별시</span><span class="cnt">25,481곳</span></div><div class="bar"><i style="width:64.9%"></i></div><div class="meta">25개 시군구 · 교습비 공개 23,362곳</div></a><a class="sido-card card" href="#sido-부산광역시"><div class="top"><span class="nm">부산광역시</span><span class="cnt">9,093곳</span></div><div class="bar"><i style="width:23.2%"></i></div><div class="meta">16개 시군구 · 교습비 공개 8,397곳</div></a><a class="sido-card card" href="#sido-대구광역시"><div class="top"><span class="nm">대구광역시</span><span class="cnt">8,007곳</span></div><div class="bar"><i style="width:20.4%"></i></div><div class="meta">9개 시군구 · 교습비 공개 7,234곳</div></a><a class="sido-card card" href="#sido-인천광역시"><div class="top"><span class="nm">인천광역시</span><span class="cnt">6,959곳</span></div><div class="bar"><i style="width:17.7%"></i></div><div class="meta">14개 시군구 · 교습비 공개 3,857곳</div></a><a class="sido-card card" href="#sido-광주광역시"><div class="top"><span class="nm">광주광역시</span><span class="cnt">4,818곳</span></div><div class="bar"><i style="width:12.3%"></i></div><div class="meta">5개 시군구 · 교습비 공개 4,507곳</div></a><a class="sido-card card" href="#sido-대전광역시"><div class="top"><span class="nm">대전광역시</span><span class="cnt">3,840곳</span></div><div class="bar"><i style="width:9.8%"></i></div><div class="meta">5개 시군구 · 교습비 공개 3,702곳</div></a><a class="sido-card card" href="#sido-울산광역시"><div class="top"><span class="nm">울산광역시</span><span class="cnt">3,684곳</span></div><div class="bar"><i style="width:9.4%"></i></div><div class="meta">5개 시군구 · 교습비 공개 3,129곳</div></a><a class="sido-card card" href="#sido-세종특별자치시"><div class="top"><span class="nm">세종특별자치시</span><span class="cnt">1,770곳</span></div><div class="bar"><i style="width:4.5%"></i></div><div class="meta">1개 시군구 · 교습비 공개 483곳</div></a><a class="sido-card card" href="#sido-경기도"><div class="top"><span class="nm">경기도</span><span class="cnt">39,238곳</span></div><div class="bar"><i style="width:100.0%"></i></div><div class="meta">31개 시군구 · 교습비 공개 32,065곳</div></a><a class="sido-card card" href="#sido-강원특별자치도"><div class="top"><span class="nm">강원특별자치도</span><span class="cnt">3,189곳</span></div><div class="bar"><i style="width:8.1%"></i></div><div class="meta">18개 시군구 · 교습비 공개 3,005곳</div></a><a class="sido-card card" href="#sido-충청북도"><div class="top"><span class="nm">충청북도</span><span class="cnt">3,491곳</span></div><div class="bar"><i style="width:8.9%"></i></div><div class="meta">11개 시군구 · 교습비 공개 2,995곳</div></a><a class="sido-card card" href="#sido-충청남도"><div class="top"><span class="nm">충청남도</span><span class="cnt">4,511곳</span></div><div class="bar"><i style="width:11.5%"></i></div><div class="meta">16개 시군구 · 교습비 공개 4,181곳</div></a><a class="sido-card card" href="#sido-전북특별자치도"><div class="top"><span class="nm">전북특별자치도</span><span class="cnt">4,682곳</span></div><div class="bar"><i style="width:11.9%"></i></div><div class="meta">14개 시군구 · 교습비 공개 4,305곳</div></a><a class="sido-card card" href="#sido-전라남도"><div class="top"><span class="nm">전라남도</span><span class="cnt">3,470곳</span></div><div class="bar"><i style="width:8.8%"></i></div><div class="meta">22개 시군구 · 교습비 공개 3,210곳</div></a><a class="sido-card card" href="#sido-경상북도"><div class="top"><span class="nm">경상북도</span><span class="cnt">5,721곳</span></div><div class="bar"><i style="width:14.6%"></i></div><div class="meta">23개 시군구 · 교습비 공개 4,311곳</div></a><a class="sido-card card" href="#sido-경상남도"><div class="top"><span class="nm">경상남도</span><span class="cnt">8,737곳</span></div><div class="bar"><i style="width:22.3%"></i></div><div class="meta">18개 시군구 · 교습비 공개 8,401곳</div></a><a class="sido-card card" href="#sido-제주특별자치도"><div class="top"><span class="nm">제주특별자치도</span><span class="cnt">1,768곳</span></div><div class="bar"><i style="width:4.5%"></i></div><div class="meta">2개 시군구 · 교습비 공개 1,733곳</div></a></div>
+
+    
+
+    <div class="section-head" id="regions"><h2>전국 시·군·구 목록</h2><span class="sub">총 235개 지역 · 많은 순</span></div>
+    <div class="empty-msg" id="emptyMsg">검색어와 일치하는 지역이 없습니다.<br><small>시·군·구 이름(예: 목포, 강남)으로 다시 검색해 보세요.</small></div>
+    <div class="sido-block" id="sido-서울특별시"><h3>서울특별시 <span>25,481곳 · 25개 시군구</span></h3><div class="region-grid"><a class="region-chip" href="/region/서울특별시-강남구.html" data-name="서울특별시 강남구">강남구 <small>3,445곳</small></a><a class="region-chip" href="/region/서울특별시-양천구.html" data-name="서울특별시 양천구">양천구 <small>2,114곳</small></a><a class="region-chip" href="/region/서울특별시-송파구.html" data-name="서울특별시 송파구">송파구 <small>1,978곳</small></a><a class="region-chip" href="/region/서울특별시-서초구.html" data-name="서울특별시 서초구">서초구 <small>1,855곳</small></a><a class="region-chip" href="/region/서울특별시-강동구.html" data-name="서울특별시 강동구">강동구 <small>1,422곳</small></a><a class="region-chip" href="/region/서울특별시-노원구.html" data-name="서울특별시 노원구">노원구 <small>1,409곳</small></a><a class="region-chip" href="/region/서울특별시-강서구.html" data-name="서울특별시 강서구">강서구 <small>1,380곳</small></a><a class="region-chip" href="/region/서울특별시-마포구.html" data-name="서울특별시 마포구">마포구 <small>1,156곳</small></a><a class="region-chip" href="/region/서울특별시-은평구.html" data-name="서울특별시 은평구">은평구 <small>1,061곳</small></a><a class="region-chip" href="/region/서울특별시-성북구.html" data-name="서울특별시 성북구">성북구 <small>988곳</small></a><a class="region-chip" href="/region/서울특별시-동작구.html" data-name="서울특별시 동작구">동작구 <small>939곳</small></a><a class="region-chip" href="/region/서울특별시-영등포구.html" data-name="서울특별시 영등포구">영등포구 <small>864곳</small></a><a class="region-chip" href="/region/서울특별시-구로구.html" data-name="서울특별시 구로구">구로구 <small>778곳</small></a><a class="region-chip" href="/region/서울특별시-서대문구.html" data-name="서울특별시 서대문구">서대문구 <small>742곳</small></a><a class="region-chip" href="/region/서울특별시-관악구.html" data-name="서울특별시 관악구">관악구 <small>737곳</small></a><a class="region-chip" href="/region/서울특별시-동대문구.html" data-name="서울특별시 동대문구">동대문구 <small>733곳</small></a><a class="region-chip" href="/region/서울특별시-광진구.html" data-name="서울특별시 광진구">광진구 <small>720곳</small></a><a class="region-chip" href="/region/서울특별시-도봉구.html" data-name="서울특별시 도봉구">도봉구 <small>601곳</small></a><a class="region-chip" href="/region/서울특별시-성동구.html" data-name="서울특별시 성동구">성동구 <small>583곳</small></a><a class="region-chip" href="/region/서울특별시-중랑구.html" data-name="서울특별시 중랑구">중랑구 <small>564곳</small></a><a class="region-chip" href="/region/서울특별시-강북구.html" data-name="서울특별시 강북구">강북구 <small>377곳</small></a><a class="region-chip" href="/region/서울특별시-금천구.html" data-name="서울특별시 금천구">금천구 <small>354곳</small></a><a class="region-chip" href="/region/서울특별시-종로구.html" data-name="서울특별시 종로구">종로구 <small>280곳</small></a><a class="region-chip" href="/region/서울특별시-용산구.html" data-name="서울특별시 용산구">용산구 <small>244곳</small></a><a class="region-chip" href="/region/서울특별시-중구.html" data-name="서울특별시 중구">중구 <small>157곳</small></a></div></div><div class="sido-block" id="sido-부산광역시"><h3>부산광역시 <span>9,093곳 · 16개 시군구</span></h3><div class="region-grid"><a class="region-chip" href="/region/부산광역시-해운대구.html" data-name="부산광역시 해운대구">해운대구 <small>1,393곳</small></a><a class="region-chip" href="/region/부산광역시-동래구.html" data-name="부산광역시 동래구">동래구 <small>1,174곳</small></a><a class="region-chip" href="/region/부산광역시-부산진구.html" data-name="부산광역시 부산진구">부산진구 <small>903곳</small></a><a class="region-chip" href="/region/부산광역시-강서구.html" data-name="부산광역시 강서구">강서구 <small>667곳</small></a><a class="region-chip" href="/region/부산광역시-사하구.html" data-name="부산광역시 사하구">사하구 <small>658곳</small></a><a class="region-chip" href="/region/부산광역시-남구.html" data-name="부산광역시 남구">남구 <small>645곳</small></a><a class="region-chip" href="/region/부산광역시-북구.html" data-name="부산광역시 북구">북구 <small>633곳</small></a><a class="region-chip" href="/region/부산광역시-기장군.html" data-name="부산광역시 기장군">기장군 <small>595곳</small></a><a class="region-chip" href="/region/부산광역시-금정구.html" data-name="부산광역시 금정구">금정구 <small>587곳</small></a><a class="region-chip" href="/region/부산광역시-연제구.html" data-name="부산광역시 연제구">연제구 <small>560곳</small></a><a class="region-chip" href="/region/부산광역시-수영구.html" data-name="부산광역시 수영구">수영구 <small>505곳</small></a><a class="region-chip" href="/region/부산광역시-사상구.html" data-name="부산광역시 사상구">사상구 <small>268곳</small></a><a class="region-chip" href="/region/부산광역시-서구.html" data-name="부산광역시 서구">서구 <small>222곳</small></a><a class="region-chip" href="/region/부산광역시-영도구.html" data-name="부산광역시 영도구">영도구 <small>126곳</small></a><a class="region-chip" href="/region/부산광역시-동구.html" data-name="부산광역시 동구">동구 <small>110곳</small></a><a class="region-chip" href="/region/부산광역시-중구.html" data-name="부산광역시 중구">중구 <small>47곳</small></a></div></div><div class="sido-block" id="sido-대구광역시"><h3>대구광역시 <span>8,007곳 · 9개 시군구</span></h3><div class="region-grid"><a class="region-chip" href="/region/대구광역시-수성구.html" data-name="대구광역시 수성구">수성구 <small>2,521곳</small></a><a class="region-chip" href="/region/대구광역시-달서구.html" data-name="대구광역시 달서구">달서구 <small>1,723곳</small></a><a class="region-chip" href="/region/대구광역시-북구.html" data-name="대구광역시 북구">북구 <small>1,161곳</small></a><a class="region-chip" href="/region/대구광역시-동구.html" data-name="대구광역시 동구">동구 <small>870곳</small></a><a class="region-chip" href="/region/대구광역시-달성군.html" data-name="대구광역시 달성군">달성군 <small>758곳</small></a><a class="region-chip" href="/region/대구광역시-중구.html" data-name="대구광역시 중구">중구 <small>452곳</small></a><a class="region-chip" href="/region/대구광역시-남구.html" data-name="대구광역시 남구">남구 <small>260곳</small></a><a class="region-chip" href="/region/대구광역시-서구.html" data-name="대구광역시 서구">서구 <small>248곳</small></a><a class="region-chip" href="/region/대구광역시-군위군.html" data-name="대구광역시 군위군">군위군 <small>14곳</small></a></div></div><div class="sido-block" id="sido-인천광역시"><h3>인천광역시 <span>6,959곳 · 14개 시군구</span></h3><div class="region-grid"><a class="region-chip" href="/region/인천광역시-연수구.html" data-name="인천광역시 연수구">연수구 <small>1,441곳</small></a><a class="region-chip" href="/region/인천광역시-남동구.html" data-name="인천광역시 남동구">남동구 <small>1,113곳</small></a><a class="region-chip" href="/region/인천광역시-서해구.html" data-name="인천광역시 서해구">서해구 <small>1,063곳</small></a><a class="region-chip" href="/region/인천광역시-부평구.html" data-name="인천광역시 부평구">부평구 <small>941곳</small></a><a class="region-chip" href="/region/인천광역시-검단구.html" data-name="인천광역시 검단구">검단구 <small>776곳</small></a><a class="region-chip" href="/region/인천광역시-미추홀구.html" data-name="인천광역시 미추홀구">미추홀구 <small>641곳</small></a><a class="region-chip" href="/region/인천광역시-계양구.html" data-name="인천광역시 계양구">계양구 <small>477곳</small></a><a class="region-chip" href="/region/인천광역시-중구.html" data-name="인천광역시 중구">중구 <small>336곳</small></a><a class="region-chip" href="/region/인천광역시-강화군.html" data-name="인천광역시 강화군">강화군 <small>70곳</small></a><a class="region-chip" href="/region/인천광역시-동구.html" data-name="인천광역시 동구">동구 <small>60곳</small></a><a class="region-chip" href="/region/인천광역시-영종구.html" data-name="인천광역시 영종구">영종구 <small>30곳</small></a><a class="region-chip" href="/region/인천광역시-제물포구.html" data-name="인천광역시 제물포구">제물포구 <small>6곳</small></a><a class="region-chip" href="/region/인천광역시-옹진군.html" data-name="인천광역시 옹진군">옹진군 <small>4곳</small></a><a class="region-chip" href="/region/인천광역시-서구.html" data-name="인천광역시 서구">서구 <small>1곳</small></a></div></div><div class="sido-block" id="sido-광주광역시"><h3>광주광역시 <span>4,818곳 · 5개 시군구</span></h3><div class="region-grid"><a class="region-chip" href="/region/광주광역시-북구.html" data-name="광주광역시 북구">북구 <small>1,324곳</small></a><a class="region-chip" href="/region/광주광역시-광산구.html" data-name="광주광역시 광산구">광산구 <small>1,262곳</small></a><a class="region-chip" href="/region/광주광역시-남구.html" data-name="광주광역시 남구">남구 <small>922곳</small></a><a class="region-chip" href="/region/광주광역시-서구.html" data-name="광주광역시 서구">서구 <small>902곳</small></a><a class="region-chip" href="/region/광주광역시-동구.html" data-name="광주광역시 동구">동구 <small>408곳</small></a></div></div><div class="sido-block" id="sido-대전광역시"><h3>대전광역시 <span>3,840곳 · 5개 시군구</span></h3><div class="region-grid"><a class="region-chip" href="/region/대전광역시-서구.html" data-name="대전광역시 서구">서구 <small>1,502곳</small></a><a class="region-chip" href="/region/대전광역시-유성구.html" data-name="대전광역시 유성구">유성구 <small>1,198곳</small></a><a class="region-chip" href="/region/대전광역시-중구.html" data-name="대전광역시 중구">중구 <small>484곳</small></a><a class="region-chip" href="/region/대전광역시-동구.html" data-name="대전광역시 동구">동구 <small>359곳</small></a><a class="region-chip" href="/region/대전광역시-대덕구.html" data-name="대전광역시 대덕구">대덕구 <small>297곳</small></a></div></div><div class="sido-block" id="sido-울산광역시"><h3>울산광역시 <span>3,684곳 · 5개 시군구</span></h3><div class="region-grid"><a class="region-chip" href="/region/울산광역시-남구.html" data-name="울산광역시 남구">남구 <small>1,369곳</small></a><a class="region-chip" href="/region/울산광역시-북구.html" data-name="울산광역시 북구">북구 <small>746곳</small></a><a class="region-chip" href="/region/울산광역시-울주군.html" data-name="울산광역시 울주군">울주군 <small>596곳</small></a><a class="region-chip" href="/region/울산광역시-중구.html" data-name="울산광역시 중구">중구 <small>589곳</small></a><a class="region-chip" href="/region/울산광역시-동구.html" data-name="울산광역시 동구">동구 <small>384곳</small></a></div></div><div class="sido-block" id="sido-세종특별자치시"><h3>세종특별자치시 <span>1,770곳 · 1개 시군구</span></h3><div class="region-grid"><a class="region-chip" href="/region/세종특별자치시-세종특별자치시.html" data-name="세종특별자치시 세종특별자치시">세종특별자치시 <small>1,770곳</small></a></div></div><div class="sido-block" id="sido-경기도"><h3>경기도 <span>39,238곳 · 31개 시군구</span></h3><div class="region-grid"><a class="region-chip" href="/region/경기도-수원시.html" data-name="경기도 수원시">수원시 <small>3,708곳</small></a><a class="region-chip" href="/region/경기도-화성시.html" data-name="경기도 화성시">화성시 <small>3,561곳</small></a><a class="region-chip" href="/region/경기도-용인시.html" data-name="경기도 용인시">용인시 <small>3,420곳</small></a><a class="region-chip" href="/region/경기도-고양시.html" data-name="경기도 고양시">고양시 <small>3,402곳</small></a><a class="region-chip" href="/region/경기도-성남시.html" data-name="경기도 성남시">성남시 <small>3,298곳</small></a><a class="region-chip" href="/region/경기도-부천시.html" data-name="경기도 부천시">부천시 <small>2,074곳</small></a><a class="region-chip" href="/region/경기도-남양주시.html" data-name="경기도 남양주시">남양주시 <small>2,048곳</small></a><a class="region-chip" href="/region/경기도-안양시.html" data-name="경기도 안양시">안양시 <small>1,839곳</small></a><a class="region-chip" href="/region/경기도-김포시.html" data-name="경기도 김포시">김포시 <small>1,767곳</small></a><a class="region-chip" href="/region/경기도-시흥시.html" data-name="경기도 시흥시">시흥시 <small>1,460곳</small></a><a class="region-chip" href="/region/경기도-평택시.html" data-name="경기도 평택시">평택시 <small>1,392곳</small></a><a class="region-chip" href="/region/경기도-파주시.html" data-name="경기도 파주시">파주시 <small>1,347곳</small></a><a class="region-chip" href="/region/경기도-안산시.html" data-name="경기도 안산시">안산시 <small>1,201곳</small></a><a class="region-chip" href="/region/경기도-의정부시.html" data-name="경기도 의정부시">의정부시 <small>1,145곳</small></a><a class="region-chip" href="/region/경기도-하남시.html" data-name="경기도 하남시">하남시 <small>1,053곳</small></a><a class="region-chip" href="/region/경기도-광명시.html" data-name="경기도 광명시">광명시 <small>898곳</small></a><a class="region-chip" href="/region/경기도-광주시.html" data-name="경기도 광주시">광주시 <small>816곳</small></a><a class="region-chip" href="/region/경기도-군포시.html" data-name="경기도 군포시">군포시 <small>677곳</small></a><a class="region-chip" href="/region/경기도-양주시.html" data-name="경기도 양주시">양주시 <small>610곳</small></a><a class="region-chip" href="/region/경기도-구리시.html" data-name="경기도 구리시">구리시 <small>578곳</small></a><a class="region-chip" href="/region/경기도-오산시.html" data-name="경기도 오산시">오산시 <small>577곳</small></a><a class="region-chip" href="/region/경기도-이천시.html" data-name="경기도 이천시">이천시 <small>577곳</small></a><a class="region-chip" href="/region/경기도-의왕시.html" data-name="경기도 의왕시">의왕시 <small>355곳</small></a><a class="region-chip" href="/region/경기도-안성시.html" data-name="경기도 안성시">안성시 <small>350곳</small></a><a class="region-chip" href="/region/경기도-과천시.html" data-name="경기도 과천시">과천시 <small>310곳</small></a><a class="region-chip" href="/region/경기도-양평군.html" data-name="경기도 양평군">양평군 <small>234곳</small></a><a class="region-chip" href="/region/경기도-여주시.html" data-name="경기도 여주시">여주시 <small>161곳</small></a><a class="region-chip" href="/region/경기도-포천시.html" data-name="경기도 포천시">포천시 <small>147곳</small></a><a class="region-chip" href="/region/경기도-동두천시.html" data-name="경기도 동두천시">동두천시 <small>116곳</small></a><a class="region-chip" href="/region/경기도-가평군.html" data-name="경기도 가평군">가평군 <small>81곳</small></a><a class="region-chip" href="/region/경기도-연천군.html" data-name="경기도 연천군">연천군 <small>36곳</small></a></div></div><div class="sido-block" id="sido-강원특별자치도"><h3>강원특별자치도 <span>3,189곳 · 18개 시군구</span></h3><div class="region-grid"><a class="region-chip" href="/region/강원특별자치도-원주시.html" data-name="강원특별자치도 원주시">원주시 <small>1,034곳</small></a><a class="region-chip" href="/region/강원특별자치도-춘천시.html" data-name="강원특별자치도 춘천시">춘천시 <small>697곳</small></a><a class="region-chip" href="/region/강원특별자치도-강릉시.html" data-name="강원특별자치도 강릉시">강릉시 <small>575곳</small></a><a class="region-chip" href="/region/강원특별자치도-동해시.html" data-name="강원특별자치도 동해시">동해시 <small>174곳</small></a><a class="region-chip" href="/region/강원특별자치도-속초시.html" data-name="강원특별자치도 속초시">속초시 <small>160곳</small></a><a class="region-chip" href="/region/강원특별자치도-홍천군.html" data-name="강원특별자치도 홍천군">홍천군 <small>80곳</small></a><a class="region-chip" href="/region/강원특별자치도-삼척시.html" data-name="강원특별자치도 삼척시">삼척시 <small>79곳</small></a><a class="region-chip" href="/region/강원특별자치도-철원군.html" data-name="강원특별자치도 철원군">철원군 <small>60곳</small></a><a class="region-chip" href="/region/강원특별자치도-영월군.html" data-name="강원특별자치도 영월군">영월군 <small>47곳</small></a><a class="region-chip" href="/region/강원특별자치도-횡성군.html" data-name="강원특별자치도 횡성군">횡성군 <small>44곳</small></a><a class="region-chip" href="/region/강원특별자치도-태백시.html" data-name="강원특별자치도 태백시">태백시 <small>43곳</small></a><a class="region-chip" href="/region/강원특별자치도-인제군.html" data-name="강원특별자치도 인제군">인제군 <small>36곳</small></a><a class="region-chip" href="/region/강원특별자치도-평창군.html" data-name="강원특별자치도 평창군">평창군 <small>32곳</small></a><a class="region-chip" href="/region/강원특별자치도-양양군.html" data-name="강원특별자치도 양양군">양양군 <small>31곳</small></a><a class="region-chip" href="/region/강원특별자치도-양구군.html" data-name="강원특별자치도 양구군">양구군 <small>28곳</small></a><a class="region-chip" href="/region/강원특별자치도-정선군.html" data-name="강원특별자치도 정선군">정선군 <small>27곳</small></a><a class="region-chip" href="/region/강원특별자치도-화천군.html" data-name="강원특별자치도 화천군">화천군 <small>25곳</small></a><a class="region-chip" href="/region/강원특별자치도-고성군.html" data-name="강원특별자치도 고성군">고성군 <small>17곳</small></a></div></div><div class="sido-block" id="sido-충청북도"><h3>충청북도 <span>3,491곳 · 11개 시군구</span></h3><div class="region-grid"><a class="region-chip" href="/region/충청북도-청주시.html" data-name="충청북도 청주시">청주시 <small>2,265곳</small></a><a class="region-chip" href="/region/충청북도-충주시.html" data-name="충청북도 충주시">충주시 <small>493곳</small></a><a class="region-chip" href="/region/충청북도-제천시.html" data-name="충청북도 제천시">제천시 <small>244곳</small></a><a class="region-chip" href="/region/충청북도-진천군.html" data-name="충청북도 진천군">진천군 <small>145곳</small></a><a class="region-chip" href="/region/충청북도-음성군.html" data-name="충청북도 음성군">음성군 <small>113곳</small></a><a class="region-chip" href="/region/충청북도-증평군.html" data-name="충청북도 증평군">증평군 <small>69곳</small></a><a class="region-chip" href="/region/충청북도-영동군.html" data-name="충청북도 영동군">영동군 <small>52곳</small></a><a class="region-chip" href="/region/충청북도-옥천군.html" data-name="충청북도 옥천군">옥천군 <small>48곳</small></a><a class="region-chip" href="/region/충청북도-보은군.html" data-name="충청북도 보은군">보은군 <small>26곳</small></a><a class="region-chip" href="/region/충청북도-단양군.html" data-name="충청북도 단양군">단양군 <small>19곳</small></a><a class="region-chip" href="/region/충청북도-괴산군.html" data-name="충청북도 괴산군">괴산군 <small>17곳</small></a></div></div><div class="sido-block" id="sido-충청남도"><h3>충청남도 <span>4,511곳 · 16개 시군구</span></h3><div class="region-grid"><a class="region-chip" href="/region/충청남도-천안시.html" data-name="충청남도 천안시">천안시 <small>1,848곳</small></a><a class="region-chip" href="/region/충청남도-아산시.html" data-name="충청남도 아산시">아산시 <small>755곳</small></a><a class="region-chip" href="/region/충청남도-서산시.html" data-name="충청남도 서산시">서산시 <small>359곳</small></a><a class="region-chip" href="/region/충청남도-당진시.html" data-name="충청남도 당진시">당진시 <small>321곳</small></a><a class="region-chip" href="/region/충청남도-홍성군.html" data-name="충청남도 홍성군">홍성군 <small>201곳</small></a><a class="region-chip" href="/region/충청남도-보령시.html" data-name="충청남도 보령시">보령시 <small>172곳</small></a><a class="region-chip" href="/region/충청남도-논산시.html" data-name="충청남도 논산시">논산시 <small>166곳</small></a><a class="region-chip" href="/region/충청남도-공주시.html" data-name="충청남도 공주시">공주시 <small>132곳</small></a><a class="region-chip" href="/region/충청남도-연기군.html" data-name="충청남도 연기군">연기군 <small>120곳</small></a><a class="region-chip" href="/region/충청남도-계룡시.html" data-name="충청남도 계룡시">계룡시 <small>117곳</small></a><a class="region-chip" href="/region/충청남도-예산군.html" data-name="충청남도 예산군">예산군 <small>102곳</small></a><a class="region-chip" href="/region/충청남도-서천군.html" data-name="충청남도 서천군">서천군 <small>56곳</small></a><a class="region-chip" href="/region/충청남도-태안군.html" data-name="충청남도 태안군">태안군 <small>53곳</small></a><a class="region-chip" href="/region/충청남도-부여군.html" data-name="충청남도 부여군">부여군 <small>50곳</small></a><a class="region-chip" href="/region/충청남도-금산군.html" data-name="충청남도 금산군">금산군 <small>45곳</small></a><a class="region-chip" href="/region/충청남도-청양군.html" data-name="충청남도 청양군">청양군 <small>14곳</small></a></div></div><div class="sido-block" id="sido-전북특별자치도"><h3>전북특별자치도 <span>4,682곳 · 14개 시군구</span></h3><div class="region-grid"><a class="region-chip" href="/region/전북특별자치도-전주시.html" data-name="전북특별자치도 전주시">전주시 <small>2,521곳</small></a><a class="region-chip" href="/region/전북특별자치도-군산시.html" data-name="전북특별자치도 군산시">군산시 <small>642곳</small></a><a class="region-chip" href="/region/전북특별자치도-익산시.html" data-name="전북특별자치도 익산시">익산시 <small>620곳</small></a><a class="region-chip" href="/region/전북특별자치도-정읍시.html" data-name="전북특별자치도 정읍시">정읍시 <small>228곳</small></a><a class="region-chip" href="/region/전북특별자치도-완주군.html" data-name="전북특별자치도 완주군">완주군 <small>204곳</small></a><a class="region-chip" href="/region/전북특별자치도-남원시.html" data-name="전북특별자치도 남원시">남원시 <small>129곳</small></a><a class="region-chip" href="/region/전북특별자치도-김제시.html" data-name="전북특별자치도 김제시">김제시 <small>103곳</small></a><a class="region-chip" href="/region/전북특별자치도-고창군.html" data-name="전북특별자치도 고창군">고창군 <small>72곳</small></a><a class="region-chip" href="/region/전북특별자치도-부안군.html" data-name="전북특별자치도 부안군">부안군 <small>55곳</small></a><a class="region-chip" href="/region/전북특별자치도-무주군.html" data-name="전북특별자치도 무주군">무주군 <small>26곳</small></a><a class="region-chip" href="/region/전북특별자치도-순창군.html" data-name="전북특별자치도 순창군">순창군 <small>25곳</small></a><a class="region-chip" href="/region/전북특별자치도-장수군.html" data-name="전북특별자치도 장수군">장수군 <small>22곳</small></a><a class="region-chip" href="/region/전북특별자치도-임실군.html" data-name="전북특별자치도 임실군">임실군 <small>19곳</small></a><a class="region-chip" href="/region/전북특별자치도-진안군.html" data-name="전북특별자치도 진안군">진안군 <small>16곳</small></a></div></div><div class="sido-block" id="sido-전라남도"><h3>전라남도 <span>3,470곳 · 22개 시군구</span></h3><div class="region-grid"><a class="region-chip" href="/region/전라남도-순천시.html" data-name="전라남도 순천시">순천시 <small>715곳</small></a><a class="region-chip" href="/region/전라남도-여수시.html" data-name="전라남도 여수시">여수시 <small>634곳</small></a><a class="region-chip" href="/region/전라남도-목포시.html" data-name="전라남도 목포시">목포시 <small>504곳</small></a><a class="region-chip" href="/region/전라남도-무안군.html" data-name="전라남도 무안군">무안군 <small>352곳</small></a><a class="region-chip" href="/region/전라남도-광양시.html" data-name="전라남도 광양시">광양시 <small>320곳</small></a><a class="region-chip" href="/region/전라남도-나주시.html" data-name="전라남도 나주시">나주시 <small>293곳</small></a><a class="region-chip" href="/region/전라남도-영광군.html" data-name="전라남도 영광군">영광군 <small>86곳</small></a><a class="region-chip" href="/region/전라남도-화순군.html" data-name="전라남도 화순군">화순군 <small>78곳</small></a><a class="region-chip" href="/region/전라남도-해남군.html" data-name="전라남도 해남군">해남군 <small>77곳</small></a><a class="region-chip" href="/region/전라남도-영암군.html" data-name="전라남도 영암군">영암군 <small>54곳</small></a><a class="region-chip" href="/region/전라남도-고흥군.html" data-name="전라남도 고흥군">고흥군 <small>47곳</small></a><a class="region-chip" href="/region/전라남도-장성군.html" data-name="전라남도 장성군">장성군 <small>47곳</small></a><a class="region-chip" href="/region/전라남도-완도군.html" data-name="전라남도 완도군">완도군 <small>43곳</small></a><a class="region-chip" href="/region/전라남도-보성군.html" data-name="전라남도 보성군">보성군 <small>36곳</small></a><a class="region-chip" href="/region/전라남도-강진군.html" data-name="전라남도 강진군">강진군 <small>34곳</small></a><a class="region-chip" href="/region/전라남도-장흥군.html" data-name="전라남도 장흥군">장흥군 <small>30곳</small></a><a class="region-chip" href="/region/전라남도-진도군.html" data-name="전라남도 진도군">진도군 <small>30곳</small></a><a class="region-chip" href="/region/전라남도-담양군.html" data-name="전라남도 담양군">담양군 <small>26곳</small></a><a class="region-chip" href="/region/전라남도-구례군.html" data-name="전라남도 구례군">구례군 <small>23곳</small></a><a class="region-chip" href="/region/전라남도-곡성군.html" data-name="전라남도 곡성군">곡성군 <small>22곳</small></a><a class="region-chip" href="/region/전라남도-함평군.html" data-name="전라남도 함평군">함평군 <small>15곳</small></a><a class="region-chip" href="/region/전라남도-신안군.html" data-name="전라남도 신안군">신안군 <small>4곳</small></a></div></div><div class="sido-block" id="sido-경상북도"><h3>경상북도 <span>5,721곳 · 23개 시군구</span></h3><div class="region-grid"><a class="region-chip" href="/region/경상북도-포항시.html" data-name="경상북도 포항시">포항시 <small>1,351곳</small></a><a class="region-chip" href="/region/경상북도-구미시.html" data-name="경상북도 구미시">구미시 <small>1,271곳</small></a><a class="region-chip" href="/region/경상북도-경산시.html" data-name="경상북도 경산시">경산시 <small>671곳</small></a><a class="region-chip" href="/region/경상북도-경주시.html" data-name="경상북도 경주시">경주시 <small>542곳</small></a><a class="region-chip" href="/region/경상북도-안동시.html" data-name="경상북도 안동시">안동시 <small>366곳</small></a><a class="region-chip" href="/region/경상북도-김천시.html" data-name="경상북도 김천시">김천시 <small>259곳</small></a><a class="region-chip" href="/region/경상북도-영주시.html" data-name="경상북도 영주시">영주시 <small>229곳</small></a><a class="region-chip" href="/region/경상북도-칠곡군.html" data-name="경상북도 칠곡군">칠곡군 <small>209곳</small></a><a class="region-chip" href="/region/경상북도-상주시.html" data-name="경상북도 상주시">상주시 <small>178곳</small></a><a class="region-chip" href="/region/경상북도-영천시.html" data-name="경상북도 영천시">영천시 <small>139곳</small></a><a class="region-chip" href="/region/경상북도-예천군.html" data-name="경상북도 예천군">예천군 <small>122곳</small></a><a class="region-chip" href="/region/경상북도-문경시.html" data-name="경상북도 문경시">문경시 <small>92곳</small></a><a class="region-chip" href="/region/경상북도-울진군.html" data-name="경상북도 울진군">울진군 <small>74곳</small></a><a class="region-chip" href="/region/경상북도-청도군.html" data-name="경상북도 청도군">청도군 <small>37곳</small></a><a class="region-chip" href="/region/경상북도-성주군.html" data-name="경상북도 성주군">성주군 <small>36곳</small></a><a class="region-chip" href="/region/경상북도-고령군.html" data-name="경상북도 고령군">고령군 <small>28곳</small></a><a class="region-chip" href="/region/경상북도-영덕군.html" data-name="경상북도 영덕군">영덕군 <small>27곳</small></a><a class="region-chip" href="/region/경상북도-의성군.html" data-name="경상북도 의성군">의성군 <small>27곳</small></a><a class="region-chip" href="/region/경상북도-봉화군.html" data-name="경상북도 봉화군">봉화군 <small>19곳</small></a><a class="region-chip" href="/region/경상북도-군위군.html" data-name="경상북도 군위군">군위군 <small>17곳</small></a><a class="region-chip" href="/region/경상북도-영양군.html" data-name="경상북도 영양군">영양군 <small>14곳</small></a><a class="region-chip" href="/region/경상북도-청송군.html" data-name="경상북도 청송군">청송군 <small>10곳</small></a><a class="region-chip" href="/region/경상북도-울릉군.html" data-name="경상북도 울릉군">울릉군 <small>3곳</small></a></div></div><div class="sido-block" id="sido-경상남도"><h3>경상남도 <span>8,737곳 · 18개 시군구</span></h3><div class="region-grid"><a class="region-chip" href="/region/경상남도-창원시.html" data-name="경상남도 창원시">창원시 <small>2,995곳</small></a><a class="region-chip" href="/region/경상남도-김해시.html" data-name="경상남도 김해시">김해시 <small>1,602곳</small></a><a class="region-chip" href="/region/경상남도-진주시.html" data-name="경상남도 진주시">진주시 <small>1,215곳</small></a><a class="region-chip" href="/region/경상남도-양산시.html" data-name="경상남도 양산시">양산시 <small>1,016곳</small></a><a class="region-chip" href="/region/경상남도-거제시.html" data-name="경상남도 거제시">거제시 <small>567곳</small></a><a class="region-chip" href="/region/경상남도-통영시.html" data-name="경상남도 통영시">통영시 <small>266곳</small></a><a class="region-chip" href="/region/경상남도-사천시.html" data-name="경상남도 사천시">사천시 <small>252곳</small></a><a class="region-chip" href="/region/경상남도-밀양시.html" data-name="경상남도 밀양시">밀양시 <small>203곳</small></a><a class="region-chip" href="/region/경상남도-거창군.html" data-name="경상남도 거창군">거창군 <small>128곳</small></a><a class="region-chip" href="/region/경상남도-함안군.html" data-name="경상남도 함안군">함안군 <small>103곳</small></a><a class="region-chip" href="/region/경상남도-창녕군.html" data-name="경상남도 창녕군">창녕군 <small>83곳</small></a><a class="region-chip" href="/region/경상남도-고성군.html" data-name="경상남도 고성군">고성군 <small>77곳</small></a><a class="region-chip" href="/region/경상남도-함양군.html" data-name="경상남도 함양군">함양군 <small>57곳</small></a><a class="region-chip" href="/region/경상남도-남해군.html" data-name="경상남도 남해군">남해군 <small>45곳</small></a><a class="region-chip" href="/region/경상남도-하동군.html" data-name="경상남도 하동군">하동군 <small>42곳</small></a><a class="region-chip" href="/region/경상남도-합천군.html" data-name="경상남도 합천군">합천군 <small>36곳</small></a><a class="region-chip" href="/region/경상남도-산청군.html" data-name="경상남도 산청군">산청군 <small>27곳</small></a><a class="region-chip" href="/region/경상남도-의령군.html" data-name="경상남도 의령군">의령군 <small>23곳</small></a></div></div><div class="sido-block" id="sido-제주특별자치도"><h3>제주특별자치도 <span>1,768곳 · 2개 시군구</span></h3><div class="region-grid"><a class="region-chip" href="/region/제주특별자치도-제주시.html" data-name="제주특별자치도 제주시">제주시 <small>1,317곳</small></a><a class="region-chip" href="/region/제주특별자치도-서귀포시.html" data-name="제주특별자치도 서귀포시">서귀포시 <small>451곳</small></a></div></div>
+
+    <div class="card source-box">
+      <h2>데이터 안내</h2>
+      <ul>
+        <li><strong>학원 현황·교습비:</strong> 교육부 나이스(NEIS) 학원·교습소 현황(2026년 12월 수집)과 각 시·도교육청 공개 파일데이터(2025~2026년 기준)</li>
+        <li><strong>전국 시설 현황 교차 확인:</strong> 한국교육학술정보원 「전국 교육 학원 및 체육시설 현황」(2026-04-30 기준)</li>
+        <li>교습비는 교육청에 등록·신고된 과정별 금액이며, 교재비·모의고사비 등은 별도일 수 있습니다. 실제 수강료는 학원에 직접 확인하세요.</li>
+        <li>보다 자세한 기준과 출처는 <a href="/about.html">데이터 안내</a> 페이지에 정리했습니다.</li>
+      </ul>
+    </div>
+  </div>
+</main>
 <script>
-  function filterRegions() {
-    const q = document.getElementById('q').value.trim().toLowerCase();
-    document.querySelectorAll('#grid .chip').forEach(el => {
-      el.style.display = el.dataset.name.toLowerCase().includes(q) ? 'inline-block' : 'none';
+(function () {
+  var q = document.getElementById("q");
+  var fb = document.getElementById("searchFeedback");
+  var blocks = Array.prototype.slice.call(document.querySelectorAll(".sido-block"));
+  var chips = Array.prototype.slice.call(document.querySelectorAll(".region-chip"));
+  var empty = document.getElementById("emptyMsg");
+  function run() {
+    var v = (q.value || "").trim().toLowerCase();
+    var shown = 0;
+    var kws = v.split(/\s+/).filter(Boolean);
+    chips.forEach(function (c) {
+      var hay = (c.getAttribute("data-name") || "").toLowerCase();
+      var ok = kws.every(function (k) { return hay.indexOf(k) !== -1; });
+      c.classList.toggle("hide", !ok);
+      if (ok) shown++;
     });
+    blocks.forEach(function (b) {
+      var any = b.querySelector(".region-chip:not(.hide)");
+      b.classList.toggle("hide", !any);
+    });
+    fb.textContent = v ? ("'" + q.value.trim() + "' 검색 결과: " + shown.toLocaleString("ko-KR") + "개 시·군·구") : "";
+    empty.style.display = shown ? "none" : "block";
   }
+  q.addEventListener("input", run);
+})();
 </script>
+
+<footer class="site-footer"><div class="wrap footer-inner"><span>데이터: 교육부 나이스(NEIS) 학원·교습소 현황 · 한국교육학술정보원 · 시·도교육청 공공데이터</span><span><a href="/about.html">데이터 안내</a><a href="/privacy.html">개인정보처리방침</a><a href="mailto:champ8@naver.com">champ8@naver.com</a></span></div></footer>
 </body>
 </html>
