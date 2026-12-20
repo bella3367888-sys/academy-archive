@@ -7,3 +7,5 @@ venv/
 # GitHub App 권한(workflows 403) 문제로 워크플로 파일은 추적하지 않음 (downloads/run_academy_archive.yml 보관)
 .github/
 .wrangler/
+# 로컬 검증용 스크린샷(사이트 자산 아님)
+screenshots/

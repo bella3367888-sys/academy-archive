@@ -6,7 +6,7 @@ from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
-SITE_URL = os.environ.get("SITE_URL", "https://academy-archive.pages.dev").strip().rstrip("/")
+SITE_URL = os.environ.get("SITE_URL", "https://academy-archive-34d.pages.dev").strip().rstrip("/")
 ADSENSE_CLIENT = os.environ.get("ADSENSE_CLIENT", "").strip()
 CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "champ8@naver.com").strip()
 
