@@ -94,7 +94,7 @@
     var q = inp.value.trim();
     if (!MPS) { open(""); return; }
     if (!q) { Promise.all([MPS.load(), window.AHub ? window.AHub.load() : Promise.resolve()]).then(function () { if (!inp.value.trim()) { open(MPS.suggest() + (window.AHub ? '<div class="syn-sep"></div>' + window.AHub.suggest() : '')); drawNear(); } }); return; }
-    uniShow(q).then(function (h) { if (q === inp.value.trim()) open(h); });
+    uniShow(q);
   }
   function mark(delta) {
     var ls = links(); if (!ls.length) { act = -1; return; }

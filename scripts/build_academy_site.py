@@ -719,12 +719,12 @@ function uni(q,mx,smx){var a='';var p1=window.ASearch?window.ASearch.load().then
  var p2=window.AHub?window.AHub.load():Promise.resolve();
  return Promise.all([p1,p2]).then(function(){ if(q!==i.value.trim()) return;
   var b=window.AHub?window.AHub.results(q,smx):'';
-  if(b) return (a?a+'<div class="syn-sep"></div>':'')+b;
-  if(a) return a;
-  return '<div class="empty"><span class="empty-ic" aria-hidden="true">🔍</span><b>검색 결과가 없습니다</b><small>지역·학교·학원·도서관 이름이나 과목을 적어 보세요. 예) 목포 수학, 목포고, 태권도</small></div>'+(window.ASearch?window.ASearch.suggest():'');});}
+  if(b){ open((a?a+'<div class="syn-sep"></div>':'')+b); return; }
+  if(!a) open('<div class="empty"><span class="empty-ic" aria-hidden="true">🔍</span><b>검색 결과가 없습니다</b><small>지역·학교·학원·도서관 이름이나 과목을 적어 보세요. 예) 목포 수학, 목포고, 태권도</small></div>'+(window.ASearch?window.ASearch.suggest():''));
+ });}
 function show(){const q=i.value.trim();if(!window.ASearch){open('');return}
  if(!q){Promise.all([window.ASearch.load(),window.AHub?window.AHub.load():Promise.resolve()]).then(function(){ if(!i.value.trim()) open(window.ASearch.suggest()+(window.AHub?'<div class="syn-sep"></div>'+window.AHub.suggest():'')); });return}
- uni(q,12,8).then(function(h){ if(q===i.value.trim()) open(h); });}
+ uni(q,12,8);}
 i.addEventListener('focus',()=>{window.ASearch&&window.ASearch.load().then(()=>{if(window.AHub)window.AHub.load();if(!i.value.trim())show()})});
 i.addEventListener('compositionstart',()=>{comp=true});i.addEventListener('compositionend',()=>{comp=false;show()});
 i.addEventListener('input',e=>{if(comp||e.isComposing)return;show()});i.addEventListener('search',show);
@@ -1181,7 +1181,7 @@ HOME_JS = r"""
     var q = inp.value.trim();
     if (!MPS) { open(""); return; }
     if (!q) { Promise.all([MPS.load(), window.AHub ? window.AHub.load() : Promise.resolve()]).then(function () { if (!inp.value.trim()) { open(MPS.suggest() + (window.AHub ? '<div class="syn-sep"></div>' + window.AHub.suggest() : '')); drawNear(); } }); return; }
-    uniShow(q).then(function (h) { if (q === inp.value.trim()) open(h); });
+    uniShow(q);
   }
   function mark(delta) {
     var ls = links(); if (!ls.length) { act = -1; return; }
