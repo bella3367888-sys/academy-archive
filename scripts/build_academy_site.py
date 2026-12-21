@@ -764,7 +764,7 @@ i.addEventListener('focus',()=>{window.ASearch&&window.ASearch.load().then(()=>{
 i.addEventListener('compositionstart',()=>{comp=true});i.addEventListener('compositionend',()=>{comp=false;show()});
 i.addEventListener('input',e=>{if(comp||e.isComposing)return;show()});i.addEventListener('search',show);
 window.addEventListener('ageo',()=>{if(d.style.display==='block')show();});
-i.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();mark()}else if(e.key==='ArrowUp'){e.preventDefault();act=act<=0?L().length-1:act-1;const ls=L();ls.forEach((a,k)=>a.classList.toggle('act',k===act));try{ls[act]&&ls[act].scrollIntoView({block:'nearest'})}catch(_){}}else if(e.key==='Enter'){const ls=L(),a=act>=0?ls[act]:ls[0];if(a){e.preventDefault();location.href=a.getAttribute('href')}}else if(e.key==='Escape'){open('')}});
+i.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();mark()}else if(e.key==='ArrowUp'){e.preventDefault();act=act<=0?L().length-1:act-1;const ls=L();ls.forEach((a,k)=>a.classList.toggle('act',k===act));try{ls[act]&&ls[act].scrollIntoView({block:'nearest'})}catch(_){}}else if(e.key==='Enter'){const ls=L(),a=act>=0?ls[act]:ls[0];if(a){e.preventDefault();location.href=a.getAttribute('href')}}else if(e.key==='Escape'){e.preventDefault();open('')}});
 document.addEventListener('click',e=>{if(!i.contains(e.target)&&!d.contains(e.target))open('')})})();</script>"""
 
 
@@ -1246,7 +1246,7 @@ HOME_JS = r"""
     if (e.key === "ArrowDown") { e.preventDefault(); mark(1); }
     else if (e.key === "ArrowUp") { e.preventDefault(); mark(-1); }
     else if (e.key === "Enter") { var ls = links(), a = act >= 0 ? ls[act] : ls[0]; if (a) { e.preventDefault(); location.href = a.getAttribute("href"); } }
-    else if (e.key === "Escape") { open(""); }
+    else if (e.key === "Escape") { e.preventDefault(); open(""); }
   });
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-q]")) return; if (!inp.contains(e.target) && !dd.contains(e.target)) open(""); });
   window.addEventListener("ageo", function () { if (dd.style.display === "block") show(); });
