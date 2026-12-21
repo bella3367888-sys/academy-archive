@@ -39,7 +39,7 @@ ADSENSE_CLIENT = os.environ.get("ADSENSE_CLIENT", "").strip()
 CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "champ8@naver.com").strip()
 BRAND_NAME = "우리동네좋은학원"
 JP_HOME = "https://jeonnampost.kr/"
-ICON_VERSION = "1"
+ICON_VERSION = "20261221icon"
 DATA_JSON = ROOT / "data" / "academies.json"
 DATA_GZ = ROOT / "data" / "academies.json.gz"
 COORDS_JSON = ROOT / "data" / "region_coords.json"
@@ -726,15 +726,8 @@ body.has-tray .toast{bottom:106px}
 # ---------------------------------------------------------------------------
 # 브랜드·아이콘
 # ---------------------------------------------------------------------------
-LOGO_SVG = ('<svg class="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">'
-            '<defs><linearGradient id="aalg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F7A5C"/>'
-            '<stop offset="1" stop-color="#173D2E"/></linearGradient></defs>'
-            '<rect x="1" y="1" width="30" height="30" rx="9" fill="url(#aalg)"/>'
-            '<path d="M5.6 13.1 16 8.1l10.4 5-10.4 5-10.4-5z" fill="#fff"/>'
-            '<path d="M9.6 15.5v3.9c0 1.7 2.9 3 6.4 3s6.4-1.3 6.4-3v-3.9L16 19.1l-6.4-3.6z" fill="#F3D9A4"/>'
-            '<path d="M26.4 13.2v6.1" stroke="#F3D9A4" stroke-width="1.7" stroke-linecap="round"/>'
-            '<circle cx="26.4" cy="20.1" r="1.35" fill="#F3D9A4"/></svg>')
-BRAND = f'<a class="brand" href="/">{LOGO_SVG}<span>우리동네<em>좋은학원</em></span></a>'
+LOGO_IMG = f'<img class="logo" src="/icon-192.png?v={ICON_VERSION}" width="28" height="28" alt="" aria-hidden="true">'
+BRAND = f'<a class="brand" href="/">{LOGO_IMG}<span>우리동네<em>좋은학원</em></span></a>'
 
 TOP_PILLS = ('<div class="top-pills"><button type="button" class="top-pill" data-open-favs="1">★ 찜 <span class="tp-n" data-fav-count hidden></span></button>'
              '<button type="button" class="top-pill" data-open-compare="1">⚖️ 비교 <span class="tp-n" data-cmp-count hidden></span></button></div>')
@@ -781,6 +774,7 @@ def head_html(title: str, desc: str, canonical: str, json_ld: str = "", robots: 
 <link rel="manifest" href="/manifest.webmanifest?v={ICON_VERSION}">
 <link rel="icon" href="/favicon.ico?v={ICON_VERSION}" sizes="any">
 <link rel="icon" type="image/svg+xml" href="/icon.svg?v={ICON_VERSION}">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v={ICON_VERSION}">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v={ICON_VERSION}">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v={ICON_VERSION}">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v={ICON_VERSION}">
