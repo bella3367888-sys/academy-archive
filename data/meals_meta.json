@@ -1,0 +1,14 @@
+{
+  "from": "20261220",
+  "to": "20261227",
+  "updated_at": "2026-12-21 08:32:35",
+  "target_scoped": 1214,
+  "collected_schools": 1214,
+  "schools_with_meals": 1132,
+  "meal_days": 4519,
+  "meals": 5770,
+  "calls_this_run": 514,
+  "done_this_run": 514,
+  "limit_hit": false,
+  "errors": 0
+}

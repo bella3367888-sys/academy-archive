@@ -1,0 +1,1676 @@
+#!/usr/bin/env python3
+"""우리동네좋은학원 5탭 확장 빌더.
+
+  /schools/      학교·급식·학사  (NEIS 학교기본정보·급식식단·학사일정)
+  /kids/         유치원          (유치원알리미 공시정보)
+  /library/      도서관·열람실    (전국도서관표준데이터)
+  /care-sports/  체육·돌봄        (전국체육시설 + 지역아동센터 + 청소년수련시설)
+  /data/search_hub.json          통합 검색 인덱스(AHub)
+
+각 탭은 학원 탭과 같은 구조를 쓴다: 시·군·구 235개 정적 페이지 + 지역별 JSON lazy fetch,
+AGeo 내 위치 기준 가까운 순, 큰 검색창, 모바일 하단 5탭.
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+import shutil
+from collections import Counter, defaultdict
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+import build_academy_site as base
+
+ROOT = base.ROOT
+DIST = base.DIST_DIR
+DATA = base.DATA_DIR
+E = base.E
+
+SCHOOLS_DIR = DIST / "schools"
+KIDS_DIR = DIST / "kids"
+LIB_DIR = DIST / "library"
+CARE_DIR = DIST / "care-sports"
+D_SCHOOLS = DATA / "schools"
+D_KIDS = DATA / "kids"
+D_LIB = DATA / "library"
+D_CARE = DATA / "care"
+
+SIDO_ORDER = base.SIDO_ORDER
+SIDO_SHORT = base.SIDO_SHORT
+PRIORITY_SIDOS = base.PRIORITY_SIDOS
+FEATURED_REGIONS = base.FEATURED_REGIONS
+BRAND = base.BRAND_NAME
+SITE = base.SITE_URL
+
+# ---------------------------------------------------------------------------
+# 추가 CSS
+# ---------------------------------------------------------------------------
+EXTRA_CSS = r"""
+/* 5탭 내비게이션 */
+.ptabs{display:flex;gap:6px;overflow-x:auto;max-width:1080px;margin:0 auto;padding:2px 16px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ptabs::-webkit-scrollbar{display:none}
+.ptab{display:inline-flex;align-items:center;gap:5px;padding:8px 13px;border-radius:999px;border:1px solid var(--border);background:#fff;color:#334155;text-decoration:none;font-size:13px;font-weight:800;white-space:nowrap;line-height:1.3;min-height:36px}
+.ptab:hover{border-color:var(--forest-line);background:var(--forest-soft);color:var(--forest-d)}
+.ptab.on{background:var(--forest);border-color:var(--forest-d);color:#fff;box-shadow:0 8px 16px -10px rgba(31,93,69,.9)}
+.ptab .pti{font-size:14px;line-height:1}
+@media(max-width:480px){.ptabs{padding:2px 14px 8px}}
+/* 홈 5탭 카드 */
+.tabgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 22px}
+@media(min-width:760px){.tabgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tabcard{display:flex;flex-direction:column;gap:3px;background:#fff;border:1px solid var(--border);border-radius:15px;padding:14px 16px 12px;text-decoration:none;box-shadow:0 1px 2px rgba(23,33,28,.03);transition:transform .15s,border-color .15s,box-shadow .15s;min-width:0}
+.tabcard:hover{transform:translateY(-1px);border-color:#8CC3A5;box-shadow:0 14px 28px -22px rgba(31,93,69,.7)}
+.tabcard .tc-t{font-size:15.5px;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:6px}
+.tabcard .tc-n{font-size:13px;font-weight:800;color:var(--forest-d)}
+.tabcard .tc-d{font-size:11.5px;color:var(--muted);font-weight:600;line-height:1.5}
+/* 새 탭 카드 배지·요소 */
+.k-elem{background:#2563EB;color:#fff}.k-mid{background:#0F766E;color:#fff}.k-high{background:#7C3AED;color:#fff}
+.k-spec{background:#B45309;color:#fff}.k-etc{background:#64748B;color:#fff}
+.k-kids{background:#DB2777;color:#fff}.k-lib{background:#0369A1;color:#fff}
+.k-sport{background:#15803D;color:#fff}.k-child{background:#B45309;color:#fff}.k-teen{background:#6D28D9;color:#fff}
+.ic-line{font-size:12.5px;color:#334155;margin-top:3px;line-height:1.55;word-break:keep-all}
+.ic-line b{font-weight:800;color:var(--forest-d)}
+.ic-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.ic-chip{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;border:1px solid var(--border);background:#F8FAFC;color:#475569;border-radius:999px;padding:1px 8px;line-height:1.7;white-space:nowrap}
+.ic-chip.on{background:var(--forest-soft);border-color:var(--forest-line);color:var(--forest-d)}
+.ic-chip.off{background:#F1F5F9;color:#94A3B8}
+.ic-meter{height:5px;border-radius:99px;background:#ECE8DD;margin-top:6px;overflow:hidden}
+.ic-meter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8CC3A5,#2B7559)}
+.ic-status{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;line-height:1.7;white-space:nowrap}
+.ic-status.open{background:var(--good-bg);border:1px solid var(--good-line);color:var(--good)}
+.ic-status.closed{background:#F1F5F9;border:1px solid #E2E8F0;color:#64748B}
+.dlg-meal-day{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:0 0 8px;background:#FBFAF6}
+.dlg-meal-day h4{margin:0 0 4px;font-size:13px;font-weight:800;color:var(--forest-d);display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.dlg-meal-day h4 small{font-size:11.5px;font-weight:600;color:var(--muted)}
+.dlg-meal-row{font-size:12.5px;color:#334155;line-height:1.8;margin-top:3px}
+.dlg-meal-row > b{color:var(--ink);font-size:12px}
+.dish{display:inline-block;margin:1px 3px 1px 0;padding:0 2px;white-space:nowrap}
+.al{display:inline-block;margin-left:1px;padding:0 3px;font-size:10px;font-weight:800;color:#fff;background:var(--forest);border-radius:4px;line-height:1.55;vertical-align:1px}
+.sched-list{display:flex;flex-direction:column;gap:5px}
+.sched-item{display:flex;gap:8px;align-items:baseline;font-size:12.5px;line-height:1.55;padding:6px 9px;border:1px solid var(--border);border-radius:9px;background:#fff}
+.sched-item .sd{flex:0 0 auto;font-weight:800;color:var(--forest-d);font-variant-numeric:tabular-nums;min-width:78px}
+.sched-item .sn{font-weight:700;color:var(--ink);word-break:keep-all}
+.sched-item .sg{color:var(--muted);font-size:11px;font-weight:600}
+.sched-item.major{border-color:var(--forest-line);background:linear-gradient(90deg,#EEF6F1,#fff)}
+.sched-item .sbtr{font-size:10.5px;font-weight:800;color:#92400E;background:#FEF3C7;border-radius:4px;padding:0 5px;line-height:1.7}
+.sched-item.past{opacity:.55}
+.tab-cta{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.tab-cta a{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid var(--forest-line);background:var(--forest-soft);color:var(--forest-d);font-size:13px;font-weight:800;text-decoration:none}
+.tab-cta a:hover{background:var(--forest-bg)}
+"""
+
+# ---------------------------------------------------------------------------
+# 공용 유틸
+# ---------------------------------------------------------------------------
+def _load(path: Path, default=None):
+    if not path.exists():
+        return default
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _md(ymd: str) -> str:
+    if not ymd or len(ymd) < 8:
+        return ymd or ""
+    return f"{int(ymd[4:6])}.{int(ymd[6:8])}"
+
+
+def _dow(ymd: str) -> str:
+    if not ymd or len(ymd) < 8:
+        return ""
+    try:
+        d = date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:8]))
+    except ValueError:
+        return ""
+    return "월화수목금토일"[d.weekday()]
+
+
+def _ymd_next(ymd: str) -> str:
+    return (date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:8])) + timedelta(days=1)).strftime("%Y%m%d")
+
+
+def _kind_group(kind: str) -> str:
+    k = kind or ""
+    if "특수" in k:
+        return "특수학교"
+    if "초등" in k or "(초)" in k:
+        return "초등학교"
+    if "고등" in k or "(고)" in k:
+        return "고등학교"
+    if "중학" in k or "(중)" in k:
+        return "중학교"
+    return "기타"
+
+
+MAJOR_KW = ["방학", "개학", "종업", "졸업", "입학", "시업", "시험", "고사", "평가", "진학", "수능", "체육대회", "축제",
+            "수학여행", "수련", "재량휴업", "휴업일", "공휴일", "개교기념", "선거", "상담주간", "설명회", "발표회",
+            "경진대회", "면접", "학부모", "성탄절", "신정", "어린이날", "광복절", "삼일절", "개천절", "한글날",
+            "현충일", "제헌절", "원격수업", "비수업일"]
+
+ALLERGY_NAMES = {"1": "난류", "2": "우유", "3": "메밀", "4": "땅콩", "5": "대두", "6": "밀", "7": "고등어", "8": "게",
+                 "9": "새우", "10": "돼지고기", "11": "복숭아", "12": "토마토", "13": "아황산류", "14": "호두",
+                 "15": "닭고기", "16": "쇠고기", "17": "오징어", "18": "조개류", "19": "잣"}
+
+
+def _compress_schedule(events: list) -> list:
+    """날짜별로 내려오는 학사일정을 연속 구간으로 합친다. [시작, 끝, 이름, 학년, 제외구분]"""
+    evs = [e for e in events if e and len(e) >= 2 and e[1] and e[1] != "토요휴업일"]
+    evs.sort(key=lambda x: (x[0], x[1]))
+    out = []
+    for e in evs:
+        d, nm = e[0], e[1]
+        gr = e[2] if len(e) > 2 else ""
+        sb = e[3] if len(e) > 3 else ""
+        if out and out[-1][2] == nm and out[-1][3] == gr and out[-1][4] == sb and _ymd_next(out[-1][1]) == d:
+            out[-1][1] = d
+            continue
+        out.append([d, d, nm, gr, sb])
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 프론트 공용 JS
+# ---------------------------------------------------------------------------
+COMMON_JS = r"""
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined&&txt!==null)e.textContent=txt;return e;}
+function ymdDisp(ymd){ if(!ymd||ymd.length<8) return ymd||''; return ymd.slice(0,4)+'.'+Number(ymd.slice(4,6))+'.'+Number(ymd.slice(6,8)); }
+function mdDisp(ymd){ if(!ymd||ymd.length<8) return ymd||''; return Number(ymd.slice(4,6))+'.'+Number(ymd.slice(6,8)); }
+function dowOf(ymd){ if(!ymd||ymd.length<8) return ''; var d=new Date(+ymd.slice(0,4), +ymd.slice(4,6)-1, +ymd.slice(6,8)); return '일월화수목금토'[d.getDay()]; }
+function bindClear(){ document.querySelectorAll('[data-clear]').forEach(function(b){ b.addEventListener('click', function(e){ e.preventDefault(); var i=document.getElementById(b.getAttribute('data-clear')); if(i){ i.value=''; i.dispatchEvent(new Event('input',{bubbles:true})); i.focus(); } }); }); }
+function skel(n){ var h=''; for(var i=0;i<n;i++) h+='<div class="skcard" aria-hidden="true"><span class="skl w30"></span><span class="skl thick w75"></span><span class="skl w60"></span><span class="skl w90"></span></div>'; return h; }
+function copyText(t){ if(navigator.clipboard&&navigator.clipboard.writeText) return navigator.clipboard.writeText(t).catch(function(){}); var a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand('copy');}catch(e){} document.body.removeChild(a); return Promise.resolve(); }
+function toastShow(msg){ var t=document.getElementById('aaToast'); if(!t){ t=document.createElement('div'); t.id='aaToast'; t.className='toast'; t.setAttribute('role','status'); document.body.appendChild(t); } t.textContent=msg; t.classList.add('show'); clearTimeout(window.__tt); window.__tt=setTimeout(function(){ t.classList.remove('show'); }, 1800); }
+"""
+
+# ---------------------------------------------------------------------------
+# /schools/ — 학교·급식·학사
+# ---------------------------------------------------------------------------
+SCHOOLS_JS = COMMON_JS + r"""
+(function(){
+  var CFG = window.__SCHOOLS__ || {};
+  var ITEMS = [], VIEW = [], shown = 0, PAGE = 30, cur = null;
+  var state = { q: "", kind: "ALL", mealOnly: false, sort: "name" };
+  var $ = function(s){ return document.querySelector(s); };
+  var KIND_CLS = {"초등학교":"k-elem","중학교":"k-mid","고등학교":"k-high","특수학교":"k-spec","기타":"k-etc"};
+  var MEAL_NM = {"1":"조식","2":"중식","3":"석식"};
+  var ALLERGY = %ALLERGY%; var MAJOR = %MAJOR%;
+  var listEl=$("#list"), moreEl=$("#more"), emptyEl=$("#empty"), skelEl=$("#skeleton"), countEl=$("#resultCount"), qEl=$("#q"), sortEl=$("#sort"), mealEl=$("#mealOnly"), resetEl=$("#resetBtn"), afEl=$("#activeFilters");
+  function today(){ return CFG.today; }
+  function todaysMeals(it){ var arr=(it.m||{})[today()]; return (arr&&arr.length)?arr:null; }
+  function nextSched(it){ var s=it.s||[]; for(var i=0;i<s.length;i++){ if(s[i][1]>=today()) return s[i]; } return null; }
+  function isMajor(n){ for(var i=0;i<MAJOR.length;i++) if(n.indexOf(MAJOR[i])>=0) return true; return false; }
+  function hay(it){ return (it.n+" "+it.a+" "+it.k+" "+(it.k2||"")+" "+(it.o||"")+" "+(it.y||"")).toLowerCase(); }
+  function match(it){
+    if(state.kind!=="ALL" && it.k!==state.kind) return false;
+    if(state.mealOnly && !todaysMeals(it)) return false;
+    if(state.q){ var ks=state.q.toLowerCase().split(/\s+/).filter(Boolean); var h=it._hay; for(var i=0;i<ks.length;i++) if(h.indexOf(ks[i])<0) return false; }
+    return true;
+  }
+  function sortList(arr){
+    var s=state.sort;
+    return arr.sort(function(x,y){
+      if(s==="meal"){ var a=todaysMeals(x)?0:1,b=todaysMeals(y)?0:1; if(a!==b) return a-b; }
+      if(s==="sched"){ var c=(y.s||[]).length-(x.s||[]).length; if(c) return c; }
+      return x.n.localeCompare(y.n,'ko');
+    });
+  }
+  function card(it){
+    var art=el('article','ac-card'); art.setAttribute('data-id', it.i);
+    var main=el('button','ac-main'); main.type='button'; main.setAttribute('aria-label', it.n+' 상세 보기');
+    var top=el('div','ac-top');
+    top.appendChild(el('span','badge '+(KIND_CLS[it.k]||'k-etc'), it.k));
+    if(it.f) top.appendChild(el('span','badge ghost', it.f));
+    var tm=todaysMeals(it), ns=nextSched(it);
+    var right=el('span','ac-price'+(tm?'':' unknown'), tm ? ('🍱 '+(tm[0][1]?Math.round(Number(tm[0][1]))+' kcal':MEAL_NM[tm[0][0]])) : (ns?('📅 '+mdDisp(ns[0])):''));
+    top.appendChild(right); main.appendChild(top);
+    main.appendChild(el('div','ac-name', it.n));
+    var meta=[]; if(it.c) meta.push(it.c); if(it.y) meta.push(it.y); if(it.o) meta.push(it.o);
+    main.appendChild(el('div','ac-meta', meta.join(' · ')||it.a));
+    main.appendChild(el('div','ac-addr', it.a||''));
+    if(tm){ main.appendChild(el('div','ic-line', '오늘 '+MEAL_NM[tm[0][0]]+' · '+(tm[0][2]||[]).map(function(d){return d[0];}).join(' · '))); }
+    if(ns){ main.appendChild(el('div','ic-line', '📅 '+mdDisp(ns[0])+(ns[1]!==ns[0]?'~'+mdDisp(ns[1]):'')+' · '+ns[2])); }
+    main.addEventListener('click', function(){ openDetail(it); });
+    art.appendChild(main);
+    var acts=el('div','ac-acts'), go=el('button','act-btn go','상세 →'); go.type='button';
+    go.addEventListener('click', function(){ openDetail(it); });
+    acts.appendChild(go); art.appendChild(acts);
+    return art;
+  }
+  function render(reset){
+    if(reset){ listEl.textContent=''; shown=0; }
+    var frag=document.createDocumentFragment(), end=Math.min(shown+PAGE, VIEW.length);
+    for(var i=shown;i<end;i++) frag.appendChild(card(VIEW[i]));
+    listEl.appendChild(frag); shown=end;
+    if(shown<VIEW.length){ moreEl.style.display='block'; moreEl.textContent='더 보기 ('+(VIEW.length-shown).toLocaleString('ko-KR')+'곳 남음)'; } else moreEl.style.display='none';
+    emptyEl.style.display = VIEW.length?'none':'flex';
+  }
+  function chipStates(){
+    document.querySelectorAll('.fbtn').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-kind')===state.kind); });
+    mealEl.checked=state.mealOnly; if(sortEl.value!==state.sort) sortEl.value=state.sort;
+    resetEl.hidden = !(state.q||state.kind!=='ALL'||state.mealOnly);
+  }
+  function syncUrl(){
+    var p=new URLSearchParams();
+    if(state.q) p.set('q', state.q); if(state.kind!=='ALL') p.set('kind', state.kind);
+    if(state.mealOnly) p.set('mealOnly','1'); if(state.sort!=='name') p.set('sort', state.sort);
+    var qs=p.toString(); try{ history.replaceState(null,'', location.pathname+(qs?'?'+qs:'')+(location.hash||'')); }catch(e){}
+  }
+  function apply(reset){
+    VIEW=sortList(ITEMS.filter(match)); if(reset!==false) render(true);
+    countEl.textContent=VIEW.length.toLocaleString('ko-KR'); chipStates(); syncUrl();
+    if(afEl) afEl.textContent=(state.q||state.kind!=='ALL'||state.mealOnly)?('전체 '+ITEMS.length.toLocaleString('ko-KR')+'곳 중 '+VIEW.length.toLocaleString('ko-KR')+'곳 표시'):'급식 식단은 나이스(NEIS) 등록 기준 · 이번 주(최근~예정) 기준';
+  }
+  function loadFromUrl(){
+    var p=new URLSearchParams(location.search);
+    if(p.get('q')){ state.q=p.get('q'); qEl.value=state.q; }
+    if(p.get('kind')) state.kind=p.get('kind');
+    if(p.get('mealOnly')==='1') state.mealOnly=true;
+    if(p.get('sort')) state.sort=p.get('sort');
+  }
+  function dishNodes(box, dishes){
+    (dishes||[]).forEach(function(d){
+      var sp=el('span','dish', d[0]);
+      if(d[1]){ d[1].split('.').filter(Boolean).forEach(function(n){ var a=el('span','al', n); a.title=(ALLERGY[n]||'')+' 알레르기 유발물질'; a.setAttribute('aria-label',(ALLERGY[n]||n)+' 포함'); sp.appendChild(a); }); }
+      box.appendChild(sp);
+    });
+  }
+  function openDetail(it){
+    cur=it; var dlg=$('#detail');
+    $('#dName').textContent=it.n;
+    var b=$('#dBadges'); b.textContent='';
+    b.appendChild(el('span','badge '+(KIND_CLS[it.k]||'k-etc'), it.k));
+    if(it.f) b.appendChild(el('span','badge ghost', it.f));
+    if(it.c) b.appendChild(el('span','badge ghost', it.c));
+    if(it.y) b.appendChild(el('span','badge ghost', it.y));
+    if(it.dn) b.appendChild(el('span','badge ghost', it.dn));
+    var info=$('#dInfo'); info.textContent='';
+    var rows=[['주소', it.a||'-'],['전화', it.t||'미등록'],['홈페이지', it.h||'-'],['설립구분', it.f||'-'],['남녀공학', it.c||'-'],['고교유형', it.y||'-'],['주·야간', it.dn||'-'],['관할 교육지원청', it.o||'-'],['개교기념일', it.an?ymdDisp(it.an):'-'],['설립일', it.ed?ymdDisp(it.ed):'-'],['학교코드', it.i]];
+    rows.forEach(function(r){ var tr=document.createElement('tr'); tr.appendChild(el('th','',r[0])); tr.appendChild(el('td','',r[1])); info.appendChild(tr); });
+    var home=$('#dHome'); if(it.h){ home.style.display='inline-flex'; home.href=it.h; } else home.style.display='none';
+    var tel=$('#dTel'); if(it.t){ tel.style.display='inline-flex'; tel.href='tel:'+it.t.replace(/[^\d+]/g,''); tel.textContent='📞 '+it.t; } else tel.style.display='none';
+    var qq=encodeURIComponent((it.n+' '+(it.a||'')).trim());
+    $('#dMapN').href='https://map.naver.com/p/search/'+qq; $('#dMapK').href='https://map.kakao.com/link/search/'+qq;
+    var m=it.m||{}, dates=Object.keys(m).sort(), mw=$('#dMeals'), mt=$('#dMealTitle'), mn=$('#dMealNote');
+    mw.textContent='';
+    if(dates.length){
+      mt.style.display='flex'; mw.style.display='block'; if(mn) mn.style.display='block';
+      dates.forEach(function(d){
+        var box=el('div','dlg-meal-day'), h=el('h4');
+        h.appendChild(el('span','', ymdDisp(d)+' ('+dowOf(d)+')'+(d===today()?' · 오늘':''))); box.appendChild(h);
+        m[d].forEach(function(mm){ var row=el('div','dlg-meal-row'); row.appendChild(el('b','', (MEAL_NM[mm[0]]||mm[0])+(mm[1]?' '+Math.round(Number(mm[1]))+'kcal':'')+' · ')); dishNodes(row, mm[2]); box.appendChild(row); });
+        mw.appendChild(box);
+      });
+    } else { mt.style.display='none'; mw.style.display='none'; if(mn) mn.style.display='none'; }
+    var s=it.s||[], sw=$('#dSched'), st=$('#dSchedTitle'); sw.textContent='';
+    if(s.length){
+      st.style.display='flex'; sw.style.display='flex';
+      s.forEach(function(ev){
+        var div=el('div','sched-item'+(isMajor(ev[2])?' major':'')+(ev[1]<today()?' past':''));
+        div.appendChild(el('span','sd', mdDisp(ev[0])+(ev[1]!==ev[0]?'~'+mdDisp(ev[1]):'')+' ('+dowOf(ev[0])+')'));
+        var body=el('span','sn', ev[2]);
+        if(ev[3]) body.appendChild(el('span','sg',' '+ev[3]+'학년'));
+        if(ev[4]) body.appendChild(el('span','sbtr',' '+ev[4]));
+        div.appendChild(body); sw.appendChild(div);
+      });
+    } else { st.style.display='none'; sw.style.display='none'; }
+    if(dlg.showModal){ if(!dlg.open) dlg.showModal(); } else dlg.setAttribute('open','');
+    try{ history.replaceState(null,'', location.pathname+location.search+'#'+encodeURIComponent(it.i)); }catch(e){}
+  }
+  function closeDetail(){ var dlg=$('#detail'); if(dlg.open) dlg.close(); try{ history.replaceState(null,'', location.pathname+location.search); }catch(e){} }
+  function openByHash(){ var h=decodeURIComponent((location.hash||'').slice(1)); if(!h) return false; for(var i=0;i<ITEMS.length;i++){ if(String(ITEMS[i].i)===h){ openDetail(ITEMS[i]); return true; } } return false; }
+  function wire(){
+    qEl.addEventListener('input', function(){ state.q=qEl.value.trim(); apply(); });
+    sortEl.addEventListener('change', function(){ state.sort=sortEl.value; apply(); });
+    mealEl.addEventListener('change', function(){ state.mealOnly=mealEl.checked; apply(); });
+    document.querySelectorAll('.fbtn').forEach(function(btn){ btn.addEventListener('click', function(){ state.kind=btn.getAttribute('data-kind'); apply(); }); });
+    resetEl.addEventListener('click', function(){ state.q=''; state.kind='ALL'; state.mealOnly=false; state.sort='name'; qEl.value=''; apply(); });
+    moreEl.addEventListener('click', function(){ render(false); });
+    $('#dClose').addEventListener('click', closeDetail);
+    var dlg=$('#detail'); dlg.addEventListener('click', function(e){ if(e.target===dlg) closeDetail(); });
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape'&&dlg.open) closeDetail(); });
+    window.addEventListener('hashchange', openByHash);
+    $('#dShare').addEventListener('click', function(){ if(!cur) return; var url=location.origin+location.pathname+'#'+encodeURIComponent(cur.i);
+      if(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent||'') && navigator.share){ navigator.share({title: cur.n, url: url}).catch(function(){ copyText(url); toastShow('링크를 복사했어요'); }); } else { copyText(url); toastShow('링크를 복사했어요'); } });
+    bindClear();
+  }
+  function init(){
+    wire();
+    fetch('/data/schools/'+encodeURIComponent(CFG.slug)+'.json').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function(d){ ITEMS=d.items||[]; ITEMS.forEach(function(it){ it._hay=hay(it); }); if(skelEl) skelEl.style.display='none'; loadFromUrl(); apply(); openByHash(); })
+      .catch(function(err){ if(skelEl) skelEl.style.display='none'; var le=$('#loading'); if(le){ le.style.display='block'; le.textContent='학교 목록을 불러오지 못했습니다. ('+err.message+')'; } });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+"""
+
+
+def _meals_pack(rows: list) -> dict:
+    """[날짜, 식사코드, kcal, 요리목록] 리스트 → {날짜: [[코드, kcal, 요리], ...]}"""
+    out = {}
+    for m in rows or []:
+        if not m or len(m) < 4:
+            continue
+        out.setdefault(m[0], []).append([m[1], m[2], m[3]])
+    for k in out:
+        out[k].sort(key=lambda x: str(x[0]))
+    return out
+
+
+def _school_pack(it: dict, meals: list, sched: list) -> dict:
+    rec = {"i": it["id"], "n": it["name"], "k": _kind_group(it.get("kind", "")), "k2": it.get("kind", ""),
+           "f": it.get("fond", ""), "c": it.get("coedu", ""), "a": it.get("addr", ""), "t": it.get("tel", ""),
+           "h": it.get("homepage", ""), "y": it.get("hs_type", ""), "dn": it.get("day_night", ""),
+           "o": it.get("ju_org", ""), "z": it.get("zip", ""), "an": it.get("anniv", ""), "ed": it.get("fond_ymd", "")}
+    mp = _meals_pack(meals)
+    if mp:
+        rec["m"] = mp
+    if sched:
+        rec["s"] = sched
+    return rec
+
+
+def _regions_related(slug, sido, ordered_slugs, stats_dict, basepath, fn_count, coords):
+    near = []
+    c = coords[slug]
+    for s in ordered_slugs:
+        if s == slug:
+            continue
+        cc = coords[s]
+        near.append((base.haversine(c["lat"], c["lng"], cc["lat"], cc["lng"]), s))
+    near.sort(key=lambda x: x[0])
+    near_html = ('<div class="sub-h">📍 가까운 시·군·구</div><div class="region-grid">' + "".join(
+        f'<a href="{basepath}{s}.html">{E(s.split("-", 1)[1])} <small>{fn_count(stats_dict[s])} · {d:.1f}km</small></a>' for d, s in near[:5]) + '</div>')
+    sib = [(s, stats_dict[s]) for s in ordered_slugs if s.startswith(sido + "-") and s != slug and s in stats_dict and stats_dict[s].get("count")]
+    sib.sort(key=lambda x: (-x[1]["count"], x[0]))
+    sib_html = ""
+    if sib:
+        sib_html = (f'<div class="sub-h">{E(sido)} 다른 지역 보기</div><div class="region-grid">' + "".join(
+            f'<a href="{basepath}{s}.html">{E(s.split("-", 1)[1])} <small>{fn_count(d)}</small></a>' for s, d in sib[:12]) + '</div>')
+    return f'<section class="related card">{near_html}{sib_html}</section>'
+
+
+def build_schools(coords, ordered_slugs, today) -> dict:
+    schools = _load(ROOT / "data" / "neis_schools.json", []) or []
+    meals_all = (_load(ROOT / "data" / "neis_meals.json", {}) or {}).get("schools", {})
+    sched_all = (_load(ROOT / "data" / "neis_schedule.json", {}) or {}).get("schools", {})
+    meals_meta = _load(ROOT / "data" / "meals_meta.json", {}) or {}
+    sched_meta = _load(ROOT / "data" / "schedule_meta.json", {}) or {}
+    for d in (SCHOOLS_DIR, D_SCHOOLS):
+        if d.exists():
+            shutil.rmtree(d)
+        d.mkdir(parents=True)
+
+    by_slug = defaultdict(list)
+    for s in schools:
+        if s.get("sido") and s.get("sigungu"):
+            by_slug[base.region_slug(s["sido"], s["sigungu"])].append(s)
+
+    stats = {}
+    for slug in ordered_slugs:
+        arr = by_slug.get(slug, [])
+        kinds = Counter(_kind_group(x.get("kind", "")) for x in arr)
+        stats[slug] = {"slug": slug, "count": len(arr), "kinds": kinds,
+                       "withMeal": sum(1 for x in arr if x["id"] in meals_all),
+                       "withSched": sum(1 for x in arr if x["id"] in sched_all)}
+
+    js = SCHOOLS_JS.replace("%ALLERGY%", json.dumps(ALLERGY_NAMES, ensure_ascii=False)).replace("%MAJOR%", json.dumps(MAJOR_KW, ensure_ascii=False))
+    meals_meta_from, meals_meta_to = meals_meta.get("from", ""), meals_meta.get("to", "")
+    sched_from, sched_to = sched_meta.get("from", ""), sched_meta.get("to", "")
+
+    for slug in ordered_slugs:
+        arr = by_slug.get(slug, [])
+        st = stats[slug]
+        sido = arr[0]["sido"] if arr else slug.split("-")[0]
+        sigungu = arr[0]["sigungu"] if arr else slug.split("-", 1)[1]
+        items = [_school_pack(s, meals_all.get(s["id"]), _compress_schedule(sched_all.get(s["id"], [])))
+                 for s in sorted(arr, key=lambda x: (_kind_group(x.get("kind", "")) != "초등학교", x["name"]))]
+        payload = {"slug": slug, "sido": sido, "sigungu": sigungu, "count": len(items),
+                   "withMeal": st["withMeal"], "withSched": st["withSched"],
+                   "mealFrom": meals_meta_from, "mealTo": meals_meta_to, "schedFrom": sched_from, "schedTo": sched_to,
+                   "today": today.replace("-", ""), "updated": today, "items": items}
+        (D_SCHOOLS / f"{slug}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+        kinds = st["kinds"]
+        kind_btns = [f'<button type="button" class="fbtn active" data-kind="ALL">전체 <small>{st["count"]:,}</small></button>']
+        for kg in ("초등학교", "중학교", "고등학교", "특수학교", "기타"):
+            if kinds.get(kg):
+                kind_btns.append(f'<button type="button" class="fbtn" data-kind="{kg}">{kg} <small>{kinds[kg]:,}</small></button>')
+
+        related = _regions_related(slug, sido, ordered_slugs, stats, "/schools/", lambda d: f'{d["count"]:,}곳', coords)
+        if st["count"]:
+            summary = (f"{E(sido)} {E(sigungu)}에는 초·중·고·특수·각종학교가 모두 {st['count']:,}곳 있습니다"
+                       f" (초등학교 {kinds.get('초등학교', 0):,} · 중학교 {kinds.get('중학교', 0):,} · 고등학교 {kinds.get('고등학교', 0):,})."
+                       + (f" 이 가운데 {st['withMeal']:,}곳은 이번 주 급식 식단을, {st['withSched']:,}곳은 이번 달·다음 달 학사일정을 확인할 수 있습니다." if (st["withMeal"] or st["withSched"]) else ""))
+        else:
+            summary = f"{E(sido)} {E(sigungu)}에는 등록된 학교가 없습니다. 다른 지역을 선택해 주세요."
+        h1 = f"{sigungu} 학교·급식·학사일정"
+        title = f"{h1} (학교 {st['count']:,}곳) | {BRAND}"
+        desc = f"{sido} {sigungu} 초·중·고·특수학교 {st['count']:,}곳의 위치·전화·홈페이지와 이번 주 급식 식단(알레르기 표시)·학사일정을 한눈에 확인하세요."
+        cfg = json.dumps({"slug": slug, "sido": sido, "sigungu": sigungu, "today": today.replace("-", "")}, ensure_ascii=False)
+        crumbs = [("홈", "/"), ("학교·급식·학사", "/schools/"), (sigungu, "")]
+        body = (
+            base.top_html(crumbs, active="schools", tab="schools", loc_region=slug, today=today, loc_base="/schools/", loc_text="학교 보기")
+            + f"""
+<header class="region-head">
+  <h1>{E(h1)} <span class="h1-sub">학교 {st['count']:,}곳 · 급식 {st['withMeal']:,} · 학사 {st['withSched']:,}</span></h1>
+  <p class="summary">{summary}</p>
+</header>
+<div class="kpis">
+  <div class="kpi"><div class="num">{st['count']:,}</div><div class="lbl">전체 학교 (초·중·고·특수)</div></div>
+  <div class="kpi"><div class="num">{kinds.get('초등학교', 0):,} · {kinds.get('중학교', 0):,} · {kinds.get('고등학교', 0):,}</div><div class="lbl">초 · 중 · 고 (특수·기타 {kinds.get('특수학교', 0) + kinds.get('기타', 0):,})</div></div>
+  <div class="kpi"><div class="num">{st['withMeal']:,}</div><div class="lbl">급식 식단 ({_md(meals_meta_from)}~{_md(meals_meta_to)})</div></div>
+  <div class="kpi"><div class="num">{st['withSched']:,}</div><div class="lbl">학사일정 ({_md(sched_from)}~{_md(sched_to)})</div></div>
+</div>
+<section class="controls card" aria-label="학교 검색과 필터">
+  <div class="csearch"><span class="bs-ic">{base.SEARCH_ICON}</span>
+    <input id="q" type="search" placeholder="학교명·동네 검색 (예: 목포고, 초등학교)" autocomplete="off" aria-label="학교명·동네 검색">
+    <button type="button" class="bs-clear" data-clear="q" aria-label="검색어 지우기">×</button></div>
+  <div class="ctl-row">
+    <label class="sr-only" for="sort">정렬</label>
+    <select id="sort" aria-label="정렬">
+      <option value="name">이름순</option>
+      <option value="meal">오늘 급식 있는 학교 먼저</option>
+      <option value="sched">학사일정 많은 순</option>
+    </select>
+    <label class="toggle"><input type="checkbox" id="mealOnly"> 오늘 급식 있는 학교만</label>
+    <button type="button" class="creset" id="resetBtn" hidden>필터 초기화</button>
+  </div>
+  <div class="chiprow" role="group" aria-label="학교급 필터">
+    <span class="chip-l">학교급</span>
+    {''.join(kind_btns)}
+  </div>
+</section>
+<div class="result-bar"><span>학교 <strong id="resultCount">{st['count']:,}</strong>곳</span><span class="note" id="activeFilters">급식 식단은 나이스(NEIS) 등록 기준 · 이번 주(최근~예정) 기준</span></div>
+<div class="loading" id="loading" style="display:none"></div>
+<div class="list" id="skeleton" aria-hidden="true">{base.skeleton_cards(6)}</div>
+<div class="list" id="list"></div>
+<div class="empty" id="empty" style="display:none"><strong>조건에 맞는 학교가 없습니다.</strong>검색어나 필터를 바꿔 보세요.</div>
+<button type="button" class="more-btn" id="more" style="display:none"></button>
+<section class="card" aria-label="급식·학사 안내">
+  <h2 style="margin-top:0">급식·학사일정 읽는 법</h2>
+  <details class="guide"><summary>알레르기 번호·급식 기준 안내 <span>펼쳐 보기</span></summary>
+    <ul>
+      <li>급식 식단은 학교가 나이스(NEIS)에 등록한 <b>식단표</b>입니다. 휴업·방학·재량휴업일에는 식단이 없고, 실제 배식은 달라질 수 있습니다.</li>
+      <li>요리명 옆 숫자는 <b>알레르기 유발물질 번호</b>입니다: 1 난류 · 2 우유 · 3 메밀 · 4 땅콩 · 5 대두 · 6 밀 · 7 고등어 · 8 게 · 9 새우 · 10 돼지고기 · 11 복숭아 · 12 토마토 · 13 아황산류 · 14 호두 · 15 닭고기 · 16 쇠고기 · 17 오징어 · 18 조개류 · 19 잣.</li>
+      <li><b>학사일정</b>은 이번 달 1일부터 다음 달 말일까지 학교가 나이스에 등록한 일정입니다. 같은 일정이 여러 날 이어지면 기간으로 합쳐 보여 줍니다.</li>
+      <li>'재량휴업일·공휴일' 표시는 그날이 수업일에서 빠지는 날이라는 뜻입니다.</li>
+    </ul>
+  </details>
+</section>
+{base.ad_slot("Google AdSense 광고 영역 (학교 하단)")}
+{related}
+<p class="note" style="margin-top:22px;">* 학교 기본정보·급식 식단·학사일정은 교육부 나이스(NEIS) 개방 포털 데이터를 기준으로 합니다. 급식 식단은 전남·광주 지역 학교를 우선 수집해 제공하며, 실제 식단·일정은 학교 사정에 따라 달라질 수 있습니다.</p>
+<dialog class="detail" id="detail" aria-labelledby="dName">
+  <div class="dlg-inner">
+    <div class="dlg-bar"><button type="button" class="dlg-close" id="dClose" aria-label="닫기">✕</button></div>
+    <div class="dlg-badges" id="dBadges"></div>
+    <h2 class="dlg-name" id="dName"></h2>
+    <div class="dlg-section-t" id="dMealTitle" style="display:none">이번 주 급식 식단</div>
+    <div id="dMeals" style="display:none"></div>
+    <p class="dlg-note" id="dMealNote" style="display:none;margin-top:0;">* 요리명 옆 숫자는 알레르기 유발물질 번호입니다 (1 난류·2 우유·5 대두·6 밀·9 새우·10 돼지고기·15 닭고기·16 쇠고기 등).</p>
+    <div class="dlg-section-t" id="dSchedTitle" style="display:none">학사일정 (이번 달·다음 달)</div>
+    <div class="sched-list" id="dSched" style="display:none"></div>
+    <div class="dlg-section-t">기본 정보</div>
+    <table class="tbl" id="dInfo"></table>
+    <div class="dlg-actions">
+      <a class="btn teal" id="dTel" href="#">📞 전화 걸기</a>
+      <a class="btn ghost" id="dHome" target="_blank" rel="noopener">🏠 홈페이지</a>
+      <a class="btn ghost" id="dMapN" target="_blank" rel="noopener">🟢 네이버 지도</a>
+      <a class="btn ghost" id="dMapK" target="_blank" rel="noopener">🟡 카카오맵</a>
+      <button type="button" class="btn ghost" id="dShare">🔗 링크 공유·복사</button>
+    </div>
+    <p class="dlg-note">* 나이스(NEIS) 공개 데이터 기준입니다. 급식·학사일정은 학교 사정에 따라 바뀔 수 있으니 학교 홈페이지·가정통신문을 함께 확인해 주세요.</p>
+  </div>
+</dialog>
+<script>window.__SCHOOLS__ = {cfg};</script>
+<script>{js}</script>
+"""
+            + base.footer_html(today, active="schools")
+        )
+        ld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "홈", "item": f"{SITE}/"},
+            {"@type": "ListItem", "position": 2, "name": "학교·급식·학사", "item": f"{SITE}/schools/"},
+            {"@type": "ListItem", "position": 3, "name": sigungu, "item": f"{SITE}/schools/{slug}.html"}]}
+        (SCHOOLS_DIR / f"{slug}.html").write_text(base.page_shell(title, desc, f"{SITE}/schools/{slug}.html", body, json_ld=ld), encoding="utf-8")
+
+    reg_rows = []
+    for slug in ordered_slugs:
+        st = stats[slug]
+        c = coords[slug]
+        sido, sigungu = slug.split("-", 1)
+        reg_rows.append({"slug": slug, "sido": sido, "sigungu": sigungu, "n": st["count"],
+                         "elem": st["kinds"].get("초등학교", 0), "mid": st["kinds"].get("중학교", 0),
+                         "high": st["kinds"].get("고등학교", 0), "spec": st["kinds"].get("특수학교", 0) + st["kinds"].get("기타", 0),
+                         "meal": st["withMeal"], "sched": st["withSched"], "lat": c["lat"], "lng": c["lng"]})
+    (DATA / "schools_index.json").write_text(json.dumps({"v": 1, "generated": today, "total": sum(r["n"] for r in reg_rows), "regions": reg_rows},
+                                                        ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    # 다가오는 학사일정 (전국, 메이저 이벤트만)
+    id2school = {s["id"]: s for s in schools}
+    td = date(int(today[:4]), int(today[5:7]), int(today[8:10]))
+    limit = td + timedelta(days=14)
+    up = []
+    for sid, evs in sched_all.items():
+        s = id2school.get(sid)
+        if not s:
+            continue
+        for e in evs:
+            try:
+                ed = date(int(e[0][:4]), int(e[0][4:6]), int(e[0][6:8]))
+            except Exception:
+                continue
+            if td <= ed <= limit and any(k in e[1] for k in MAJOR_KW) and "토요" not in e[1]:
+                up.append({"d": e[0], "n": e[1], "school": s["name"], "slug": base.region_slug(s["sido"], s["sigungu"])})
+    up.sort(key=lambda x: (x["d"], x["school"]))
+    seen_ev = set()
+    up_uniq = []
+    for x in up:
+        k = (x["d"], x["n"], x["slug"])
+        if k in seen_ev:
+            continue
+        seen_ev.add(k)
+        up_uniq.append(x)
+    ev_tipes = up_uniq[:12]
+    ids = {s["id"] for s in schools if s["id"] in meals_all}
+    ms = {"from": meals_meta_from, "to": meals_meta_to, "schools": 0, "meals": 0}
+    if meals_meta:
+        ms = {"from": meals_meta.get("from", ""), "to": meals_meta.get("to", ""),
+              "schools": meals_meta.get("schools_with_meals", 0), "meals": meals_meta.get("meals", 0)}
+
+    mapped = [s for s in schools if s.get("sido") and s.get("sigungu") and base.region_slug(s["sido"], s["sigungu"]) in coords]
+    _schools_index_page(reg_rows, stats, ordered_slugs, coords, today, sum(r["n"] for r in reg_rows), ev_tipes, meals_meta, sched_meta, mapped, meals_all)
+    return {"stats": stats, "reg_rows": reg_rows}
+
+
+def _schools_index_page(reg_rows, stats, ordered_slugs, coords, today, total, upcoming, meals_meta, sched_meta, schools, meals_all):
+    counts = {r["slug"]: r["n"] for r in reg_rows}
+    kinds = Counter(_kind_group(s.get("kind", "")) for s in schools)
+    with_meal = sum(1 for s in schools if s["id"] in meals_all)
+    up_html = ""
+    if upcoming:
+        items = "".join(
+            f'<div class="sched-item major"><span class="sd">{_md(x["d"])}({_dow(x["d"])})</span>'
+            f'<span class="sn">{E(x["n"])} <a href="/schools/{x["slug"]}.html?q={E(x["school"])}" style="color:var(--forest-d);font-weight:700;">{E(x["school"])}</a></span></div>'
+            for x in upcoming)
+        up_html = (f'<section style="margin:8px 0 18px"><div class="sec-head"><h2>다가오는 학사일정 <span class="h2-sub">앞으로 2주 · 방학식·시험·개학 등</span></h2>'
+                   f'<span class="sub">전국 {len(schools):,}교 기준</span></div><div class="sched-list">{items}</div></section>')
+    hero = (f'<p class="eyebrow">전국 초·중·고·특수학교 아카이브 · 나이스(NEIS) 등록 기준</p>'
+            f'<h1>우리 동네 학교, 급식·학사일정까지<br>한눈에</h1>'
+            f'<p class="lead">전국 <b class="num">{total:,}곳</b> 초·중·고·특수·각종학교의 위치·전화·홈페이지와 이번 주 <b>급식 식단(알레르기 표시)</b>, 이번 달·다음 달 <b>학사일정</b>을 시·군·구별로 확인하세요. 내 위치 기준 가까운 순으로 찾을 수 있습니다.</p>'
+            f'<div class="quick-stats num" aria-label="전국 학교 통계">'
+            f'<span>전국 학교 <b>{total:,}</b>곳</span><span>초 · 중 · 고 <b>{kinds.get("초등학교", 0):,} · {kinds.get("중학교", 0):,} · {kinds.get("고등학교", 0):,}</b></span>'
+            f'<span>급식 식단 <b>{with_meal:,}</b>곳</span><span>학사일정 <b>{total:,}</b>곳</span></div>'
+            f'<div class="tab-cta"><a href="/schools/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 학교 보기</a>'
+            f'<a href="/">🎓 학원·교습비 탭</a><a href="/kids/">🧸 유치원 탭</a><a href="/library/">📚 도서관 탭</a><a href="/care-sports/">⚽ 체육·돌봄 탭</a></div>')
+    body_extra = f'{up_html}{base.ad_slot("Google AdSense 광고 영역 (학교 메인)")}'
+    faq = [
+        ("급식 식단은 어디까지 볼 수 있나요?",
+         f"<p>나이스(NEIS)에 등록된 급식 식단을 전남·광주 지역 학교 <b>{with_meal:,}곳</b>을 중심으로 수집했습니다. 기간은 {E(meals_meta.get('from',''))[:4]}.{E(meals_meta.get('from',''))[4:6]}.{E(meals_meta.get('from',''))[6:8] or '-'} ~ 같은 형식의 이번 주(최근~예정)이며, 공휴일·방학·재량휴업일에는 식단이 없습니다.</p>"),
+        ("학사일정에는 어떤 내용이 있나요?",
+         f"<p>이번 달 1일부터 다음 달 말일까지(<b>{E(sched_meta.get('from',''))}~{E(sched_meta.get('to',''))}</b>) 학교별 방학식·개학식·종업식·졸업식·시험·재량휴업일·공휴일 등을 보여 줍니다. 같은 일정이 여러 날 이어지면 기간으로 합쳐 표시합니다.</p>"),
+        ("알레르기 번호는 어떻게 읽나요?",
+         "<p>요리명 옆 숫자는 알레르기 유발물질 번호입니다. 1 난류 · 2 우유 · 3 메밀 · 4 땅콩 · 5 대두 · 6 밀 · 7 고등어 · 8 게 · 9 새우 · 10 돼지고기 · 11 복숭아 · 12 토마토 · 13 아황산류 · 14 호두 · 15 닭고기 · 16 쇠고기 · 17 오징어 · 18 조개류 · 19 잣. 카드·상세 모달의 번호에 마우스를 올리면 이름을 확인할 수 있습니다.</p>"),
+    ]
+    sources = [
+        "<strong>학교 기본정보·급식 식단·학사일정:</strong> 교육부 나이스(NEIS) 교육정보 개방 포털 (open.neis.go.kr) — schoolInfo · mealServiceDietInfo · SchoolSchedule",
+        "<strong>학교 수:</strong> 전국 초·중·고·특수·각종학교 12,533곳(재외 한국학교 제외)",
+        "<strong>학사일정:</strong> 이번 달·다음 달(2개월) — 학교별 등록 일정",
+        "<strong>급식:</strong> 전남·광주 지역 학교 우선 수집 — 나이스 등록 식단표 기준",
+        "데이터 기준일: " + E(today) + " · 문의: " + E(base.CONTACT_EMAIL),
+    ]
+    html_text = _index_page(
+        tab_key="schools", tab_name="학교·급식·학사", basepath="/schools/", label="학교",
+        hero_html=hero, body_extra=body_extra, counts=counts, ordered_slugs=ordered_slugs, coords=coords,
+        fn_count=lambda s: f'{counts.get(s, 0):,}곳', today=today, faq=faq, sources=sources,
+        index_path="/data/schools_index.json",
+        title=f"학교·급식·학사일정 | {BRAND}",
+        desc=f"전국 초·중·고·특수학교 {total:,}곳의 위치·전화·홈페이지, 이번 주 급식 식단(알레르기 표시), 이번 달·다음 달 학사일정을 시·군·구별로 확인하세요.",
+    )
+    (SCHOOLS_DIR / "index.html").write_text(html_text, encoding="utf-8")
+
+
+def _index_page(tab_key, tab_name, basepath, label, hero_html, body_extra, counts, ordered_slugs, coords,
+                fn_count, today, faq, sources, index_path, title, desc):
+    cfg = json.dumps({"index": index_path, "base": basepath, "label": label}, ensure_ascii=False)
+    near_js = (r"""
+<script>(function(){
+  var CFG=__CFG__; var el=document.getElementById('nearHome'); if(!el) return;
+  function draw(){ var G=window.AGeo; if(!G) return; var gs=G.state(); var a=(gs.coords&&gs.mode==='near')?G.active():null;
+    if(!a){ el.hidden=true; el.innerHTML=''; return; }
+    fetch(CFG.index).then(function(r){return r.json();}).then(function(d){
+      var by={}; (d.regions||[]).forEach(function(r){ by[r.slug]=r; });
+      var p=a.primary; var n0=(by[p.slug]?by[p.slug].n:0);
+      var links='<a class="nearlink on" href="'+CFG.base+p.slug+'.html"><b>'+esc(p.sigungu)+' '+esc(CFG.label)+'</b> <span>'+n0.toLocaleString('ko-KR')+'곳 →</span></a>';
+      a.picks.slice(1).forEach(function(q){ var nq=(by[q.slug]?by[q.slug].n:0); links+='<a class="nearlink" href="'+CFG.base+q.slug+'.html">'+esc(q.sigungu)+' <span>'+nq.toLocaleString('ko-KR')+'곳</span></a>'; });
+      el.innerHTML='<div class="nearcard"><div class="nearcard-h">📍 내 위치 기준 · <b>'+esc(p.sigungu)+'</b> <span>가까운 순 · '+p.d.toFixed(1)+'km</span></div><div class="nearlinks">'+links+'</div></div>';
+      el.hidden=false;
+    }).catch(function(){});
+  }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  window.addEventListener('ageo', draw); draw();
+})();</script>
+""").replace("__CFG__", cfg)
+    faq_blocks = "".join(f'<details{" open" if i == 0 else ""}><summary>{E(q)}</summary><div class="faq-a">{a}</div></details>' for i, (q, a) in enumerate(faq))
+    src_items = "".join(f"<li>{s}</li>" for s in sources)
+    rcount = f'{len(counts)}개 지역'
+    body = (
+        base.top_html([("홈", "/"), (tab_name, "")], active=tab_key, tab=tab_key, today=today, loc_base=basepath, loc_text=f"{tab_name} 보기")
+        + f"""
+<section class="hero tab-hero">
+{hero_html}
+</section>
+<section class="nearhome-wrap" id="nearHome" aria-live="polite" hidden></section>
+{body_extra}
+<div class="sec-head" id="regions"><h2>전국 시·군·구 {E(tab_name)} 찾기</h2><span class="sub">총 235개 지역 · 지역명으로 바로 걸러 보세요</span></div>
+<div class="tools"><div class="rfilter"><span class="bs-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span>
+<input id="rq" type="search" placeholder="지역명으로 빠르게 찾기 (예: 목포, 강남, 수원)" autocomplete="off" aria-label="지역명 필터"><button type="button" class="bs-clear" data-clear="rq" aria-label="지역명 지우기" style="right:6px;width:28px;height:28px;font-size:16px">×</button></div>
+<span id="rcount" class="num">{rcount}</span></div>
+{_priority_chips_html(ordered_slugs, counts, basepath, fn_count)}
+<div class="sec-head"><h2>시·도별 현황</h2><span class="sub">기준일 {E(today)}</span></div>
+{_sido_cards_html(ordered_slugs, counts, basepath)}
+<div class="sec-head" style="margin-top:34px;"><h2>전국 시·군·구 전체 목록</h2><span class="sub">많은 순</span></div>
+{_tab_region_list_html(ordered_slugs, counts, basepath, fn_count)}
+<h2>자주 묻는 질문</h2><div class="faq">{faq_blocks}</div>
+<div class="card source-box"><h2>데이터 안내</h2><ul>{src_items}</ul></div>
+{near_js}
+<script>(function(){{ var rq=document.getElementById('rq'), rc=document.getElementById('rcount');
+  if(rq){{ var blocks=[].slice.call(document.querySelectorAll('.sido-block')), chips=[].slice.call(document.querySelectorAll('.sido-block .region-chip'));
+    function run(){{ var v=rq.value.trim().toLowerCase(), ks=v.split(/\\s+/).filter(Boolean), n=0;
+      chips.forEach(function(c){{ var hay=(c.getAttribute('data-name')||'').toLowerCase(); var ok=ks.every(function(k){{return hay.indexOf(k)!==-1;}}); c.classList.toggle('hide',!ok); if(ok)n++; }});
+      blocks.forEach(function(b){{ b.classList.toggle('hide', !b.querySelector('.region-chip:not(.hide)')); }});
+      rc.textContent = v ? ("'"+rq.value.trim()+"' 지역 "+n+"곳") : (chips.length+"개 지역"); }}
+    rq.addEventListener('input', run); run(); }} }})();</script>
+"""
+        + base.footer_html(today, active=tab_key)
+    )
+    ld = {"@context": "https://schema.org", "@type": "CollectionPage", "name": tab_name, "url": f"{SITE}{basepath}"}
+    return base.page_shell(title, desc, f"{SITE}{basepath}", body, json_ld=ld)
+
+
+def _priority_chips_html(ordered_slugs, counts, basepath, fn_count):
+    chips = []
+    for s in ordered_slugs:
+        sido, sigungu = s.split("-", 1)
+        if sido not in PRIORITY_SIDOS:
+            continue
+        chips.append(f'<a class="region-chip pri" href="{basepath}{s}.html" data-name="{E(sido + " " + sigungu)}">{E(sigungu)} <small>{fn_count(s)}</small></a>')
+    return ('<section aria-label="전남·광주 우선 지역" style="margin-top:8px;"><div class="sec-head" id="priority">'
+            '<h2>전남·광주 우선 지역</h2><span class="sub">전남 22개 시·군 + 광주 5개 구</span></div>'
+            f'<div class="region-grid" id="priorityGrid">{"".join(chips)}</div></section>')
+
+
+def _sido_cards_html(ordered_slugs, counts, basepath):
+    by_sido = defaultdict(int)
+    for s in ordered_slugs:
+        by_sido[s.split("-", 1)[0]] += counts.get(s, 0)
+    mx = max(by_sido.values()) if by_sido else 1
+    cards = []
+    for sido in sorted(by_sido, key=lambda x: (SIDO_ORDER.index(x) if x in SIDO_ORDER else 99, x)):
+        cnt = by_sido[sido]
+        pct = cnt / mx * 100 if mx else 0
+        cards.append(
+            f'<a class="sido-card card" href="#sido-{base.slugify(sido)}"><div class="top"><span class="nm">{E(sido)}</span>'
+            f'<span class="cnt num">{cnt:,}곳</span></div><div class="bar"><i style="width:{pct:.1f}%"></i></div>'
+            f'<div class="meta">시·군·구별로 보기</div></a>')
+    return '<div class="sido-grid">' + "".join(cards) + '</div>'
+
+
+def _tab_region_list_html(ordered_slugs, counts, basepath, fn_count):
+    by_sido = defaultdict(list)
+    for s in ordered_slugs:
+        by_sido[s.split("-", 1)[0]].append(s)
+    blocks = []
+    for sido in sorted(by_sido, key=lambda x: (SIDO_ORDER.index(x) if x in SIDO_ORDER else 99, x)):
+        ss = sorted(by_sido[sido], key=lambda x: (-counts.get(x, 0), x))
+        chips = "".join(
+            f'<a class="region-chip{" pri" if sido in PRIORITY_SIDOS else ""}" href="{basepath}{s}.html" data-name="{E(sido + " " + s.split("-", 1)[1])}">{E(s.split("-", 1)[1])} <small>{fn_count(s)}</small></a>'
+            for s in ss)
+        tot = sum(counts.get(x, 0) for x in ss)
+        blocks.append(f'<div class="sido-block" id="sido-{base.slugify(sido)}"><h3>{E(sido)} <span>{tot:,}곳 · {len(ss)}개 시군구</span></h3><div class="region-grid">{chips}</div></div>')
+    return "".join(blocks)
+
+
+# ---------------------------------------------------------------------------
+# /kids/ — 유치원 (유치원알리미 공시정보)
+# ---------------------------------------------------------------------------
+KIDS_JS = COMMON_JS + r"""
+(function(){
+  var CFG = window.__KIDS__ || {};
+  var ITEMS=[], VIEW=[], shown=0, PAGE=30, cur=null;
+  var state={ q:"", est:"ALL", smart:{}, sort:"name" };
+  var $ = function(s){ return document.querySelector(s); };
+  var EST_CLS={ "공립":"k-elem", "사립":"k-kids", "국립":"k-spec" };
+  var listEl=$("#list"), moreEl=$("#more"), emptyEl=$("#empty"), skelEl=$("#skeleton"), countEl=$("#resultCount"), qEl=$("#q"), sortEl=$("#sort"), resetEl=$("#resetBtn"), afEl=$("#activeFilters");
+  function estGroup(it){ var e=it.est||""; if(e.indexOf("국립")>=0) return "국립"; if(e.indexOf("공립")>=0) return "공립"; if(e.indexOf("사립")>=0) return "사립"; return "기타"; }
+  function ppTotal(it){ return (it.pp||[]).reduce(function(a,b){return a+b;},0); }
+  function clTotal(it){ return (it.cl||[]).reduce(function(a,b){return a+b;},0); }
+  function fillRate(it){ var p=ppTotal(it), c=it.prm||0; return c? Math.round(p/c*100):0; }
+  function flags(it){ var f=[]; if(it.bu&&it.bu.y==="Y") f.push("bus"); if(it.af&&((it.af.pm||0)+(it.af.in||0))>0) f.push("aft"); if((it.cl||[])[4]) f.push("sp"); if(it.ml&&(it.ml.k||0)>0) f.push("meal"); return f; }
+  function hay(it){ return (it.n+" "+it.a+" "+(it.est||"")+" "+(it.of||"")+" "+(it.so||"")).toLowerCase(); }
+  function match(it){
+    if(state.est==="공립"||state.est==="사립"||state.est==="국립"){ if(estGroup(it)!==state.est) return false; }
+    if(state.est==="병설" && (it.est||"").indexOf("병설")<0) return false;
+    if(state.est==="단설" && (it.est||"").indexOf("단설")<0) return false;
+    var fl=null;
+    for(var k in state.smart){ if(!state.smart[k]) continue; if(!fl) fl=flags(it); if(fl.indexOf(k)<0) return false; }
+    if(state.q){ var ks=state.q.toLowerCase().split(/\s+/).filter(Boolean); for(var i=0;i<ks.length;i++) if(it._hay.indexOf(ks[i])<0) return false; }
+    return true;
+  }
+  function sortList(arr){ var s=state.sort; return arr.sort(function(x,y){
+    if(s==="cap") return (y.prm||0)-(x.prm||0)||x.n.localeCompare(y.n,'ko');
+    if(s==="pp") return ppTotal(y)-ppTotal(x)||x.n.localeCompare(y.n,'ko');
+    if(s==="fill") return fillRate(y)-fillRate(x)||x.n.localeCompare(y.n,'ko');
+    return x.n.localeCompare(y.n,'ko'); }); }
+  function card(it){
+    var art=el('article','ac-card'); art.setAttribute('data-id', it.i);
+    var main=el('button','ac-main'); main.type='button'; main.setAttribute('aria-label', it.n+' 상세 보기');
+    var top=el('div','ac-top');
+    top.appendChild(el('span','badge '+(EST_CLS[estGroup(it)]||'k-etc'), it.est||'유치원'));
+    var ft=flags(it);
+    if(ft.indexOf('bus')>=0) top.appendChild(el('span','badge ghost','통학차량'));
+    if(ft.indexOf('aft')>=0) top.appendChild(el('span','badge ghost','방과후'));
+    top.appendChild(el('span','ac-price', '정원 '+Number(it.prm||0).toLocaleString('ko-KR')+' · 원아 '+ppTotal(it).toLocaleString('ko-KR')));
+    main.appendChild(top);
+    main.appendChild(el('div','ac-name', it.n));
+    main.appendChild(el('div','ac-meta', '학급 '+clTotal(it)+'개 · 만3세 '+(it.pp||[])[0]+' · 만4세 '+(it.pp||[])[1]+' · 만5세 '+(it.pp||[])[2]+'명'));
+    main.appendChild(el('div','ac-addr', it.a||''));
+    var meter=el('div','ic-meter'); var bar=document.createElement('i'); bar.style.width=Math.min(100, fillRate(it))+'%'; meter.appendChild(bar); main.appendChild(meter);
+    var chips=el('div','ic-chips');
+    chips.appendChild(el('span','ic-chip on' ,'충원율 '+fillRate(it)+'%'));
+    if(ft.indexOf('meal')>=0) chips.appendChild(el('span','ic-chip','급식 '+(it.ml?it.ml.k:0)+'명'));
+    if(ft.indexOf('sp')>=0) chips.appendChild(el('span','ic-chip','특수학급'));
+    if(it.t) chips.appendChild(el('span','ic-chip', it.t));
+    main.appendChild(chips);
+    main.addEventListener('click', function(){ openDetail(it); });
+    art.appendChild(main);
+    var acts=el('div','ac-acts'), go=el('button','act-btn go','상세 →'); go.type='button'; go.addEventListener('click', function(){ openDetail(it); });
+    acts.appendChild(go); art.appendChild(acts);
+    return art;
+  }
+  function render(reset){ if(reset){ listEl.textContent=''; shown=0; }
+    var frag=document.createDocumentFragment(), end=Math.min(shown+PAGE, VIEW.length);
+    for(var i=shown;i<end;i++) frag.appendChild(card(VIEW[i]));
+    listEl.appendChild(frag); shown=end;
+    if(shown<VIEW.length){ moreEl.style.display='block'; moreEl.textContent='더 보기 ('+(VIEW.length-shown).toLocaleString('ko-KR')+'곳 남음)'; } else moreEl.style.display='none';
+    emptyEl.style.display=VIEW.length?'none':'flex'; }
+  function chipStates(){ document.querySelectorAll('.fbtn').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-est')===state.est); });
+    document.querySelectorAll('.schip').forEach(function(b){ var k=b.getAttribute('data-smart'); b.classList.toggle('active', !!state.smart[k]); b.setAttribute('aria-pressed', state.smart[k]?'true':'false'); });
+    if(sortEl.value!==state.sort) sortEl.value=state.sort; resetEl.hidden=!(state.q||state.est!=='ALL'||Object.keys(state.smart).some(function(k){return state.smart[k];})); }
+  function syncUrl(){ var p=new URLSearchParams(); if(state.q)p.set('q',state.q); if(state.est!=='ALL')p.set('est',state.est);
+    var sm=Object.keys(state.smart).filter(function(k){return state.smart[k];}); if(sm.length)p.set('smart',sm.join(','));
+    if(state.sort!=='name')p.set('sort',state.sort); var qs=p.toString(); try{ history.replaceState(null,'', location.pathname+(qs?'?'+qs:'')+(location.hash||'')); }catch(e){} }
+  function apply(reset){ VIEW=sortList(ITEMS.filter(match)); if(reset!==false) render(true); countEl.textContent=VIEW.length.toLocaleString('ko-KR'); chipStates(); syncUrl(); }
+  function loadFromUrl(){ var p=new URLSearchParams(location.search); if(p.get('q')){ state.q=p.get('q'); qEl.value=state.q; } if(p.get('est')) state.est=p.get('est'); if(p.get('smart')) p.get('smart').split(',').forEach(function(k){ if(k) state.smart[k]=true; }); if(p.get('sort')) state.sort=p.get('sort'); }
+  function row(lab, v){ return '<tr><th>'+lab+'</th><td>'+v+'</td></tr>'; }
+  function openDetail(it){
+    cur=it; var dlg=$('#detail'); $('#dName').textContent=it.n;
+    var b=$('#dBadges'); b.textContent=''; b.appendChild(el('span','badge '+(EST_CLS[estGroup(it)]||'k-etc'), it.est||'유치원')); if(it.est&&it.est.indexOf('병설')>=0) b.appendChild(el('span','badge ghost','병설')); if(it.est&&it.est.indexOf('단설')>=0) b.appendChild(el('span','badge ghost','단설'));
+    var rows=[['설립유형', it.est||'-'],['운영시간', it.o||'-'],['주소', it.a||'-'],['전화', it.t||'미등록'],['홈페이지', it.h||'-'],['관할 교육청', it.of||'-'],['교육지원청', it.so||'-'],['개원일', it.od?ymdDisp(it.od):'-'],['설립일', it.ed?ymdDisp(it.ed):'-'],['원장', it.rp||'-'],['공시차수', it.pb||'-']];
+    var info=$('#dInfo'); info.textContent=''; rows.forEach(function(r){ var tr=document.createElement('tr'); tr.appendChild(el('th','',r[0])); tr.appendChild(el('td','',r[1])); info.appendChild(tr); });
+    var lab=['만3세','만4세','만5세','혼합','특수'], tb=$('#dClass'); tb.textContent='';
+    var hr=document.createElement('tr'); ['구분','학급 수','원아 수','모집정원'].forEach(function(h){ hr.appendChild(el('th','',h)); }); tb.appendChild(hr);
+    for(var i=0;i<5;i++){ var tr=document.createElement('tr'); tr.appendChild(el('td','',lab[i])); tr.appendChild(el('td','',String((it.cl||[])[i]||0)+'개')); tr.appendChild(el('td','',Number((it.pp||[])[i]||0).toLocaleString('ko-KR')+'명')); tr.appendChild(el('td','',Number((it.rec||[])[i]||0).toLocaleString('ko-KR')+'명')); tb.appendChild(tr); }
+    var tr2=document.createElement('tr'); tr2.appendChild(el('td','','합계')); tr2.appendChild(el('td','',clTotal(it)+'개')); tr2.appendChild(el('td','',ppTotal(it).toLocaleString('ko-KR')+'명')); tr2.appendChild(el('td','',Number(it.prm||0).toLocaleString('ko-KR')+'명')); tb.appendChild(tr2);
+    var extra=$('#dExtra'); extra.textContent='';
+    var ex=[['정원 대비 원아', fillRate(it)+'%'],['통학차량', (it.bu&&it.bu.y==='Y'?('운행 '+(it.bu.op||0)+'대'):'미운행')],['방과후 과정', (it.af? ('방과후 '+(it.af.pm||0)+'학급 '+(it.af.pp||0)+'명'+(it.af.t?(' ('+it.af.t+')'):'')) : '-')],['교직원', (it.tc? ('전체 '+(it.tc.all||0)+'명 (일반 '+(it.tc.gn||0)+' · 특수 '+(it.tc.sp||0)+')') : '-')],['급식', (it.ml&&it.ml.k? ((it.ml.way||'')+' · 급식 '+(it.ml.k||0)+'명'+(it.ml.c?(' · 조리원 '+it.ml.c+'명'):'')) : '-')]];
+    ex.forEach(function(r){ var tr=document.createElement('tr'); tr.appendChild(el('th','',r[0])); tr.appendChild(el('td','',r[1])); extra.appendChild(tr); });
+    var tel=$('#dTel'); if(it.t){ tel.style.display='inline-flex'; tel.href='tel:'+it.t.replace(/[^\d+]/g,''); tel.textContent='📞 '+it.t; } else tel.style.display='none';
+    var home=$('#dHome'); if(it.h){ home.style.display='inline-flex'; home.href=it.h; } else home.style.display='none';
+    var qq=encodeURIComponent((it.n+' '+(it.a||'')).trim()); $('#dMapN').href='https://map.naver.com/p/search/'+qq; $('#dMapK').href='https://map.kakao.com/link/search/'+qq;
+    if(dlg.showModal){ if(!dlg.open) dlg.showModal(); } else dlg.setAttribute('open','');
+    try{ history.replaceState(null,'', location.pathname+location.search+'#'+encodeURIComponent(it.i)); }catch(e){}
+  }
+  function closeDetail(){ var dlg=$('#detail'); if(dlg.open) dlg.close(); try{ history.replaceState(null,'', location.pathname+location.search); }catch(e){} }
+  function openByHash(){ var h=decodeURIComponent((location.hash||'').slice(1)); if(!h) return false; for(var i=0;i<ITEMS.length;i++) if(String(ITEMS[i].i)===h){ openDetail(ITEMS[i]); return true; } return false; }
+  function wire(){
+    qEl.addEventListener('input', function(){ state.q=qEl.value.trim(); apply(); });
+    sortEl.addEventListener('change', function(){ state.sort=sortEl.value; apply(); });
+    document.querySelectorAll('.fbtn').forEach(function(btn){ btn.addEventListener('click', function(){ state.est=btn.getAttribute('data-est'); apply(); }); });
+    document.querySelectorAll('.schip').forEach(function(btn){ btn.addEventListener('click', function(){ var k=btn.getAttribute('data-smart'); state.smart[k]=!state.smart[k]; apply(); }); });
+    resetEl.addEventListener('click', function(){ state.q=''; state.est='ALL'; state.smart={}; state.sort='name'; qEl.value=''; apply(); });
+    moreEl.addEventListener('click', function(){ render(false); });
+    $('#dClose').addEventListener('click', closeDetail);
+    var dlg=$('#detail'); dlg.addEventListener('click', function(e){ if(e.target===dlg) closeDetail(); });
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape'&&dlg.open) closeDetail(); });
+    window.addEventListener('hashchange', openByHash);
+    bindClear();
+  }
+  function init(){ wire(); fetch('/data/kids/'+encodeURIComponent(CFG.slug)+'.json').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(d){ ITEMS=d.items||[]; ITEMS.forEach(function(it){ it._hay=hay(it); }); if(skelEl) skelEl.style.display='none'; loadFromUrl(); apply(); openByHash(); }).catch(function(err){ if(skelEl) skelEl.style.display='none'; var le=$('#loading'); if(le){ le.style.display='block'; le.textContent='유치원 목록을 불러오지 못했습니다. ('+err.message+')'; } }); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+"""
+
+
+def build_kids(coords, ordered_slugs, today) -> dict:
+    rows = _load(ROOT / "data" / "kinder.json", []) or []
+    for d in (KIDS_DIR, D_KIDS):
+        if d.exists():
+            shutil.rmtree(d)
+        d.mkdir(parents=True)
+    by_slug = defaultdict(list)
+    for r in rows:
+        if r.get("slug") in coords:
+            by_slug[r["slug"]].append(r)
+    stats = {s: {"count": len(by_slug.get(s, []))} for s in ordered_slugs}
+    for slug in ordered_slugs:
+        arr = by_slug.get(slug, [])
+        sido, sigungu = slug.split("-", 1)
+        items = [{"i": r["id"], "n": r["name"], "est": r["est"], "a": r["addr"], "t": r["tel"], "h": r["home"], "o": r["opertime"],
+                  "ed": r["edate"], "od": r["odate"], "cl": r["cl"], "pp": r["pp"], "rec": r["rec"], "prm": r["prm"],
+                  "lat": r["lat"], "lng": r["lng"], "pb": r["pbnt"], "bu": r["bus"], "af": r["aft"], "tc": r["tch"], "ml": r["meal"],
+                  "of": r["office"], "so": r["suboffice"], "rp": r["rppn"]} for r in arr]
+        payload = {"slug": slug, "sido": sido, "sigungu": sigungu, "count": len(items), "updated": today, "items": items}
+        (D_KIDS / f"{slug}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+        est = Counter(("국립" if "국립" in r["est"] else ("공립" if "공립" in r["est"] else ("사립" if "사립" in r["est"] else "기타"))) for r in arr)
+        prm = sum(r["prm"] for r in arr)
+        pp = sum(sum(r["pp"]) for r in arr)
+        bus = sum(1 for r in arr if r["bus"]["y"] == "Y")
+        aft = sum(1 for r in arr if (r["aft"]["pm"] + r["aft"]["in"]) > 0)
+        est_btns = [f'<button type="button" class="fbtn active" data-est="ALL">전체 <small>{len(arr):,}</small></button>',
+                    f'<button type="button" class="fbtn" data-est="공립">공립 <small>{est.get("공립", 0):,}</small></button>',
+                    f'<button type="button" class="fbtn" data-est="병설">병설 <small>{sum(1 for r in arr if "병설" in r["est"]):,}</small></button>',
+                    f'<button type="button" class="fbtn" data-est="단설">단설 <small>{sum(1 for r in arr if "단설" in r["est"]):,}</small></button>',
+                    f'<button type="button" class="fbtn" data-est="사립">사립 <small>{est.get("사립", 0):,}</small></button>']
+        if est.get("국립"):
+            est_btns.append(f'<button type="button" class="fbtn" data-est="국립">국립 <small>{est.get("국립", 0):,}</small></button>')
+        related = _regions_related(slug, sido, ordered_slugs, stats, "/kids/", lambda d: f'{d["count"]:,}곳', coords)
+        h1 = f"{sigungu} 유치원 현황"
+        summary = (f"{E(sido)} {E(sigungu)}에는 유치원이 {len(arr):,}곳 있습니다 (공립 {est.get('공립', 0):,} · 사립 {est.get('사립', 0):,} · 국립 {est.get('국립', 0):,}). "
+                   f"인가정원은 {prm:,}명, 원아는 {pp:,}명이며, 통학차량 운행 {bus:,}곳 · 방과후 과정 운영 {aft:,}곳입니다." if arr else
+                   f"{E(sido)} {E(sigungu)}에는 등록된 유치원이 없습니다. 다른 지역을 선택해 주세요.")
+        title = f"{h1} (유치원 {len(arr):,}곳) | {BRAND}"
+        desc = f"{sido} {sigungu} 유치원 {len(arr):,}곳의 설립유형·정원·원아 수·통학차량·방과후 과정·급식 운영 현황을 비교하세요. 유치원알리미 공시정보 기준."
+        cfg = json.dumps({"slug": slug, "sido": sido, "sigungu": sigungu}, ensure_ascii=False)
+        crumbs = [("홈", "/"), ("유치원", "/kids/"), (sigungu, "")]
+        body = (
+            base.top_html(crumbs, active="kids", tab="kids", loc_region=slug, today=today, loc_base="/kids/", loc_text="유치원 보기")
+            + f"""
+<header class="region-head">
+  <h1>{E(h1)} <span class="h1-sub">유치원 {len(arr):,}곳 · 정원 {prm:,}명 · 원아 {pp:,}명</span></h1>
+  <p class="summary">{summary}</p>
+</header>
+<div class="kpis">
+  <div class="kpi"><div class="num">{len(arr):,}</div><div class="lbl">전체 유치원</div></div>
+  <div class="kpi"><div class="num">{est.get('공립', 0):,} · {est.get('사립', 0):,}</div><div class="lbl">공립 · 사립 (국립 {est.get('국립', 0)})</div></div>
+  <div class="kpi"><div class="num">{pp:,}</div><div class="lbl">전체 원아 수 (정원 {prm:,}명)</div></div>
+  <div class="kpi"><div class="num">{bus:,} · {aft:,}</div><div class="lbl">통학차량 · 방과후 과정 운영</div></div>
+</div>
+<section class="controls card" aria-label="유치원 검색과 필터">
+  <div class="csearch"><span class="bs-ic">{base.SEARCH_ICON}</span>
+    <input id="q" type="search" placeholder="유치원명·동네 검색 (예: 예쁜유치원, 병설)" autocomplete="off" aria-label="유치원명·동네 검색">
+    <button type="button" class="bs-clear" data-clear="q" aria-label="검색어 지우기">×</button></div>
+  <div class="ctl-row">
+    <select id="sort" aria-label="정렬"><option value="name">이름순</option><option value="cap">정원 많은순</option><option value="pp">원아 많은순</option><option value="fill">충원율 높은순</option></select>
+    <button type="button" class="creset" id="resetBtn" hidden>필터 초기화</button>
+  </div>
+  <div class="chiprow" role="group" aria-label="설립유형 필터"><span class="chip-l">설립유형</span>{''.join(est_btns)}</div>
+  <div class="chiprow" role="group" aria-label="운영 조건 필터"><span class="chip-l">운영 조건</span>
+    <button type="button" class="schip" data-smart="bus" aria-pressed="false">통학차량 운행</button>
+    <button type="button" class="schip" data-smart="aft" aria-pressed="false">방과후 과정</button>
+    <button type="button" class="schip" data-smart="sp" aria-pressed="false">특수학급</button>
+    <button type="button" class="schip" data-smart="meal" aria-pressed="false">급식 운영</button>
+  </div>
+</section>
+<div class="result-bar"><span>유치원 <strong id="resultCount">{len(arr):,}</strong>곳</span><span class="note" id="activeFilters">유치원알리미 공시정보 기준 · 충원율 = 원아 ÷ 인가정원</span></div>
+<div class="loading" id="loading" style="display:none"></div>
+<div class="list" id="skeleton" aria-hidden="true">{base.skeleton_cards(6)}</div>
+<div class="list" id="list"></div>
+<div class="empty" id="empty" style="display:none"><strong>조건에 맞는 유치원이 없습니다.</strong>검색어나 필터를 바꿔 보세요.</div>
+<button type="button" class="more-btn" id="more" style="display:none"></button>
+<section class="card" aria-label="유치원 공시정보 안내">
+  <h2 style="margin-top:0">유치원 공시정보 읽는 법</h2>
+  <details class="guide"><summary>정원·원아·충원율·통학차량 안내 <span>펼쳐 보기</span></summary>
+    <ul>
+      <li><b>인가정원</b>은 교육청이 유치원에 허가한 최대 원아 수이고, <b>원아 수</b>는 공시 시점의 재원 원아 수입니다. 충원율은 원아 ÷ 인가정원입니다.</li>
+      <li><b>공립(단설)</b>은 공립유치원 단독 시설, <b>공립(병설)</b>은 초등학교에 함께 있는 공립유치원입니다.</li>
+      <li><b>방과후 과정</b>은 정규 교육과정 이후 돌봄·교육을 제공하는 과정의 학급 수와 원아 수입니다.</li>
+      <li>공시 차수(예: 20262)는 해당 학년도 공시 시점이며 유치원 사정에 따라 달라질 수 있습니다.</li>
+    </ul>
+  </details>
+</section>
+{related}
+<p class="note" style="margin-top:22px;">* 유치원 기본현황·학급·원아·통학차량·방과후·교직원·급식 정보는 유치원알리미 공시정보 공개 API 기준입니다. 실제 모집·운영은 유치원에 직접 확인해 주세요.</p>
+<dialog class="detail" id="detail" aria-labelledby="dName">
+  <div class="dlg-inner">
+    <div class="dlg-bar"><button type="button" class="dlg-close" id="dClose" aria-label="닫기">✕</button></div>
+    <div class="dlg-badges" id="dBadges"></div>
+    <h2 class="dlg-name" id="dName"></h2>
+    <div class="dlg-section-t">연령별 학급·원아 현황</div>
+    <table class="tbl" id="dClass"></table>
+    <div class="dlg-section-t">운영 현황</div>
+    <table class="tbl" id="dExtra"></table>
+    <div class="dlg-section-t">기본 정보</div>
+    <table class="tbl" id="dInfo"></table>
+    <div class="dlg-actions">
+      <a class="btn teal" id="dTel" href="#">📞 전화 걸기</a>
+      <a class="btn ghost" id="dHome" target="_blank" rel="noopener">🏠 홈페이지</a>
+      <a class="btn ghost" id="dMapN" target="_blank" rel="noopener">🟢 네이버 지도</a>
+      <a class="btn ghost" id="dMapK" target="_blank" rel="noopener">🟡 카카오맵</a>
+    </div>
+    <p class="dlg-note">* 유치원알리미 공시정보 기준입니다. 원아 수·학급 수는 공시 시점에 따라 달라질 수 있습니다.</p>
+  </div>
+</dialog>
+<script>window.__KIDS__ = {cfg};</script>
+<script>{KIDS_JS}</script>
+"""
+            + base.footer_html(today, active="kids")
+        )
+        ld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "홈", "item": f"{SITE}/"},
+            {"@type": "ListItem", "position": 2, "name": "유치원", "item": f"{SITE}/kids/"},
+            {"@type": "ListItem", "position": 3, "name": sigungu, "item": f"{SITE}/kids/{slug}.html"}]}
+        (KIDS_DIR / f"{slug}.html").write_text(base.page_shell(title, desc, f"{SITE}/kids/{slug}.html", body, json_ld=ld), encoding="utf-8")
+
+    reg_rows = []
+    for slug in ordered_slugs:
+        arr = by_slug.get(slug, [])
+        c = coords[slug]
+        sido, sigungu = slug.split("-", 1)
+        reg_rows.append({"slug": slug, "sido": sido, "sigungu": sigungu, "n": len(arr),
+                         "pub": sum(1 for r in arr if "공립" in r["est"]), "pri": sum(1 for r in arr if "사립" in r["est"]),
+                         "prm": sum(r["prm"] for r in arr), "pp": sum(sum(r["pp"]) for r in arr),
+                         "lat": c["lat"], "lng": c["lng"]})
+    (DATA / "kids_index.json").write_text(json.dumps({"v": 1, "generated": today, "total": len(rows), "regions": reg_rows},
+                                                     ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    counts = {r["slug"]: r["n"] for r in reg_rows}
+    est_all = Counter(("국립" if "국립" in r["est"] else ("공립" if "공립" in r["est"] else "사립")) for r in rows)
+    pp_all = sum(sum(r["pp"]) for r in rows)
+    prm_all = sum(r["prm"] for r in rows)
+    bus_all = sum(1 for r in rows if r["bus"]["y"] == "Y")
+    aft_all = sum(1 for r in rows if (r["aft"]["pm"] + r["aft"]["in"]) > 0)
+    hero = (f'<p class="eyebrow">전국 유치원 공시정보 아카이브 · 유치원알리미 기준</p>'
+            f'<h1>우리 동네 유치원,<br>정원·원아·통학차량 한눈에</h1>'
+            f'<p class="lead">전국 <b class="num">{len(rows):,}곳</b> 유치원의 설립유형(공립·사립·병설·단설), 학급·정원·원아 수, 통학차량·방과후 과정·급식·교직원 현황을 시·군·구별로 비교하세요. 내 위치 기준 가까운 순으로 찾을 수 있습니다.</p>'
+            f'<div class="quick-stats num"><span>전국 유치원 <b>{len(rows):,}</b>곳</span><span>공립 <b>{est_all.get("공립", 0):,}</b> · 사립 <b>{est_all.get("사립", 0):,}</b></span>'
+            f'<span>인가정원 <b>{prm_all:,}</b>명 · 원아 <b>{pp_all:,}</b>명</span><span>통학차량 <b>{bus_all:,}</b>곳 · 방과후 <b>{aft_all:,}</b>곳</span></div>'
+            f'<div class="tab-cta"><a href="/kids/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 유치원 보기</a><a href="/schools/">🏫 학교·급식·학사 탭</a><a href="/">🎓 학원·교습비 탭</a><a href="/library/">📚 도서관 탭</a><a href="/care-sports/">⚽ 체육·돌봄 탭</a></div>')
+    faq = [
+        ("유치원 정보는 어디서 가져오나요?", "<p>교육부 유치원알리미(e-childschoolinfo.moe.go.kr)가 공개하는 <b>유치원 공시정보 Open API</b>에서 기본현황·통학차량·방과후 과정·교직원·급식 운영 현황을 받아 정리했습니다.</p>"),
+        ("공립(병설)과 공립(단설)은 무엇이 다른가요?", "<p><b>단설</b>은 유치원 단독 시설, <b>병설</b>은 초등학교에 함께 설치된 공립유치원입니다. 병설유치원은 초등학교의 급식·시설을 함께 쓰는 경우가 많습니다.</p>"),
+        ("충원율은 어떻게 계산하나요?", "<p>원아 수를 인가정원으로 나눈 비율입니다. 100%를 넘으면 정원보다 원아가 많은 것이고, 낮을수록 빈 자리가 많다는 뜻입니다.</p>"),
+    ]
+    sources = [
+        "<strong>유치원 공시정보:</strong> 교육부 유치원알리미 (e-childschoolinfo.moe.go.kr) Open API — 기본현황 · 통학차량 · 방과후 과정 · 교직원 · 급식운영",
+        "<strong>수록:</strong> 전국 유치원 " + f"{len(rows):,}" + "곳 (시·군·구 230개 지역)",
+        "데이터 기준일: " + E(today) + " · 문의: " + E(base.CONTACT_EMAIL),
+    ]
+    html_text = _index_page(
+        tab_key="kids", tab_name="유치원", basepath="/kids/", label="유치원",
+        hero_html=hero, body_extra=base.ad_slot("Google AdSense 광고 영역 (유치원 메인)"), counts=counts, ordered_slugs=ordered_slugs, coords=coords,
+        fn_count=lambda s: f'{counts.get(s, 0):,}곳', today=today, faq=faq, sources=sources,
+        index_path="/data/kids_index.json",
+        title=f"유치원 | {BRAND}",
+        desc=f"전국 유치원 {len(rows):,}곳의 설립유형·정원·원아 수·통학차량·방과후 과정·급식 현황을 시·군·구별로 비교하세요.",
+    )
+    (KIDS_DIR / "index.html").write_text(html_text, encoding="utf-8")
+    return {"stats": stats, "reg_rows": reg_rows}
+
+
+# ---------------------------------------------------------------------------
+# /library/ — 도서관·열람실
+# ---------------------------------------------------------------------------
+LIB_JS = COMMON_JS + r"""
+(function(){
+  var CFG = window.__LIB__ || {};
+  var ITEMS=[], VIEW=[], shown=0, PAGE=30, cur=null;
+  var state={ q:"", type:"ALL", smart:{}, sort:"name" };
+  var $ = function(s){ return document.querySelector(s); };
+  var TYPE_CLS={ "공공도서관":"k-lib", "작은도서관":"k-elem", "어린이도서관":"k-kids" };
+  var listEl=$("#list"), moreEl=$("#more"), emptyEl=$("#empty"), skelEl=$("#skeleton"), countEl=$("#resultCount"), qEl=$("#q"), sortEl=$("#sort"), resetEl=$("#resetBtn"), afEl=$("#activeFilters");
+  function group(t){ t=t||""; if(t.indexOf("공공")>=0) return "공공도서관"; if(t.indexOf("작은")>=0) return "작은도서관"; if(t.indexOf("어린이")>=0) return "어린이도서관"; return "기타"; }
+  function hm(s){ if(!s) return ""; var m=/^(\d{1,2}):?(\d{2})?$/.exec(s); if(!m) return s; return (m[1].length<2?('0'+m[1]):m[1])+':'+(m[2]||'00'); }
+  function hours(it){ if(!it.wo&&!it.wc) return ""; return hm(it.wo)+'~'+hm(it.wc); }
+  function status(it){
+    var d=new Date(), day=d.getDay(), hh=d.getHours()*60+d.getMinutes();
+    var close=(it.cl||'');
+    var dn=['일','월','화','수','목','금','토'][day];
+    if(close.indexOf(dn)>=0) return {cls:'closed', txt:'오늘 휴관'};
+    var o,c;
+    if(day===0){ o=it.ho; c=it.hc; } else if(day===6){ o=it.so; c=it.sc; } else { o=it.wo; c=it.wc; }
+    if(!o||!c) return {cls:'closed', txt:'오늘 휴관'};
+    var p=function(s){ var m=/^(\d{1,2}):?(\d{2})?$/.exec(s||''); return m? (+m[1])*60+(+(m[2]||0)) : null; };
+    var a=p(o), b=p(c); if(a==null||b==null) return {cls:'closed', txt:'시간 미확인'};
+    if(hh<a) return {cls:'closed', txt:'오픈 전 ('+hm(o)+')'};
+    if(hh>=b) return {cls:'closed', txt:'오늘 마감'};
+    return {cls:'open', txt:'지금 운영 중 (~'+hm(c)+')'};
+  }
+  function hay(it){ return (it.n+" "+it.a+" "+(it.tp||"")+" "+(it.og||"")).toLowerCase(); }
+  function match(it){
+    if(state.type==="공공도서관"||state.type==="작은도서관"||state.type==="어린이도서관"){ if(group(it.tp)!==state.type) return false; }
+    if(state.type==="기타" && group(it.tp)!=="기타") return false;
+    if(state.smart.sat && !(it.so&&it.sc)) return false;
+    if(state.smart.seat && !(it.se>0)) return false;
+    if(state.smart.loan && !(it.ln>0)) return false;
+    if(state.q){ var ks=state.q.toLowerCase().split(/\s+/).filter(Boolean); for(var i=0;i<ks.length;i++) if(it._hay.indexOf(ks[i])<0) return false; }
+    return true;
+  }
+  function sortList(arr){ var s=state.sort; return arr.sort(function(x,y){
+    if(s==="seat") return (y.se||0)-(x.se||0)||x.n.localeCompare(y.n,'ko');
+    if(s==="book") return (y.bk||0)-(x.bk||0)||x.n.localeCompare(y.n,'ko');
+    return x.n.localeCompare(y.n,'ko'); }); }
+  function card(it){
+    var art=el('article','ac-card'); art.setAttribute('data-id', it.idx);
+    var main=el('button','ac-main'); main.type='button'; main.setAttribute('aria-label', it.n+' 상세 보기');
+    var top=el('div','ac-top');
+    top.appendChild(el('span','badge '+(TYPE_CLS[group(it.tp)]||'k-lib'), it.tp||'도서관'));
+    var st=status(it); top.appendChild(el('span','ic-status '+st.cls, st.txt));
+    top.appendChild(el('span','ac-price', '열람석 '+Number(it.se||0).toLocaleString('ko-KR')+'석'));
+    main.appendChild(top);
+    main.appendChild(el('div','ac-name', it.n));
+    main.appendChild(el('div','ac-meta', '평일 '+hours(it)+(it.so&&it.sc?(' · 토 '+hm(it.so)+'~'+hm(it.sc)):' · 토 휴관')+' · 장서 '+Number(it.bk||0).toLocaleString('ko-KR')+'권'));
+    main.appendChild(el('div','ac-addr', it.a||''));
+    if(it.cl) main.appendChild(el('div','ic-line','휴관일: '+it.cl));
+    main.addEventListener('click', function(){ openDetail(it); });
+    art.appendChild(main);
+    var acts=el('div','ac-acts');
+    if(it.t){ var tel=el('a','act-btn','📞 '+it.t); tel.href='tel:'+it.t.replace(/[^\d+]/g,''); acts.appendChild(tel); }
+    var go=el('button','act-btn go','상세 →'); go.type='button'; go.addEventListener('click', function(){ openDetail(it); }); acts.appendChild(go);
+    art.appendChild(acts);
+    return art;
+  }
+  function render(reset){ if(reset){ listEl.textContent=''; shown=0; }
+    var frag=document.createDocumentFragment(), end=Math.min(shown+PAGE, VIEW.length);
+    for(var i=shown;i<end;i++) frag.appendChild(card(VIEW[i]));
+    listEl.appendChild(frag); shown=end;
+    if(shown<VIEW.length){ moreEl.style.display='block'; moreEl.textContent='더 보기 ('+(VIEW.length-shown).toLocaleString('ko-KR')+'곳 남음)'; } else moreEl.style.display='none';
+    emptyEl.style.display=VIEW.length?'none':'flex'; }
+  function chipStates(){ document.querySelectorAll('.fbtn').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-type')===state.type); });
+    document.querySelectorAll('.schip').forEach(function(b){ var k=b.getAttribute('data-smart'); b.classList.toggle('active', !!state.smart[k]); b.setAttribute('aria-pressed', state.smart[k]?'true':'false'); });
+    if(sortEl.value!==state.sort) sortEl.value=state.sort; resetEl.hidden=!(state.q||state.type!=='ALL'||Object.keys(state.smart).some(function(k){return state.smart[k];})); }
+  function syncUrl(){ var p=new URLSearchParams(); if(state.q)p.set('q',state.q); if(state.type!=='ALL')p.set('type',state.type);
+    var sm=Object.keys(state.smart).filter(function(k){return state.smart[k];}); if(sm.length)p.set('smart',sm.join(','));
+    if(state.sort!=='name')p.set('sort',state.sort); var qs=p.toString(); try{ history.replaceState(null,'', location.pathname+(qs?'?'+qs:'')+(location.hash||'')); }catch(e){} }
+  function apply(reset){ VIEW=sortList(ITEMS.filter(match)); if(reset!==false) render(true); countEl.textContent=VIEW.length.toLocaleString('ko-KR'); chipStates(); syncUrl(); }
+  function loadFromUrl(){ var p=new URLSearchParams(location.search); if(p.get('q')){ state.q=p.get('q'); qEl.value=state.q; } if(p.get('type')) state.type=p.get('type'); if(p.get('smart')) p.get('smart').split(',').forEach(function(k){ if(k) state.smart[k]=true; }); if(p.get('sort')) state.sort=p.get('sort'); }
+  function openDetail(it){
+    cur=it; var dlg=$('#detail'); $('#dName').textContent=it.n;
+    var b=$('#dBadges'); b.textContent=''; b.appendChild(el('span','badge '+(TYPE_CLS[group(it.tp)]||'k-lib'), it.tp||'도서관'));
+    var st=status(it); b.appendChild(el('span','ic-status '+st.cls, st.txt));
+    var info=$('#dInfo'); info.textContent='';
+    var rows=[['도서관 유형', it.tp||'-'],['주소', it.a||'-'],['전화', it.t||'미등록'],['홈페이지', it.h||'-'],['운영기관', it.og||'-'],
+      ['평일 운영', hours(it)||'-'],['토요일 운영', (it.so&&it.sc)?(hm(it.so)+'~'+hm(it.sc)):'휴관'],['공휴일 운영', (it.ho&&it.hc)?(hm(it.ho)+'~'+hm(it.hc)):'휴관'],
+      ['휴관일', it.cl||'-'],['열람좌석', Number(it.se||0).toLocaleString('ko-KR')+'석'],['장서(도서)', Number(it.bk||0).toLocaleString('ko-KR')+'권'],
+      ['연속간행물', Number(it.sr||0).toLocaleString('ko-KR')+'종'],['비도서', Number(it.nb||0).toLocaleString('ko-KR')+'점'],
+      ['대출 가능', (it.ln?it.ln+'권 · '+it.ld+'일':'-')],['데이터 기준일', it.rf||'-']];
+    rows.forEach(function(r){ var tr=document.createElement('tr'); tr.appendChild(el('th','',r[0])); tr.appendChild(el('td','',r[1])); info.appendChild(tr); });
+    var tel=$('#dTel'); if(it.t){ tel.style.display='inline-flex'; tel.href='tel:'+it.t.replace(/[^\d+]/g,''); tel.textContent='📞 '+it.t; } else tel.style.display='none';
+    var home=$('#dHome'); if(it.h){ home.style.display='inline-flex'; home.href=it.h; } else home.style.display='none';
+    var qq=encodeURIComponent((it.n+' '+(it.a||'')).trim()); $('#dMapN').href='https://map.naver.com/p/search/'+qq; $('#dMapK').href='https://map.kakao.com/link/search/'+qq;
+    if(dlg.showModal){ if(!dlg.open) dlg.showModal(); } else dlg.setAttribute('open','');
+    try{ history.replaceState(null,'', location.pathname+location.search+'#'+encodeURIComponent(it.idx)); }catch(e){}
+  }
+  function closeDetail(){ var dlg=$('#detail'); if(dlg.open) dlg.close(); try{ history.replaceState(null,'', location.pathname+location.search); }catch(e){} }
+  function openByHash(){ var h=decodeURIComponent((location.hash||'').slice(1)); if(!h) return false; for(var i=0;i<ITEMS.length;i++) if(String(ITEMS[i].idx)===h){ openDetail(ITEMS[i]); return true; } return false; }
+  function wire(){
+    qEl.addEventListener('input', function(){ state.q=qEl.value.trim(); apply(); });
+    sortEl.addEventListener('change', function(){ state.sort=sortEl.value; apply(); });
+    document.querySelectorAll('.fbtn').forEach(function(btn){ btn.addEventListener('click', function(){ state.type=btn.getAttribute('data-type'); apply(); }); });
+    document.querySelectorAll('.schip').forEach(function(btn){ btn.addEventListener('click', function(){ var k=btn.getAttribute('data-smart'); state.smart[k]=!state.smart[k]; apply(); }); });
+    resetEl.addEventListener('click', function(){ state.q=''; state.type='ALL'; state.smart={}; state.sort='name'; qEl.value=''; apply(); });
+    moreEl.addEventListener('click', function(){ render(false); });
+    $('#dClose').addEventListener('click', closeDetail);
+    var dlg=$('#detail'); dlg.addEventListener('click', function(e){ if(e.target===dlg) closeDetail(); });
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape'&&dlg.open) closeDetail(); });
+    window.addEventListener('hashchange', openByHash);
+    bindClear();
+  }
+  function init(){ wire(); fetch('/data/library/'+encodeURIComponent(CFG.slug)+'.json').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(d){ ITEMS=d.items||[]; ITEMS.forEach(function(it){ it._hay=hay(it); }); if(skelEl) skelEl.style.display='none'; loadFromUrl(); apply(); openByHash(); }).catch(function(err){ if(skelEl) skelEl.style.display='none'; var le=$('#loading'); if(le){ le.style.display='block'; le.textContent='도서관 목록을 불러오지 못했습니다. ('+err.message+')'; } }); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+"""
+
+
+def build_library(coords, ordered_slugs, today) -> dict:
+    rows = _load(ROOT / "data" / "library.json", []) or []
+    for d in (LIB_DIR, D_LIB):
+        if d.exists():
+            shutil.rmtree(d)
+        d.mkdir(parents=True)
+    by_slug = defaultdict(list)
+    for r in rows:
+        if r.get("slug") in coords:
+            by_slug[r["slug"]].append(r)
+    stats = {s: {"count": len(by_slug.get(s, []))} for s in ordered_slugs}
+    for slug in ordered_slugs:
+        arr = by_slug.get(slug, [])
+        sido, sigungu = slug.split("-", 1)
+        items = [{"idx": i, "n": r["name"], "tp": r["type"], "cl": r["close"], "wo": r["wkO"], "wc": r["wkC"], "so": r["satO"], "sc": r["satC"],
+                  "ho": r["holO"], "hc": r["holC"], "se": r["seats"], "bk": r["books"], "sr": r["serials"], "nb": r["nonbooks"],
+                  "ln": r["loanN"], "ld": r["loanDays"], "a": r["addr"], "og": r["org"], "t": r["tel"], "h": r["home"],
+                  "lat": r["lat"], "lng": r["lng"], "rf": r["ref"]} for i, r in enumerate(arr)]
+        payload = {"slug": slug, "sido": sido, "sigungu": sigungu, "count": len(items), "updated": today, "items": items}
+        (D_LIB / f"{slug}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+        g = Counter(("공공도서관" if "공공" in r["type"] else ("작은도서관" if "작은" in r["type"] else ("어린이도서관" if "어린이" in r["type"] else "기타"))) for r in arr)
+        seats = sum(r["seats"] for r in arr)
+        books = sum(r["books"] for r in arr)
+        type_btns = [f'<button type="button" class="fbtn active" data-type="ALL">전체 <small>{len(arr):,}</small></button>']
+        for tg in ("공공도서관", "작은도서관", "어린이도서관", "기타"):
+            if g.get(tg):
+                type_btns.append(f'<button type="button" class="fbtn" data-type="{tg}">{tg} <small>{g[tg]:,}</small></button>')
+        related = _regions_related(slug, sido, ordered_slugs, stats, "/library/", lambda d: f'{d["count"]:,}곳', coords)
+        h1 = f"{sigungu} 도서관·열람실"
+        summary = (f"{E(sido)} {E(sigungu)}에는 도서관이 {len(arr):,}곳 있습니다 (공공도서관 {g.get('공공도서관', 0):,} · 작은도서관 {g.get('작은도서관', 0):,} · 어린이도서관 {g.get('어린이도서관', 0):,}). "
+                   f"열람좌석은 모두 {seats:,}석, 장서는 {books:,}권입니다." if arr else f"{E(sido)} {E(sigungu)}에는 등록된 도서관이 없습니다.")
+        title = f"{h1} (도서관 {len(arr):,}곳) | {BRAND}"
+        desc = f"{sido} {sigungu} 공공·작은·어린이도서관 {len(arr):,}곳의 평일·주말 운영시간, 휴관일, 열람좌석 수, 장서 수, 대출 규정을 한눈에 확인하세요."
+        cfg = json.dumps({"slug": slug, "sido": sido, "sigungu": sigungu}, ensure_ascii=False)
+        crumbs = [("홈", "/"), ("도서관·열람실", "/library/"), (sigungu, "")]
+        body = (
+            base.top_html(crumbs, active="library", tab="library", loc_region=slug, today=today, loc_base="/library/", loc_text="도서관 보기")
+            + f"""
+<header class="region-head">
+  <h1>{E(h1)} <span class="h1-sub">도서관 {len(arr):,}곳 · 열람석 {seats:,}석</span></h1>
+  <p class="summary">{summary}</p>
+</header>
+<div class="kpis">
+  <div class="kpi"><div class="num">{len(arr):,}</div><div class="lbl">전체 도서관</div></div>
+  <div class="kpi"><div class="num">{g.get('공공도서관', 0):,} · {g.get('작은도서관', 0):,}</div><div class="lbl">공공 · 작은도서관</div></div>
+  <div class="kpi"><div class="num">{seats:,}</div><div class="lbl">열람좌석 합계</div></div>
+  <div class="kpi"><div class="num">{books:,}</div><div class="lbl">장서 합계 (권)</div></div>
+</div>
+<section class="controls card" aria-label="도서관 검색과 필터">
+  <div class="csearch"><span class="bs-ic">{base.SEARCH_ICON}</span>
+    <input id="q" type="search" placeholder="도서관명·동네 검색 (예: 목포, 작은도서관)" autocomplete="off" aria-label="도서관명·동네 검색">
+    <button type="button" class="bs-clear" data-clear="q" aria-label="검색어 지우기">×</button></div>
+  <div class="ctl-row">
+    <select id="sort" aria-label="정렬"><option value="name">이름순</option><option value="seat">열람석 많은순</option><option value="book">장서 많은순</option></select>
+    <button type="button" class="creset" id="resetBtn" hidden>필터 초기화</button>
+  </div>
+  <div class="chiprow" role="group" aria-label="도서관 유형 필터"><span class="chip-l">유형</span>{''.join(type_btns)}</div>
+  <div class="chiprow" role="group" aria-label="이용 조건 필터"><span class="chip-l">이용 조건</span>
+    <button type="button" class="schip" data-smart="sat" aria-pressed="false">토요일 운영</button>
+    <button type="button" class="schip" data-smart="seat" aria-pressed="false">열람석 있음</button>
+    <button type="button" class="schip" data-smart="loan" aria-pressed="false">대출 가능</button>
+  </div>
+</section>
+<div class="result-bar"><span>도서관 <strong id="resultCount">{len(arr):,}</strong>곳</span><span class="note" id="activeFilters">전국도서관표준데이터 기준 · 지금 운영 여부는 브라우저 시간 기준</span></div>
+<div class="loading" id="loading" style="display:none"></div>
+<div class="list" id="skeleton" aria-hidden="true">{base.skeleton_cards(6)}</div>
+<div class="list" id="list"></div>
+<div class="empty" id="empty" style="display:none"><strong>조건에 맞는 도서관이 없습니다.</strong>검색어나 필터를 바꿔 보세요.</div>
+<button type="button" class="more-btn" id="more" style="display:none"></button>
+<section class="card" aria-label="도서관 이용 안내">
+  <h2 style="margin-top:0">도서관 이용 안내</h2>
+  <details class="guide"><summary>운영시간·휴관일·열람실 읽는 법 <span>펼쳐 보기</span></summary>
+    <ul>
+      <li><b>작은도서관</b>은 주민·단체가 운영하는 소규모 도서관으로, 운영시간이 짧거나 자원봉사로 운영되는 곳이 많습니다.</li>
+      <li><b>휴관일</b>은 매주 쉬는 요일과 법정공휴일을 포함합니다. '지금 운영 중' 표시는 브라우저 시간 기준이므로 방문 전에 도서관에 확인하세요.</li>
+      <li><b>열람좌석</b>은 시험기간에 자리가 빨리 찹니다. 시험기간이라면 공공도서관 열람실 좌석 수와 운영시간을 먼저 보세요.</li>
+    </ul>
+  </details>
+</section>
+{related}
+<p class="note" style="margin-top:22px;">* 전국도서관표준데이터(공공데이터포털) 기준입니다. 운영시간·휴관일은 변경될 수 있으니 방문 전에 각 도서관에 확인해 주세요.</p>
+<dialog class="detail" id="detail" aria-labelledby="dName">
+  <div class="dlg-inner">
+    <div class="dlg-bar"><button type="button" class="dlg-close" id="dClose" aria-label="닫기">✕</button></div>
+    <div class="dlg-badges" id="dBadges"></div>
+    <h2 class="dlg-name" id="dName"></h2>
+    <div class="dlg-section-t">기본 정보</div>
+    <table class="tbl" id="dInfo"></table>
+    <div class="dlg-actions">
+      <a class="btn teal" id="dTel" href="#">📞 전화 걸기</a>
+      <a class="btn ghost" id="dHome" target="_blank" rel="noopener">🏠 홈페이지</a>
+      <a class="btn ghost" id="dMapN" target="_blank" rel="noopener">🟢 네이버 지도</a>
+      <a class="btn ghost" id="dMapK" target="_blank" rel="noopener">🟡 카카오맵</a>
+    </div>
+    <p class="dlg-note">* 전국도서관표준데이터 기준입니다. 운영시간·휴관일은 바뀔 수 있으니 확인 후 방문하세요.</p>
+  </div>
+</dialog>
+<script>window.__LIB__ = {cfg};</script>
+<script>{LIB_JS}</script>
+"""
+            + base.footer_html(today, active="library")
+        )
+        ld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "홈", "item": f"{SITE}/"},
+            {"@type": "ListItem", "position": 2, "name": "도서관·열람실", "item": f"{SITE}/library/"},
+            {"@type": "ListItem", "position": 3, "name": sigungu, "item": f"{SITE}/library/{slug}.html"}]}
+        (LIB_DIR / f"{slug}.html").write_text(base.page_shell(title, desc, f"{SITE}/library/{slug}.html", body, json_ld=ld), encoding="utf-8")
+
+    reg_rows = []
+    for slug in ordered_slugs:
+        arr = by_slug.get(slug, [])
+        c = coords[slug]
+        sido, sigungu = slug.split("-", 1)
+        reg_rows.append({"slug": slug, "sido": sido, "sigungu": sigungu, "n": len(arr),
+                         "pub": sum(1 for r in arr if "공공" in r["type"]), "small": sum(1 for r in arr if "작은" in r["type"]),
+                         "kid": sum(1 for r in arr if "어린이" in r["type"]), "seat": sum(r["seats"] for r in arr), "book": sum(r["books"] for r in arr),
+                         "lat": c["lat"], "lng": c["lng"]})
+    (DATA / "library_index.json").write_text(json.dumps({"v": 1, "generated": today, "total": len(rows), "regions": reg_rows},
+                                                        ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    counts = {r["slug"]: r["n"] for r in reg_rows}
+    g_all = Counter(("공공도서관" if "공공" in r["type"] else ("작은도서관" if "작은" in r["type"] else ("어린이도서관" if "어린이" in r["type"] else "기타"))) for r in rows)
+    seats_all = sum(r["seats"] for r in rows)
+    books_all = sum(r["books"] for r in rows)
+    hero = (f'<p class="eyebrow">전국 도서관·열람실 아카이브 · 전국도서관표준데이터</p>'
+            f'<h1>우리 동네 도서관,<br>열람실·운영시간 한눈에</h1>'
+            f'<p class="lead">전국 <b class="num">{len(rows):,}곳</b> 공공·작은·어린이도서관의 평일·토요일·공휴일 운영시간, 휴관일, 열람좌석 수, 장서 수, 대출 규정을 시·군·구별로 확인하세요. 시험기간 열람실 찾기에 좋습니다.</p>'
+            f'<div class="quick-stats num"><span>전국 도서관 <b>{len(rows):,}</b>곳</span><span>공공 <b>{g_all.get("공공도서관", 0):,}</b> · 작은 <b>{g_all.get("작은도서관", 0):,}</b> · 어린이 <b>{g_all.get("어린이도서관", 0):,}</b></span>'
+            f'<span>열람좌석 <b>{seats_all:,}</b>석</span><span>장서 <b>{books_all:,}</b>권</span></div>'
+            f'<div class="tab-cta"><a href="/library/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 도서관 보기</a><a href="/schools/">🏫 학교·급식·학사 탭</a><a href="/kids/">🧸 유치원 탭</a><a href="/care-sports/">⚽ 체육·돌봄 탭</a></div>')
+    faq = [
+        ("열람실 좌석이 많은 도서관은 어디서 찾나요?", "<p>지역 페이지의 정렬을 <b>열람석 많은순</b>으로 바꾸면 열람좌석이 많은 도서관부터 볼 수 있습니다. 카드의 열람석 수·평일 운영시간을 함께 확인하세요.</p>"),
+        ("공공도서관과 작은도서관은 어떻게 다른가요?", "<p><b>공공도서관</b>은 지방자치단체가 운영하는 도서관으로 장서·열람석이 많고, <b>작은도서관</b>은 주민·단체가 운영하는 소규모 도서관입니다.</p>"),
+        ("지금 운영 중인지 알 수 있나요?", "<p>카드의 <b>지금 운영 중</b>·<b>오늘 휴관</b> 표시는 브라우저 시간과 휴관일·운영시간을 비교해 계산합니다. 실제 운영은 도서관에 확인해 주세요.</p>"),
+    ]
+    sources = [
+        "<strong>도서관:</strong> 전국도서관표준데이터 (공공데이터포털, 지방자치단체·교육청 제공) — 도서관명·유형·운영시간·휴관일·열람좌석·장서·대출 규정",
+        "<strong>수록:</strong> 전국 도서관 " + f"{len(rows):,}" + "곳 (시·군·구 230개 지역)",
+        "데이터 기준일: " + E(today) + " · 문의: " + E(base.CONTACT_EMAIL),
+    ]
+    html_text = _index_page(
+        tab_key="library", tab_name="도서관·열람실", basepath="/library/", label="도서관",
+        hero_html=hero, body_extra=base.ad_slot("Google AdSense 광고 영역 (도서관 메인)"), counts=counts, ordered_slugs=ordered_slugs, coords=coords,
+        fn_count=lambda s: f'{counts.get(s, 0):,}곳', today=today, faq=faq, sources=sources,
+        index_path="/data/library_index.json",
+        title=f"도서관·열람실 | {BRAND}",
+        desc=f"전국 도서관 {len(rows):,}곳의 운영시간·휴관일·열람좌석·장서·대출 규정을 시·군·구별로 확인하세요.",
+    )
+    (LIB_DIR / "index.html").write_text(html_text, encoding="utf-8")
+    return {"stats": stats, "reg_rows": reg_rows}
+
+
+# ---------------------------------------------------------------------------
+# /care-sports/ — 체육·돌봄
+# ---------------------------------------------------------------------------
+CARE_JS = COMMON_JS + r"""
+(function(){
+  var CFG = window.__CARE__ || {};
+  var ITEMS=[], VIEW=[], shown=0, PAGE=30, cur=null;
+  var state={ q:"", kind:"ALL", ftype:"", sort:"name" };
+  var $ = function(s){ return document.querySelector(s); };
+  var KIND_CLS={ s:"k-sport", c:"k-child", t:"k-teen" };
+  var KIND_NM={ s:"체육시설", c:"지역아동센터", t:"청소년수련시설" };
+  var listEl=$("#list"), moreEl=$("#more"), emptyEl=$("#empty"), skelEl=$("#skeleton"), countEl=$("#resultCount"), qEl=$("#q"), sortEl=$("#sort"), resetEl=$("#resetBtn"), afEl=$("#activeFilters");
+  function coords(){ var G=window.AGeo; if(G){ var c=G.coords(); if(c) return {lat:c.lat, lng:c.lng}; } if(CFG.lat&&CFG.lng) return {lat:CFG.lat, lng:CFG.lng}; return null; }
+  function dist(it, c){ if(!c||!it.lat||!it.lng) return 1e9; var R=6371, r=Math.PI/180, dp=(it.lat-c.lat)*r, dl=(it.lng-c.lng)*r, a=Math.sin(dp/2)*Math.sin(dp/2)+Math.cos(c.lat*r)*Math.cos(it.lat*r)*Math.sin(dl/2)*Math.sin(dl/2); return 2*R*Math.asin(Math.sqrt(a)); }
+  function hay(it){ return (it.n+" "+(it.a||"")+" "+(it.ft||"")+" "+(it.fc||"")+" "+(it.og||"")).toLowerCase(); }
+  function match(it){
+    if(state.kind!=="ALL" && it.k!==state.kind) return false;
+    if(state.ftype && (it.ft||"")!==state.ftype) return false;
+    if(state.q){ var ks=state.q.toLowerCase().split(/\s+/).filter(Boolean); for(var i=0;i<ks.length;i++) if(it._hay.indexOf(ks[i])<0) return false; }
+    return true;
+  }
+  function sortList(arr){ var s=state.sort, c=coords(); return arr.sort(function(x,y){
+    if(s==="dist"){ var d=dist(x,c)-dist(y,c); if(Math.abs(d)>1) return d; }
+    return x.n.localeCompare(y.n,'ko'); }); }
+  function sub(it){ if(it.k==="s") return (it.ft||"체육시설")+(it.fc&&it.fc!==it.ft?(' · '+it.fc):''); if(it.k==="c") return (it.op||'지역아동센터')+' 운영'; return (it.og?it.og+' 운영':'청소년수련시설'); }
+  function line(it){ if(it.k==="c") return '정원 '+Number(it.ca||0)+'명 · 현원 '+Number(it.nw||0)+'명 · 종사자 '+Number(it.st||0)+'명'; if(it.k==="t") return (it.mf?it.mf.slice(0,60):'청소년 수련·문화 시설'); return (it.gb||'')+(it.gf?(' · 연면적 '+Number(it.gf).toLocaleString('ko-KR')+'㎡'):''); }
+  function card(it){
+    var art=el('article','ac-card'); art.setAttribute('data-id', it.i);
+    var main=el('button','ac-main'); main.type='button'; main.setAttribute('aria-label', it.n+' 상세 보기');
+    var top=el('div','ac-top');
+    top.appendChild(el('span','badge '+(KIND_CLS[it.k]||'k-etc'), KIND_NM[it.k]||'시설'));
+    if(it.k==="s"&&it.ft) top.appendChild(el('span','badge ghost', it.ft));
+    if(it.k==="s"&&it.gb) top.appendChild(el('span','badge ghost', it.gb));
+    if(it.k==="c"&&it.af!==undefined) top.appendChild(el('span','badge ghost', '돌봄'));
+    var c=coords(); if(c&&it.lat&&it.lng){ var dd=dist(it,c); if(dd<1e8) top.appendChild(el('span','ac-price', dd<1? (Math.round(dd*1000)+'m') : (dd.toFixed(1)+'km'))); }
+    main.appendChild(top);
+    main.appendChild(el('div','ac-name', it.n));
+    main.appendChild(el('div','ac-meta', sub(it)));
+    main.appendChild(el('div','ic-line', line(it)));
+    main.appendChild(el('div','ac-addr', it.a||''));
+    main.addEventListener('click', function(){ openDetail(it); });
+    art.appendChild(main);
+    var acts=el('div','ac-acts');
+    if(it.t){ var tel=el('a','act-btn','📞 '+it.t); tel.href='tel:'+it.t.replace(/[^\d+]/g,''); acts.appendChild(tel); }
+    var go=el('button','act-btn go','상세 →'); go.type='button'; go.addEventListener('click', function(){ openDetail(it); }); acts.appendChild(go);
+    art.appendChild(acts);
+    return art;
+  }
+  function render(reset){ if(reset){ listEl.textContent=''; shown=0; }
+    var frag=document.createDocumentFragment(), end=Math.min(shown+PAGE, VIEW.length);
+    for(var i=shown;i<end;i++) frag.appendChild(card(VIEW[i]));
+    listEl.appendChild(frag); shown=end;
+    if(shown<VIEW.length){ moreEl.style.display='block'; moreEl.textContent='더 보기 ('+(VIEW.length-shown).toLocaleString('ko-KR')+'곳 남음)'; } else moreEl.style.display='none';
+    emptyEl.style.display=VIEW.length?'none':'flex'; }
+  function chipStates(){ document.querySelectorAll('.fbtn').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-kind')===state.kind); });
+    document.querySelectorAll('.schip').forEach(function(b){ var on=(b.getAttribute('data-ftype')||'')===state.ftype; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on?'true':'false'); });
+    if(sortEl.value!==state.sort) sortEl.value=state.sort; resetEl.hidden=!(state.q||state.kind!=='ALL'||state.ftype); }
+  function syncUrl(){ var p=new URLSearchParams(); if(state.q)p.set('q',state.q); if(state.kind!=='ALL')p.set('kind',state.kind); if(state.ftype)p.set('ftype',state.ftype); if(state.sort!=='name')p.set('sort',state.sort);
+    var qs=p.toString(); try{ history.replaceState(null,'', location.pathname+(qs?'?'+qs:'')+(location.hash||'')); }catch(e){} }
+  function apply(reset){ VIEW=sortList(ITEMS.filter(match)); if(reset!==false) render(true); countEl.textContent=VIEW.length.toLocaleString('ko-KR'); chipStates(); syncUrl(); }
+  function loadFromUrl(){ var p=new URLSearchParams(location.search); if(p.get('q')){ state.q=p.get('q'); qEl.value=state.q; } if(p.get('kind')) state.kind=p.get('kind'); if(p.get('ftype')) state.ftype=p.get('ftype'); if(p.get('sort')) state.sort=p.get('sort'); }
+  function openDetail(it){
+    cur=it; var dlg=$('#detail'); $('#dName').textContent=it.n;
+    var b=$('#dBadges'); b.textContent=''; b.appendChild(el('span','badge '+(KIND_CLS[it.k]||'k-etc'), KIND_NM[it.k]||'시설'));
+    var rows=[];
+    if(it.k==="s"){ if(it.ft) rows.push(['시설유형(종목)', it.ft]); if(it.fc) rows.push(['업종', it.fc]); if(it.gb) rows.push(['시설구분', it.gb]); rows.push(['주소', it.a||'-']); if(it.gf) rows.push(['연면적', Number(it.gf).toLocaleString('ko-KR')+'㎡']); if(it.upd) rows.push(['갱신일', it.upd]); rows.push(['시설코드', it.i]); }
+    else if(it.k==="c"){ rows=[['운영형태', it.op||'-'],['주소', it.a||'-'],['전화', it.t||'미등록'],['정원', Number(it.ca||0)+'명'],['현원', Number(it.nw||0)+'명'],['종사자', Number(it.st||0)+'명'],['면적', it.ar?(Number(it.ar).toLocaleString('ko-KR')+'㎡'):'-'],['대표자', it.rp||'-'],['기준일', it.rf||'-']]; }
+    else { rows=[['주소', it.a||'-'],['전화', it.t||'미등록'],['운영단체', it.og||'-'],['운영단체 전화', it.ot||'-'],['주요시설', it.mf||'-'],['부지면적', it.pl?(Number(it.pl).toLocaleString('ko-KR')+'㎡'):'-'],['연면적', it.gf?(Number(it.gf).toLocaleString('ko-KR')+'㎡'):'-'],['직원 수', it.st?Number(it.st)+'명':'-'],['대표자', it.rp||'-'],['기준일', it.rf||'-']]; }
+    var info=$('#dInfo'); info.textContent=''; rows.forEach(function(r){ var tr=document.createElement('tr'); tr.appendChild(el('th','',r[0])); tr.appendChild(el('td','',String(r[1]))); info.appendChild(tr); });
+    var tel=$('#dTel'); if(it.t){ tel.style.display='inline-flex'; tel.href='tel:'+it.t.replace(/[^\d+]/g,''); tel.textContent='📞 '+it.t; } else tel.style.display='none';
+    var qq=encodeURIComponent((it.n+' '+(it.a||'')).trim()); $('#dMapN').href='https://map.naver.com/p/search/'+qq; $('#dMapK').href='https://map.kakao.com/link/search/'+qq;
+    if(dlg.showModal){ if(!dlg.open) dlg.showModal(); } else dlg.setAttribute('open','');
+    try{ history.replaceState(null,'', location.pathname+location.search+'#'+encodeURIComponent(it.i)); }catch(e){}
+  }
+  function closeDetail(){ var dlg=$('#detail'); if(dlg.open) dlg.close(); try{ history.replaceState(null,'', location.pathname+location.search); }catch(e){} }
+  function openByHash(){ var h=decodeURIComponent((location.hash||'').slice(1)); if(!h) return false; for(var i=0;i<ITEMS.length;i++) if(String(ITEMS[i].i)===h){ openDetail(ITEMS[i]); return true; } return false; }
+  function wire(){
+    qEl.addEventListener('input', function(){ state.q=qEl.value.trim(); apply(); });
+    sortEl.addEventListener('change', function(){ state.sort=sortEl.value; apply(); });
+    document.querySelectorAll('.fbtn').forEach(function(btn){ btn.addEventListener('click', function(){ state.kind=btn.getAttribute('data-kind'); if(state.kind!=="s"&&state.kind!=="ALL") state.ftype=''; else if(state.kind==="ALL") {} apply(); }); });
+    document.querySelectorAll('.schip').forEach(function(btn){ btn.addEventListener('click', function(){ var f=btn.getAttribute('data-ftype')||''; state.ftype = (state.ftype===f? '' : f); if(state.ftype) state.kind='s'; apply(); }); });
+    resetEl.addEventListener('click', function(){ state.q=''; state.kind='ALL'; state.ftype=''; state.sort='name'; qEl.value=''; apply(); });
+    moreEl.addEventListener('click', function(){ render(false); });
+    $('#dClose').addEventListener('click', closeDetail);
+    var dlg=$('#detail'); dlg.addEventListener('click', function(e){ if(e.target===dlg) closeDetail(); });
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape'&&dlg.open) closeDetail(); });
+    window.addEventListener('hashchange', openByHash);
+    window.addEventListener('ageo', function(){ if(state.sort==='dist') apply(); });
+    bindClear();
+  }
+  function init(){ wire(); fetch('/data/care/'+encodeURIComponent(CFG.slug)+'.json').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(d){ ITEMS=d.items||[]; ITEMS.forEach(function(it){ it._hay=hay(it); }); if(skelEl) skelEl.style.display='none'; loadFromUrl(); apply(); openByHash(); }).catch(function(err){ if(skelEl) skelEl.style.display='none'; var le=$('#loading'); if(le){ le.style.display='block'; le.textContent='체육·돌봄 목록을 불러오지 못했습니다. ('+err.message+')'; } }); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+"""
+
+
+def build_care(coords, ordered_slugs, today) -> dict:
+    sports = _load(ROOT / "data" / "sports_facilities.json", []) or []
+    child = _load(ROOT / "data" / "child_centers.json", []) or []
+    teen = _load(ROOT / "data" / "teen_facilities.json", []) or []
+    for d in (CARE_DIR, D_CARE):
+        if d.exists():
+            shutil.rmtree(d)
+        d.mkdir(parents=True)
+
+    by_slug = defaultdict(list)
+    for r in sports:
+        if r.get("slug") in coords:
+            by_slug[r["slug"]].append({"k": "s", "i": "s" + r["id"][:16], "n": r["name"], "ft": r["ftype"], "fc": r["fcob"], "gb": r["gb"],
+                                       "a": r["addr"], "lat": r["lat"], "lng": r["lng"], "gf": r["gfa"], "upd": r["upd"]})
+    for i, r in enumerate(child):
+        if r.get("slug") in coords:
+            by_slug[r["slug"]].append({"k": "c", "i": f"c{i}", "n": r["name"], "a": r["addr"], "t": r["tel"], "lat": r["lat"], "lng": r["lng"],
+                                       "ca": r["cap"], "nw": r["now"], "st": r["staff"], "op": r["oper"], "rp": r["rep"], "ar": r["area"], "rf": r["ref"]})
+    for i, r in enumerate(teen):
+        if r.get("slug") in coords:
+            by_slug[r["slug"]].append({"k": "t", "i": f"t{i}", "n": r["name"], "a": r["addr"], "t": r["tel"], "og": r["org"], "ot": r["orgTel"],
+                                       "mf": r["main"], "rp": r["rep"], "pl": r["plot"], "gf": r["gfa"], "st": r["staff"], "rf": r["ref"]})
+
+    stats = {}
+    for slug in ordered_slugs:
+        arr = by_slug.get(slug, [])
+        c = Counter(x["k"] for x in arr)
+        stats[slug] = {"slug": slug, "count": len(arr), "s": c.get("s", 0), "c": c.get("c", 0), "t": c.get("t", 0)}
+
+    for slug in ordered_slugs:
+        arr = by_slug.get(slug, [])
+        st = stats[slug]
+        sido, sigungu = slug.split("-", 1)
+        arr_sorted = sorted(arr, key=lambda x: ({"s": 0, "c": 1, "t": 2}.get(x["k"], 9), x["n"]))
+        payload = {"slug": slug, "sido": sido, "sigungu": sigungu, "count": len(arr), "s": st["s"], "c": st["c"], "t": st["t"],
+                   "lat": coords[slug]["lat"], "lng": coords[slug]["lng"], "updated": today, "items": arr_sorted}
+        (D_CARE / f"{slug}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+        ft = Counter(x["ft"] for x in arr if x["k"] == "s" and x.get("ft"))
+        smart = "".join(f'<button type="button" class="schip" data-ftype="{E(k)}" aria-pressed="false">{E(k)} <small>{v:,}</small></button>' for k, v in ft.most_common(10))
+        related = _regions_related(slug, sido, ordered_slugs, stats, "/care-sports/", lambda d: f'{d["count"]:,}곳', coords)
+        h1 = f"{sigungu} 체육시설·돌봄"
+        summary = (f"{E(sido)} {E(sigungu)}에는 체육시설 {st['s']:,}곳, 지역아동센터 {st['c']:,}곳, 청소년수련시설 {st['t']:,}곳이 있습니다. "
+                   "태권도·수영·당구장 같은 생활체육 시설과 방과후 돌봄 기관을 함께 찾아보세요." if arr else
+                   f"{E(sido)} {E(sigungu)}에는 등록된 체육·돌봄 시설이 없습니다.")
+        title = f"{h1} (체육·돌봄 {len(arr):,}곳) | {BRAND}"
+        desc = f"{sido} {sigungu} 체육시설 {st['s']:,}곳·지역아동센터 {st['c']:,}곳·청소년수련시설 {st['t']:,}곳을 한눈에 확인하세요. 내 위치 기준 가까운 순 정렬."
+        cfg = json.dumps({"slug": slug, "sido": sido, "sigungu": sigungu, "lat": coords[slug]["lat"], "lng": coords[slug]["lng"]}, ensure_ascii=False)
+        crumbs = [("홈", "/"), ("체육·돌봄", "/care-sports/"), (sigungu, "")]
+        body = (
+            base.top_html(crumbs, active="care", tab="care", loc_region=slug, today=today, loc_base="/care-sports/", loc_text="체육·돌봄 보기")
+            + f"""
+<header class="region-head">
+  <h1>{E(h1)} <span class="h1-sub">체육 {st['s']:,} · 아동센터 {st['c']:,} · 청소년 {st['t']:,}</span></h1>
+  <p class="summary">{summary}</p>
+</header>
+<div class="kpis">
+  <div class="kpi"><div class="num">{len(arr):,}</div><div class="lbl">전체 시설</div></div>
+  <div class="kpi"><div class="num">{st['s']:,}</div><div class="lbl">체육시설 (태권도·수영·당구장 등)</div></div>
+  <div class="kpi"><div class="num">{st['c']:,}</div><div class="lbl">지역아동센터 (초등 돌봄)</div></div>
+  <div class="kpi"><div class="num">{st['t']:,}</div><div class="lbl">청소년수련시설</div></div>
+</div>
+<section class="controls card" aria-label="체육·돌봄 검색과 필터">
+  <div class="csearch"><span class="bs-ic">{base.SEARCH_ICON}</span>
+    <input id="q" type="search" placeholder="시설명·종목 검색 (예: 태권도, 수영, 아동센터)" autocomplete="off" aria-label="시설명·종목 검색">
+    <button type="button" class="bs-clear" data-clear="q" aria-label="검색어 지우기">×</button></div>
+  <div class="ctl-row">
+    <select id="sort" aria-label="정렬"><option value="name">이름순</option><option value="dist">📍 내 위치 가까운 순</option></select>
+    <button type="button" class="creset" id="resetBtn" hidden>필터 초기화</button>
+  </div>
+  <div class="chiprow" role="group" aria-label="시설 구분 필터"><span class="chip-l">구분</span>
+    <button type="button" class="fbtn active" data-kind="ALL">전체 <small>{len(arr):,}</small></button>
+    <button type="button" class="fbtn" data-kind="s">체육시설 <small>{st['s']:,}</small></button>
+    <button type="button" class="fbtn" data-kind="c">지역아동센터 <small>{st['c']:,}</small></button>
+    <button type="button" class="fbtn" data-kind="t">청소년수련시설 <small>{st['t']:,}</small></button>
+  </div>
+  <div class="chiprow" role="group" aria-label="체육 종목 필터"><span class="chip-l">종목</span>{smart}</div>
+</section>
+<div class="result-bar"><span>시설 <strong id="resultCount">{len(arr):,}</strong>곳</span><span class="note" id="activeFilters">전국체육시설(정상운영)·지역아동센터·청소년수련시설 공공데이터 기준</span></div>
+<div class="loading" id="loading" style="display:none"></div>
+<div class="list" id="skeleton" aria-hidden="true">{base.skeleton_cards(6)}</div>
+<div class="list" id="list"></div>
+<div class="empty" id="empty" style="display:none"><strong>조건에 맞는 시설이 없습니다.</strong>검색어나 필터를 바꿔 보세요.</div>
+<button type="button" class="more-btn" id="more" style="display:none"></button>
+<section class="card" aria-label="체육·돌봄 안내">
+  <h2 style="margin-top:0">체육·돌봄 데이터 읽는 법</h2>
+  <details class="guide"><summary>체육시설·지역아동센터·청소년수련시설 안내 <span>펼쳐 보기</span></summary>
+    <ul>
+      <li><b>체육시설</b>은 서울올림픽기념국민체육진흥공단이 전국 체육시설 안전 관리를 위해 관리하는 시설 정보입니다. '신고·등록'은 민간 체육시설, '공공'은 지자체·공공기관이 관리하는 시설입니다. 폐업 시설은 제외했습니다.</li>
+      <li><b>지역아동센터</b>는 초등학생 방과후 돌봄을 제공하는 지역사회 시설입니다. 정원·현원·종사자 수를 확인할 수 있습니다.</li>
+      <li><b>청소년수련시설</b>은 청소년 수련관·문화의집·수련원 등 청소년 활동·방과후 프로그램을 운영하는 시설입니다.</li>
+      <li><b>📍 내 위치 가까운 순</b> 정렬은 브라우저 위치(허용한 경우) 또는 시·군·구 중심 좌표를 기준으로 계산합니다.</li>
+    </ul>
+  </details>
+</section>
+{related}
+<p class="note" style="margin-top:22px;">* 전국체육시설 정보(서울올림픽기념국민체육진흥공단)·전국지역아동센터표준데이터·전국청소년수련시설표준데이터(공공데이터포털) 기준입니다. 운영·모집 여부는 시설에 직접 확인해 주세요.</p>
+<dialog class="detail" id="detail" aria-labelledby="dName">
+  <div class="dlg-inner">
+    <div class="dlg-bar"><button type="button" class="dlg-close" id="dClose" aria-label="닫기">✕</button></div>
+    <div class="dlg-badges" id="dBadges"></div>
+    <h2 class="dlg-name" id="dName"></h2>
+    <div class="dlg-section-t">기본 정보</div>
+    <table class="tbl" id="dInfo"></table>
+    <div class="dlg-actions">
+      <a class="btn teal" id="dTel" href="#">📞 전화 걸기</a>
+      <a class="btn ghost" id="dMapN" target="_blank" rel="noopener">🟢 네이버 지도</a>
+      <a class="btn ghost" id="dMapK" target="_blank" rel="noopener">🟡 카카오맵</a>
+    </div>
+    <p class="dlg-note">* 공공데이터포털 공개 데이터 기준입니다. 운영 여부·이용 요금은 시설에 직접 확인해 주세요.</p>
+  </div>
+</dialog>
+<script>window.__CARE__ = {cfg};</script>
+<script>{CARE_JS}</script>
+"""
+            + base.footer_html(today, active="care")
+        )
+        ld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "홈", "item": f"{SITE}/"},
+            {"@type": "ListItem", "position": 2, "name": "체육·돌봄", "item": f"{SITE}/care-sports/"},
+            {"@type": "ListItem", "position": 3, "name": sigungu, "item": f"{SITE}/care-sports/{slug}.html"}]}
+        (CARE_DIR / f"{slug}.html").write_text(base.page_shell(title, desc, f"{SITE}/care-sports/{slug}.html", body, json_ld=ld), encoding="utf-8")
+
+    reg_rows = []
+    for slug in ordered_slugs:
+        st = stats[slug]
+        c = coords[slug]
+        sido, sigungu = slug.split("-", 1)
+        reg_rows.append({"slug": slug, "sido": sido, "sigungu": sigungu, "n": st["count"], "s": st["s"], "c": st["c"], "t": st["t"],
+                         "lat": c["lat"], "lng": c["lng"]})
+    (DATA / "care_index.json").write_text(json.dumps({"v": 1, "generated": today, "total": sum(r["n"] for r in reg_rows), "regions": reg_rows},
+                                                     ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    counts = {r["slug"]: r["n"] for r in reg_rows}
+    ft_all = Counter(r["ftype"] for r in sports)
+    hero = (f'<p class="eyebrow">전국 체육시설·지역아동센터·청소년수련시설 아카이브 · 공공데이터포털</p>'
+            f'<h1>우리 동네 체육·돌봄,<br>태권도·수영·방과후 한눈에</h1>'
+            f'<p class="lead">전국 정상운영 체육시설 <b class="num">{len(sports):,}곳</b>(태권도·수영·당구장·헬스·골프 등), 지역아동센터 <b class="num">{len(child):,}곳</b>, 청소년수련시설 <b class="num">{len(teen):,}곳</b>을 시·군·구별로 찾아보세요. 내 위치 기준 가까운 순 정렬을 지원합니다.</p>'
+            f'<div class="quick-stats num"><span>체육시설 <b>{len(sports):,}</b>곳</span><span>지역아동센터 <b>{len(child):,}</b>곳</span><span>청소년수련시설 <b>{len(teen):,}</b>곳</span>'
+            f'<span>태권도 <b>{ft_all.get("태권도", 0):,}</b> · 당구장 <b>{ft_all.get("당구장", 0):,}</b> · 체력단련장 <b>{ft_all.get("체력단련장", 0):,}</b></span></div>'
+            f'<div class="tab-cta"><a href="/care-sports/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 체육·돌봄 보기</a><a href="/schools/">🏫 학교·급식·학사 탭</a><a href="/kids/">🧸 유치원 탭</a><a href="/library/">📚 도서관 탭</a></div>')
+    faq = [
+        ("체육시설에는 어떤 곳이 있나요?", f"<p>태권도·합기도·권투 같은 체육도장, 수영·헬스(체력단련장)·당구장·골프연습장·스크린골프·축구장·간이운동장 등이 포함됩니다. 폐업 시설은 빼고 <b>정상운영</b> 시설만 담았습니다.</p>"),
+        ("내 위치에서 가까운 순으로 보려면?", "<p>페이지의 정렬을 <b>📍 내 위치 가까운 순</b>으로 바꾸면 됩니다. 브라우저 위치 권한을 허용했다면 현재 좌표 기준 거리, 허용하지 않았다면 시·군·구 중심 좌표 기준으로 정렬합니다.</p>"),
+        ("지역아동센터·청소년수련시설은 무엇인가요?", "<p><b>지역아동센터</b>는 초등학생 방과후 돌봄 시설, <b>청소년수련시설</b>은 청소년 수련관·문화의집·수련원 등 청소년 활동 시설입니다. 정원·운영단체·주요시설을 확인할 수 있습니다.</p>"),
+    ]
+    sources = [
+        "<strong>체육시설:</strong> 서울올림픽기념국민체육진흥공단_전국체육시설 정보 (공공데이터포털) — 정상운영 시설 " + f"{len(sports):,}" + "곳",
+        "<strong>지역아동센터:</strong> 전국지역아동센터표준데이터 (공공데이터포털) — " + f"{len(child):,}" + "곳",
+        "<strong>청소년수련시설:</strong> 전국청소년수련시설표준데이터 (공공데이터포털) — " + f"{len(teen):,}" + "곳",
+        "데이터 기준일: " + E(today) + " · 문의: " + E(base.CONTACT_EMAIL),
+    ]
+    html_text = _index_page(
+        tab_key="care", tab_name="체육·돌봄", basepath="/care-sports/", label="체육·돌봄",
+        hero_html=hero, body_extra=base.ad_slot("Google AdSense 광고 영역 (체육·돌봄 메인)"), counts=counts, ordered_slugs=ordered_slugs, coords=coords,
+        fn_count=lambda s: f'{counts.get(s, 0):,}곳', today=today, faq=faq, sources=sources,
+        index_path="/data/care_index.json",
+        title=f"체육·돌봄 | {BRAND}",
+        desc=f"전국 체육시설 {len(sports):,}곳·지역아동센터 {len(child):,}곳·청소년수련시설 {len(teen):,}곳을 시·군·구별로 찾아보세요. 내 위치 가까운 순.",
+    )
+    (CARE_DIR / "index.html").write_text(html_text, encoding="utf-8")
+    return {"stats": stats, "reg_rows": reg_rows}
+
+
+# ---------------------------------------------------------------------------
+# 통합 검색 허브 (data/search_hub.json)
+# ---------------------------------------------------------------------------
+def build_hub(ordered_slugs, coords, today, academy_counts) -> dict:
+    schools = _load(DATA / "schools_index.json", {}) or {}
+    kids = _load(DATA / "kids_index.json", {}) or {}
+    library = _load(DATA / "library_index.json", {}) or {}
+    care = _load(DATA / "care_index.json", {}) or {}
+    sch_by = {r["slug"]: r for r in schools.get("regions", [])}
+    kid_by = {r["slug"]: r for r in kids.get("regions", [])}
+    lib_by = {r["slug"]: r for r in library.get("regions", [])}
+    car_by = {r["slug"]: r for r in care.get("regions", [])}
+
+    regions = []
+    for i, slug in enumerate(ordered_slugs):
+        sido, sigungu = slug.split("-", 1)
+        c = coords[slug]
+        regions.append({"slug": slug, "sido": sido, "sigungu": sigungu, "lat": c["lat"], "lng": c["lng"],
+                        "a": academy_counts.get(slug, 0), "s": sch_by.get(slug, {}).get("n", 0),
+                        "k": kid_by.get(slug, {}).get("n", 0), "l": lib_by.get(slug, {}).get("n", 0), "c": car_by.get(slug, {}).get("n", 0)})
+
+    def by_from_c(fn):
+        out = []
+        for i, slug in enumerate(ordered_slugs):
+            v = fn(slug)
+            if v:
+                out.append([i, v])
+        return out
+
+    kw = []
+    def add_kw(k, tab, by, total=None):
+        if not by:
+            return
+        kw.append({"k": k, "t": tab, "total": total if total is not None else sum(c for _, c in by), "by": by})
+
+    add_kw("초등학교", "schools", by_from_c(lambda s: sch_by.get(s, {}).get("elem")))
+    add_kw("중학교", "schools", by_from_c(lambda s: sch_by.get(s, {}).get("mid")))
+    add_kw("고등학교", "schools", by_from_c(lambda s: sch_by.get(s, {}).get("high")))
+    add_kw("특수학교", "schools", by_from_c(lambda s: sch_by.get(s, {}).get("spec")))
+    add_kw("급식", "schools", by_from_c(lambda s: sch_by.get(s, {}).get("meal")))
+    add_kw("학사일정", "schools", by_from_c(lambda s: sch_by.get(s, {}).get("sched")))
+    add_kw("유치원", "kids", by_from_c(lambda s: kid_by.get(s, {}).get("n")))
+    add_kw("공립유치원", "kids", by_from_c(lambda s: kid_by.get(s, {}).get("pub")))
+    add_kw("사립유치원", "kids", by_from_c(lambda s: kid_by.get(s, {}).get("pri")))
+    add_kw("도서관", "library", by_from_c(lambda s: lib_by.get(s, {}).get("n")))
+    add_kw("공공도서관", "library", by_from_c(lambda s: lib_by.get(s, {}).get("pub")))
+    add_kw("작은도서관", "library", by_from_c(lambda s: lib_by.get(s, {}).get("small")))
+    add_kw("어린이도서관", "library", by_from_c(lambda s: lib_by.get(s, {}).get("kid")))
+    add_kw("체육시설", "care", by_from_c(lambda s: car_by.get(s, {}).get("s")))
+    add_kw("지역아동센터", "care", by_from_c(lambda s: car_by.get(s, {}).get("c")))
+    add_kw("청소년수련시설", "care", by_from_c(lambda s: car_by.get(s, {}).get("t")))
+    add_kw("돌봄", "care", by_from_c(lambda s: car_by.get(s, {}).get("c", 0) + car_by.get(s, {}).get("t", 0)))
+
+    # 체육 종목 키워드
+    sports = _load(ROOT / "data" / "sports_facilities.json", []) or []
+    slug_idx = {s: i for i, s in enumerate(ordered_slugs)}
+    ft_cnt = defaultdict(Counter)
+    for r in sports:
+        i = slug_idx.get(r["slug"])
+        if i is not None and r["ftype"]:
+            ft_cnt[r["ftype"]][i] += 1
+    for fname, cnt in sorted(ft_cnt.items(), key=lambda kv: -sum(kv[1].values()))[:18]:
+        by = sorted([[i, c] for i, c in cnt.items()], key=lambda x: -x[1])
+        add_kw(fname, "care", by)
+
+    # 이름 검색용: 학교·유치원·도서관
+    names = {"schools": [], "kids": [], "library": []}
+    schools_raw = _load(ROOT / "data" / "neis_schools.json", []) or []
+    for s in schools_raw:
+        if s.get("sido") and s.get("sigungu"):
+            i = slug_idx.get(base.region_slug(s["sido"], s["sigungu"]))
+            if i is not None:
+                names["schools"].append([s["name"], i])
+    kids_raw = _load(ROOT / "data" / "kinder.json", []) or []
+    for k in kids_raw:
+        i = slug_idx.get(k.get("slug"))
+        if i is not None:
+            names["kids"].append([k["name"], i])
+    lib_raw = _load(ROOT / "data" / "library.json", []) or []
+    for l in lib_raw:
+        i = slug_idx.get(l.get("slug"))
+        if i is not None:
+            names["library"].append([l["name"], i])
+
+    hub = {"v": 1, "generated": today, "totals": {"a": sum(r["a"] for r in regions), "s": sum(r["s"] for r in regions),
+                                                   "k": sum(r["k"] for r in regions), "l": sum(r["l"] for r in regions),
+                                                   "c": sum(r["c"] for r in regions)},
+           "regions": regions, "kw": kw, "names": names}
+    (DATA / "search_hub.json").write_text(json.dumps(hub, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"  search_hub.json {(DATA / 'search_hub.json').stat().st_size / 1024:.0f}KB · kw {len(kw)} · names {sum(len(v) for v in names.values()):,}")
+    return hub
+
+
+# ---------------------------------------------------------------------------
+# 홈 5탭 카드
+# ---------------------------------------------------------------------------
+def tab_cards_html(counts: dict) -> str:
+    cards = [
+        ("schools", "/schools/", "🏫", "학교·급식·학사",
+         f"전국 초·중·고 {counts.get('schools', 0):,}곳", "오늘 급식 식단·학사일정·학부모 안내"),
+        ("kids", "/kids/", "🧸", "유치원",
+         f"전국 유치원 {counts.get('kids', 0):,}곳", "정원·원아·통학차량·방과후 과정"),
+        ("library", "/library/", "📚", "도서관·열람실",
+         f"전국 도서관 {counts.get('library', 0):,}곳", "운영시간·휴관일·열람석·장서"),
+        ("care", "/care-sports/", "⚽", "체육·돌봄",
+         f"체육·돌봄 {counts.get('care', 0):,}곳", "태권도·수영·지역아동센터·청소년시설"),
+    ]
+    out = []
+    for key, href, icon, name, num, desc in cards:
+        out.append(f'<a class="tabcard" href="{href}"><span class="tc-t"><span aria-hidden="true">{icon}</span>{E(name)}</span>'
+                   f'<span class="tc-n num">{E(num)}</span><span class="tc-d">{E(desc)}</span></a>')
+    return ('<section aria-label="다른 탭 바로가기"><div class="sec-head"><h2>우리동네 교육·돌봄 5탭</h2>'
+            '<span class="sub">학원 말고도 학교·급식·유치원·도서관·체육·돌봄까지 한 사이트에서</span></div>'
+            f'<div class="tabgrid">{"".join(out)}</div></section>')
+
+
+def compute_counts() -> dict:
+    out = {}
+    for key, fn in (("schools", "schools_index.json"), ("kids", "kids_index.json"), ("library", "library_index.json"), ("care", "care_index.json")):
+        d = _load(DATA / fn, {}) or {}
+        out[key] = d.get("total", 0) if key != "kids" else d.get("total", 0)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# build_all
+# ---------------------------------------------------------------------------
+def build_all(coords, ordered_slugs, today, academy_counts) -> list[str]:
+    print("5탭 확장 빌드: /schools /kids /library /care-sports ...")
+    build_schools(coords, ordered_slugs, today)
+    build_kids(coords, ordered_slugs, today)
+    build_library(coords, ordered_slugs, today)
+    build_care(coords, ordered_slugs, today)
+    build_hub(ordered_slugs, coords, today, academy_counts)
+    urls = []
+    for path in ("/schools/", "/kids/", "/library/", "/care-sports/"):
+        urls.append(f"{SITE}{path}")
+        for slug in ordered_slugs:
+            urls.append(f"{SITE}{path}{slug}.html")
+    return urls

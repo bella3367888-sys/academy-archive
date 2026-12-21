@@ -14,7 +14,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 BRAND = "우리동네좋은학원"
-MANIFEST_NAME = "우리동네좋은학원 — 전국 학원·교습소 교습비 비교"
+MANIFEST_NAME = "우리동네좋은학원 — 전국 학원·학교·급식·유치원·도서관·체육돌봄"
 
 
 @pytest.fixture(scope="module")
@@ -34,7 +34,7 @@ def manifest() -> dict:
 
 def test_build_present_and_within_pages_limit():
     files = [p for p in DIST.rglob("*") if p.is_file()]
-    assert 470 <= len(files) <= 600, f"dist 파일 {len(files)}개"
+    assert 2300 <= len(files) <= 2700, f"dist 파일 {len(files)}개"
     assert len(files) < 20000
     for name in ["index.html", "about.html", "privacy.html", "404.html", "sitemap.xml", "robots.txt",
                  "manifest.webmanifest", "css/site.css", "js/search.js", "js/app.js", "og-card.png",
@@ -138,8 +138,10 @@ def test_static_pages_and_sitemap():
         assert k in about, k
     sitemap = (DIST / "sitemap.xml").read_text(encoding="utf-8")
     locs = re.findall(r"<loc>(.*?)</loc>", sitemap)
-    assert len(locs) == 238  # 홈·about·privacy + 지역 235
+    assert len(locs) == 1182  # 홈·about·privacy + 학원 지역 235 + 탭 4개 + 탭별 지역 4×235
     assert sum("/region/" in u for u in locs) == 235
+    for path in ("/schools/", "/kids/", "/library/", "/care-sports/"):
+        assert sum(path in u for u in locs) == 236, path
     robots = (DIST / "robots.txt").read_text(encoding="utf-8")
     assert "Sitemap: https://" in robots
 
@@ -151,3 +153,98 @@ def test_no_old_brand_anywhere_in_html_and_manifest():
         if "ACADEMY ARCHIVE" in t.upper() or "Academy Archive" in t:
             bad.append(str(p.relative_to(DIST)))
     assert not bad, bad[:10]
+
+
+# ---------------------------------------------------------------------------
+# 5탭 통합 플랫폼 계약
+# ---------------------------------------------------------------------------
+def test_five_tab_navigation_everywhere(index_html):
+    for href, label in [("/schools/", "학교·급식·학사"), ("/kids/", "유치원"), ("/library/", "도서관·열람실"), ("/care-sports/", "체육·돌봄")]:
+        assert f'href="{href}"' in index_html and label in index_html, label
+    assert 'class="ptabs"' in index_html
+    # 모바일 하단 5탭 = 플랫폼 5탭
+    mnav = index_html[index_html.find('class="mnav"'):]
+    mnav = mnav[:mnav.find("</nav>")]
+    assert mnav.count("<a ") == 5
+    for label in ["학원", "학교", "유치원", "도서관", "체육·돌봄"]:
+        assert label in mnav, label
+    # 학원 지역 페이지에도 5탭이 붙는다
+    rp = (DIST / "region" / "전라남도-목포시.html").read_text(encoding="utf-8")
+    assert 'class="ptabs"' in rp and 'class="mnav"' in rp
+    assert "data-loc-base" in rp
+
+
+def test_new_tab_indexes_and_region_pages():
+    for tab, name in [("schools", "학교·급식·학사"), ("kids", "유치원"), ("library", "도서관·열람실"), ("care-sports", "체육·돌봄")]:
+        idx = (DIST / tab / "index.html").read_text(encoding="utf-8")
+        assert f"| {BRAND}</title>" in idx, tab
+        assert 'class="ptabs"' in idx and 'class="mnav"' in idx
+        assert "data-locbar" in idx
+        pages = list((DIST / tab).glob("*.html"))
+        assert len(pages) == 236, (tab, len(pages))  # index + 235 지역
+        jsons = list((DIST / "data" / ("care" if tab == "care-sports" else tab)).glob("*.json"))
+        assert len(jsons) == 235, (tab, len(jsons))
+    # 전남·광주 우선 지역 칩
+    for tab in ("schools", "kids", "library", "care-sports"):
+        idx = (DIST / tab / "index.html").read_text(encoding="utf-8")
+        assert 'id="priorityGrid"' in idx and "목포시" in idx, tab
+
+
+def test_schools_data_contract():
+    payload = json.loads((DIST / "data" / "schools" / "전라남도-목포시.json").read_text(encoding="utf-8"))
+    assert payload["count"] == len(payload["items"]) == 73
+    assert payload["withMeal"] > 0 and payload["withSched"] > 0
+    it = next(x for x in payload["items"] if x.get("m") and x.get("s"))
+    # 급식: 날짜 키 → [[식사코드, kcal, [[요리, 알레르기], ...]], ...]
+    day = sorted(it["m"].keys())[0]
+    meal = it["m"][day][0]
+    assert meal[0] in ("1", "2", "3") and len(meal[2]) >= 2
+    assert any(d[1] for d in meal[2]), "알레르기 번호가 있는 요리가 있어야 한다"
+    # 학사일정: [시작, 끝, 이름, 학년, 제외구분] 구간 압축
+    for ev in it["s"]:
+        assert len(ev) == 5 and len(ev[0]) == 8 and ev[1] >= ev[0] and ev[2] != "토요휴업일"
+    # 전국 학교 수(전남·광주 포함)
+    si = json.loads((DIST / "data" / "schools_index.json").read_text(encoding="utf-8"))
+    assert si["total"] == 12533 and len(si["regions"]) == 235
+    mokpo = next(r for r in si["regions"] if r["slug"] == "전라남도-목포시")
+    assert mokpo["n"] == 73 and mokpo["elem"] > 0 and mokpo["meal"] > 0
+    # 학교 페이지 마크업
+    page = (DIST / "schools" / "전라남도-목포시.html").read_text(encoding="utf-8")
+    for k in ['id="detail"', 'id="dMeals"', 'id="dSched"', "알레르기", "학사일정", "/data/schools/", 'data-loc-base="/schools/"']:
+        assert k in page, k
+
+
+def test_kids_library_care_data_contract():
+    kj = json.loads((DIST / "data" / "kids" / "전라남도-목포시.json").read_text(encoding="utf-8"))
+    assert kj["count"] == len(kj["items"]) > 20
+    k0 = kj["items"][0]
+    assert {"i", "n", "est", "cl", "pp", "prm", "bu", "af", "tc", "ml"} <= set(k0)
+    lj = json.loads((DIST / "data" / "library" / "전라남도-목포시.json").read_text(encoding="utf-8"))
+    assert lj["count"] == len(lj["items"]) > 5
+    assert {"n", "tp", "wo", "wc", "se", "bk", "ln"} <= set(lj["items"][0])
+    cj = json.loads((DIST / "data" / "care" / "전라남도-목포시.json").read_text(encoding="utf-8"))
+    assert cj["count"] == len(cj["items"]) and cj["s"] > 0
+    assert any(x["k"] == "s" and x["ft"] for x in cj["items"])
+    kinds = {x["k"] for x in cj["items"]}
+    assert kinds <= {"s", "c", "t"}
+    ki = json.loads((DIST / "data" / "kids_index.json").read_text(encoding="utf-8"))
+    li = json.loads((DIST / "data" / "library_index.json").read_text(encoding="utf-8"))
+    ci = json.loads((DIST / "data" / "care_index.json").read_text(encoding="utf-8"))
+    assert ki["total"] == 8111 and li["total"] == 3627 and ci["total"] == 120850
+    assert len(ki["regions"]) == 235 and len(li["regions"]) == 235 and len(ci["regions"]) == 235
+
+
+def test_search_hub_contract():
+    hub = json.loads((DIST / "data" / "search_hub.json").read_text(encoding="utf-8"))
+    assert hub["totals"] == {"a": 138459, "s": 12533, "k": 8111, "l": 3627, "c": 120850}
+    assert len(hub["regions"]) == 235
+    kws = {k["k"]: k for k in hub["kw"]}
+    for k in ("초등학교", "중학교", "고등학교", "급식", "학사일정", "유치원", "도서관", "공공도서관", "태권도", "지역아동센터", "청소년수련시설"):
+        assert k in kws, k
+        assert kws[k]["total"] == sum(c for _, c in kws[k]["by"])
+    mokpo_idx = next(i for i, r in enumerate(hub["regions"]) if r["slug"] == "전라남도-목포시")
+    assert kws["태권도"]["by"] and dict(kws["태권도"]["by"]).get(mokpo_idx, 0) > 0
+    assert len(hub["names"]["schools"]) == 12533 and len(hub["names"]["kids"]) == 8111 and len(hub["names"]["library"]) == 3627
+    assert any(n == "목포고등학교" for n, _ in hub["names"]["schools"])
+    # 통합 검색 스크립트가 모든 페이지에 실린다
+    assert "AHub" in (DIST / "js" / "search.js").read_text(encoding="utf-8")

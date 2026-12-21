@@ -150,7 +150,9 @@
         const nm = act && act.primary ? act.primary.sigungu : '';
         h = '<span class="locbadge on"><span class="locpin" aria-hidden="true">📍</span> 현재 위치 기준 가까운 순' + (nm ? ' · <b>' + esc(nm) + '</b>' : '') + '</span>';
         if (act && cur && act.primary.slug !== cur) {
-          h += '<a class="loctab" href="/region/' + esc(act.primary.slug) + '.html">' + esc(act.primary.sigungu) + ' 좋은학원 보기 ' + chev() + '</a>';
+          const lbase = el.getAttribute('data-loc-base') || '/region/';
+          const ltext = el.getAttribute('data-loc-text') || '좋은학원 보기';
+          h += '<a class="loctab" href="' + lbase + esc(act.primary.slug) + '.html">' + esc(act.primary.sigungu) + ' ' + esc(ltext) + ' ' + chev() + '</a>';
         }
         h += '<button type="button" class="loctog" data-loctog="nation">전국 보기 전환</button>';
         if (st.err) h += '<span class="locerr">위치를 새로 확인하지 못해 저장된 위치를 씁니다</span>';
@@ -533,4 +535,161 @@
   }
 
   window.ASearch = { load: load, results: results, suggest: suggest, analyze: analyze, regionBySlug: s => { const i = regIdxBySlug(s); return i >= 0 ? Object.assign({ idx: i }, REG[i]) : null; }, kwCount: (k, idx) => (IDX && KW && KW[k]) ? kwCnt(KW[k], idx) : 0 };
+
+  /* ================================================================
+     AHub — 학교·유치원·도서관·체육·돌봄 통합 검색 (search_hub.json)
+     ================================================================ */
+  (function () {
+    if (window.AHub) return;
+    const TAB = {
+      schools: { name: '학교·급식·학사', icon: '🏫', path: '/schools/', short: '학교' },
+      kids: { name: '유치원', icon: '🧸', path: '/kids/', short: '유치원' },
+      library: { name: '도서관·열람실', icon: '📚', path: '/library/', short: '도서관' },
+      care: { name: '체육·돌봄', icon: '⚽', path: '/care-sports/', short: '체육·돌봄' }
+    };
+    let HUB = null, loading = null, RMAP = null, KW = null, KW_KEYS = null;
+    function prep() {
+      RMAP = {}; KW = {};
+      HUB.regions.forEach((r, i) => {
+        const add = (k) => { if (!k) return; (RMAP[k] = RMAP[k] || []).push(i); };
+        add(r.sigungu); if (r.sigungu.length >= 3) add(r.sigungu.slice(0, -1));
+        add(r.sido); if (SIDO_SHORT[r.sido]) add(SIDO_SHORT[r.sido]);
+      });
+      Object.keys(RMAP).forEach(k => { RMAP[k] = RMAP[k].filter((v, i, a) => a.indexOf(v) === i); });
+      KW_KEYS = HUB.kw.map(x => x.k);
+      HUB.kw.forEach(x => { x._m = {}; x.by.forEach(([i, c]) => { x._m[i] = c; }); KW[x.k] = x; });
+    }
+    function load() {
+      if (HUB) return Promise.resolve();
+      if (!loading) {
+        loading = fetch('/data/search_hub.json').then(r => r.ok ? r.json() : Promise.reject()).then(d => { HUB = d; prep(); })
+          .catch(() => { HUB = { regions: [], kw: [], names: {} }; prep(); });
+      }
+      return loading;
+    }
+    const PARTS = ['에서', '에게', '으로', '부터', '까지', '처럼', '보다', '하고', '이랑', '에는', '에도', '이요', '까진', '랑', '요', '을', '를', '이', '가', '은', '는', '도', '에', '의', '만', '와', '과', '로', '쯤', '서'];
+    function stems(t) {
+      const out = [t]; let s = t;
+      for (let k = 0; k < 2; k++) {
+        const p = PARTS.find(x => s.length > x.length && s.endsWith(x));
+        if (!p) break;
+        s = s.slice(0, -p.length);
+        if (out.indexOf(s) < 0) out.push(s);
+      }
+      return out;
+    }
+    function findRegion(t) { for (const c of stems(t)) if (RMAP[c]) return RMAP[c]; return null; }
+    function findKw(t) {
+      for (const c of stems(t)) if (KW[c]) return KW[c];
+      for (const c of stems(t)) { for (const k of KW_KEYS) { if (k.indexOf(c) >= 0 || c.indexOf(k) >= 0) return KW[k]; } }
+      return null;
+    }
+    function nearAct() {
+      const G = window.AGeo; if (!G) return null;
+      const gs = G.state(); if (!(gs.coords && gs.mode === 'near')) return null;
+      return G.active();
+    }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function link(tab, slug, q) { return TAB[tab].path + slug + '.html' + (q ? '?q=' + encodeURIComponent(q) : ''); }
+
+    function results(q, max) {
+      if (!HUB || !HUB.regions.length) return '';
+      max = max || 8;
+      const toks = String(q || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      if (!toks.length) return '';
+      const regs = [], kws = [], plain = [];
+      for (const t of toks) {
+        const rh = findRegion(t);
+        if (rh) { rh.forEach(i => { if (regs.indexOf(i) < 0) regs.push(i); }); continue; }
+        const kw = findKw(t);
+        if (kw) { kws.push(kw); continue; }
+        plain.push(t);
+      }
+      const near = nearAct();
+      const nearSet = near ? new Set(near.picks.map(p => p.slug)) : null;
+      const regionOf = i => HUB.regions[i];
+      const H = []; let n = 0;
+
+      /* 1) 키워드 (+지역) */
+      if (kws.length) {
+        const kw = kws[0], tab = kw.t;
+        let idxs = kw.by.map(([i]) => i);
+        if (regs.length) idxs = idxs.filter(i => regs.indexOf(i) >= 0);
+        idxs.sort((a, b) => ((nearSet && nearSet.has(regionOf(b).slug)) ? 1 : 0) - ((nearSet && nearSet.has(regionOf(a).slug)) ? 1 : 0) || (kw._m[b] || 0) - (kw._m[a] || 0));
+        H.push('<div class="syn-h"><span class="syn-tag">' + (nearSet ? '📍 내 주변' : TAB[tab].short) + '</span><span>' + esc(kw.k) + ' · ' + esc(TAB[tab].name) + ' <em>' + kw.total.toLocaleString('ko-KR') + '곳</em></span></div>');
+        for (const i of idxs.slice(0, 6)) {
+          const r = regionOf(i), c = kw._m[i] || 0;
+          H.push('<a class="syn-card' + ((nearSet && nearSet.has(r.slug)) ? ' care-near' : '') + '" href="' + link(tab, r.slug, kw.k) + '"><span><b>' + esc(r.sigungu) + '</b> · ' + esc(kw.k) + ' ' + c.toLocaleString('ko-KR') + '곳</span><small>' + esc(r.sido) + ' →</small></a>');
+          n++;
+        }
+        if (n) return H.join('');
+      }
+
+      /* 2) 지역 (+일반어) — 탭별 바로가기 */
+      if (regs.length) {
+        const idxs = regs.slice().sort((a, b) => ((nearSet && nearSet.has(regionOf(b).slug)) ? 1 : 0) - ((nearSet && nearSet.has(regionOf(a).slug)) ? 1 : 0)
+          || (HUB.regions[b].a + HUB.regions[b].s + HUB.regions[b].k + HUB.regions[b].l + HUB.regions[b].c) - (HUB.regions[a].a + HUB.regions[a].s + HUB.regions[a].k + HUB.regions[a].l + HUB.regions[a].c));
+        const q2 = plain.join(' ').trim();
+        const qs = q2 ? '?q=' + encodeURIComponent(q2) : '';
+        for (const i of idxs.slice(0, regs.length > 1 ? 2 : 1)) {
+          const r = regionOf(i);
+          H.push('<div class="syn-h"><span class="syn-tag">' + ((nearSet && nearSet.has(r.slug)) ? '📍 내 주변' : '지역') + '</span><span>' + esc(r.sigungu) + ' — 탭별로 보기</span></div>');
+          if (r.s) H.push('<a class="syn-card" href="' + TAB.schools.path + r.slug + '.html' + qs + '"><span>🏫 <b>' + esc(r.sigungu) + '</b> 학교 <b>' + r.s.toLocaleString('ko-KR') + '곳</b></span><small>급식·학사 →</small></a>');
+          if (r.k) H.push('<a class="syn-card" href="' + TAB.kids.path + r.slug + '.html' + qs + '"><span>🧸 <b>' + esc(r.sigungu) + '</b> 유치원 <b>' + r.k.toLocaleString('ko-KR') + '곳</b></span><small>정원·원아 →</small></a>');
+          if (r.l) H.push('<a class="syn-card" href="' + TAB.library.path + r.slug + '.html' + qs + '"><span>📚 <b>' + esc(r.sigungu) + '</b> 도서관 <b>' + r.l.toLocaleString('ko-KR') + '곳</b></span><small>열람실 →</small></a>');
+          if (r.c) H.push('<a class="syn-card" href="' + TAB.care.path + r.slug + '.html' + qs + '"><span>⚽ <b>' + esc(r.sigungu) + '</b> 체육·돌봄 <b>' + r.c.toLocaleString('ko-KR') + '곳</b></span><small>태권도·돌봄 →</small></a>');
+          n++;
+        }
+        if (n) return H.join('');
+      }
+
+      /* 3) 이름 검색 — 학교·유치원·도서관 */
+      if (plain.length) {
+        const needle = plain.join(' ');
+        const hits = [];
+        for (const tab of ['schools', 'kids', 'library']) {
+          const arr = (HUB.names && HUB.names[tab]) || [];
+          for (const [nm, idx] of arr) {
+            if (nm && nm.toLowerCase().indexOf(needle) >= 0) {
+              hits.push({ tab, nm, idx });
+              if (hits.length >= 80) break;
+            }
+          }
+        }
+        if (hits.length) {
+          hits.sort((a, b) => (a.nm.toLowerCase().startsWith(needle) ? -1 : 0) - (b.nm.toLowerCase().startsWith(needle) ? -1 : 0) || a.nm.length - b.nm.length);
+          H.push('<div class="syn-h2">이름으로 찾기 <b>' + hits.length.toLocaleString('ko-KR') + '곳</b><span class="syn-note">학교·유치원·도서관</span></div>');
+          for (const h of hits.slice(0, 6)) {
+            const r = regionOf(h.idx);
+            H.push('<a class="syn-card" href="' + link(h.tab, r.slug, h.nm) + '"><span>' + TAB[h.tab].icon + ' <b>' + esc(h.nm) + '</b></span><small>' + esc(r.sido) + ' ' + esc(r.sigungu) + ' →</small></a>');
+            n++;
+          }
+          if (n) return H.join('');
+        }
+      }
+      return '';
+    }
+
+    function suggest() {
+      if (!HUB || !HUB.regions.length) return '';
+      const near = nearAct();
+      const H = [];
+      if (near) {
+        const r = near.primary;
+        H.push('<div class="sug-h">📍 ' + esc(r.sigungu) + ' 내 주변 바로가기</div><div class="syn-sug">' +
+          '<a class="sug near" href="/schools/' + esc(r.slug) + '.html">🏫 ' + esc(r.sigungu) + ' 학교</a>' +
+          '<a class="sug near" href="/kids/' + esc(r.slug) + '.html">🧸 유치원</a>' +
+          '<a class="sug near" href="/library/' + esc(r.slug) + '.html">📚 도서관</a>' +
+          '<a class="sug near" href="/care-sports/' + esc(r.slug) + '.html">⚽ 체육·돌봄</a></div>');
+      }
+      H.push('<div class="sug-h">🏫 학교·급식·학사로 찾기</div><div class="syn-sug">' +
+        ['초등학교', '중학교', '고등학교', '급식', '학사일정'].map(k => '<a class="sug" href="/?q=' + encodeURIComponent(k) + '">' + esc(k) + '</a>').join('') + '</div>');
+      H.push('<div class="sug-h">🧸 📚 ⚽ 다른 탭으로 찾기</div><div class="syn-sug">' +
+        ['유치원', '공립유치원', '도서관', '공공도서관', '작은도서관', '태권도', '수영', '체육시설', '지역아동센터', '청소년수련시설'].map(k => '<a class="sug" href="/?q=' + encodeURIComponent(k) + '">' + esc(k) + '</a>').join('') + '</div>');
+      return H.join('');
+    }
+
+    window.AHub = { load: load, results: results, suggest: suggest };
+  })();
+
 })();

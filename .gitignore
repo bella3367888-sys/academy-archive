@@ -13,3 +13,12 @@ screenshots/
 data/raw/
 data/neis_academies.json
 data/academies.json
+# 5탭 확장 원본 데이터(대용량) — scripts/fetch_*.py 로 다시 받는다
+data/neis_schools.json
+data/neis_schedule.json
+data/neis_meals.json
+data/kinder.json
+data/library.json
+data/child_centers.json
+data/teen_facilities.json
+data/sports_facilities.json

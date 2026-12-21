@@ -1,0 +1,14 @@
+{
+  "from": "20261201",
+  "to": "20270131",
+  "updated_at": "2026-12-21 08:44:23",
+  "scope": "nation",
+  "target_scoped": 12533,
+  "collected_schools": 12533,
+  "schools_with_events": 12355,
+  "events": 522916,
+  "calls_this_run": 2659,
+  "done_this_run": 2659,
+  "limit_hit": false,
+  "errors": 0
+}

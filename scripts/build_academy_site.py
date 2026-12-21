@@ -93,6 +93,23 @@ POPULAR_Q = ["목포 수학", "강남구 영어", "옥암동", "피아노", "독
 CSS_VERSION = ""
 JS_VERSION = ""
 
+# 5탭 통합 플랫폼 구성 — key, 경로, 아이콘, 탭 이름, 하단바 짧은 이름
+TABS = [
+    ("academy", "/", "🎓", "학원·교습비", "학원"),
+    ("schools", "/schools/", "🏫", "학교·급식·학사", "학교"),
+    ("kids", "/kids/", "🧸", "유치원", "유치원"),
+    ("library", "/library/", "📚", "도서관·열람실", "도서관"),
+    ("care", "/care-sports/", "⚽", "체육·돌봄", "체육·돌봄"),
+]
+TAB_BY_KEY = {t[0]: t for t in TABS}
+
+
+def ptabs_html(active: str = "academy") -> str:
+    out = []
+    for key, href, icon, label, _short in TABS:
+        on = ' class="ptab on" aria-current="page"' if key == active else ' class="ptab"'
+        out.append(f'<a{on} href="{href}"><span class="pti" aria-hidden="true">{icon}</span>{E(label)}</a>')
+    return '<nav class="ptabs" aria-label="우리동네좋은학원 5탭 이동">' + "".join(out) + '</nav>'
 
 def E(s) -> str:
     return html.escape(str(s), quote=True)
@@ -230,7 +247,7 @@ header.top{position:sticky;top:0;z-index:120;margin:0 0 18px;border-bottom:1px s
 .top-pill:hover{border-color:var(--forest-line);background:var(--forest-soft);color:var(--forest-d)}
 .tp-n{min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--gold);color:#fff;font-size:10px;font-weight:800;line-height:16px;text-align:center}
 .tp-n[hidden]{display:none}
-@media(max-width:719px){.top-pills{display:none}}
+@media(max-width:719px){.std-badge{display:none}.top-pill{padding:4px 8px;font-size:11.5px}}
 .std-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(213,234,223,.7);color:var(--forest-d);border:1px solid var(--forest-line);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:700;white-space:nowrap;line-height:1.4}
 .std-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--forest);flex:0 0 auto;box-shadow:0 0 0 3px rgba(31,93,69,.14)}
 .top-search{max-width:1080px;margin:0 auto;padding:0 16px 10px;display:flex;flex-direction:column;gap:6px;position:relative}
@@ -693,15 +710,21 @@ SEARCH_ICON = ('<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stro
                '<path d="M20 20l-3.6-3.6"/></svg>')
 
 # 서브페이지 공통 헤더 검색창(#gs/#gsd) — 공용 모듈 /js/search.js 사용
-SEARCH_BOX = r"""<div class="hsearch" role="search"><span class="bs-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span><input id="gs" type="search" placeholder="지역·과목·동네 검색 (예: 목포 수학, 옥암동)" autocomplete="off" aria-label="지역·과목·동네 검색" aria-controls="gsd" aria-expanded="false"><button type="button" class="bs-clear" data-clear="gs" aria-label="검색어 지우기">×</button><div id="gsd" role="listbox" aria-label="검색 결과"></div></div>
+SEARCH_BOX = r"""<div class="hsearch" role="search"><span class="bs-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span><input id="gs" type="search" placeholder="지역·학원·학교·도서관 검색 (예: 목포 수학, 목포고, 태권도)" autocomplete="off" aria-label="지역·과목·동네 검색" aria-controls="gsd" aria-expanded="false"><button type="button" class="bs-clear" data-clear="gs" aria-label="검색어 지우기">×</button><div id="gsd" role="listbox" aria-label="검색 결과"></div></div>
 <script>(function(){const i=document.getElementById('gs'),d=document.getElementById('gsd');let comp=false,act=-1;
 const L=()=>[...d.querySelectorAll('a')];
 function open(t){if(!t){d.style.display='none';i.setAttribute('aria-expanded','false');return}d.innerHTML=t;act=-1;d.style.display='block';i.setAttribute('aria-expanded','true')}
 function mark(){const ls=L();if(!ls.length){act=-1;return}act=(act+ls.length)%ls.length;ls.forEach((a,k)=>a.classList.toggle('act',k===act));try{ls[act].scrollIntoView({block:'nearest'})}catch(e){}}
+function uni(q,mx,smx){return Promise.all([window.ASearch?window.ASearch.load():Promise.resolve(),window.AHub?window.AHub.load():Promise.resolve()]).then(function(){
+ var a=window.ASearch?window.ASearch.results(q,mx):''; var b=window.AHub?window.AHub.results(q,smx):'';
+ if(!a||a.indexOf('검색 결과가 없습니다')>=0) a='';
+ if(b) return (a?a+'<div class="syn-sep"></div>':'')+b;
+ if(a) return a;
+ return '<div class="empty"><span class="empty-ic" aria-hidden="true">🔍</span><b>검색 결과가 없습니다</b><small>지역·학교·학원·도서관 이름이나 과목을 적어 보세요. 예) 목포 수학, 목포고, 태권도</small></div>'+(window.ASearch?window.ASearch.suggest():'');});}
 function show(){const q=i.value.trim();if(!window.ASearch){open('');return}
- if(!q){window.ASearch.load().then(()=>{if(!i.value.trim())open(window.ASearch.suggest())});return}
- window.ASearch.load().then(()=>{open(window.ASearch.results(q,12)||'<div class="empty"><b>검색 결과가 없습니다</b></div>')})}
-i.addEventListener('focus',()=>{window.ASearch&&window.ASearch.load().then(()=>{if(!i.value.trim())show()})});
+ if(!q){Promise.all([window.ASearch.load(),window.AHub?window.AHub.load():Promise.resolve()]).then(function(){ if(!i.value.trim()) open(window.ASearch.suggest()+(window.AHub?'<div class="syn-sep"></div>'+window.AHub.suggest():'')); });return}
+ uni(q,12,8).then(function(h){ if(q===i.value.trim()) open(h); });}
+i.addEventListener('focus',()=>{window.ASearch&&window.ASearch.load().then(()=>{if(window.AHub)window.AHub.load();if(!i.value.trim())show()})});
 i.addEventListener('compositionstart',()=>{comp=true});i.addEventListener('compositionend',()=>{comp=false;show()});
 i.addEventListener('input',e=>{if(comp||e.isComposing)return;show()});i.addEventListener('search',show);
 window.addEventListener('ageo',()=>{if(d.style.display==='block')show();});
@@ -733,40 +756,31 @@ def head_html(title: str, desc: str, canonical: str, json_ld: str = "", robots: 
 {font}{ads}{json_ld}<link rel="stylesheet" href="/css/site.css?v={CSS_VERSION}"><script src="/js/search.js?v={JS_VERSION}"></script><script src="/js/app.js?v={JS_VERSION}"></script></head><body>"""
 
 
-def top_html(crumbs: list[tuple[str, str]], active: str = "", loc_region: str = "", today: str = "") -> str:
+def top_html(crumbs: list[tuple[str, str]], active: str = "academy", loc_region: str = "", today: str = "",
+             tab: str = "academy", loc_base: str = "/region/", loc_text: str = "좋은학원 보기") -> str:
     parts = " &gt; ".join(
         f'<a href="{E(u)}">{E(t)}</a>' if u else f'<span aria-current="page">{E(t)}</span>' for t, u in crumbs)
     lr = f' data-loc-region="{E(loc_region)}"' if loc_region else ""
+    lb = f' data-loc-base="{E(loc_base)}" data-loc-text="{E(loc_text)}"'
     badge = f'<span class="std-badge num">기준일 {E(today)}</span>' if today else ""
     return (f'<a class="skip" href="#main">본문 바로가기</a><header class="top"><div class="top-in">{BRAND}'
             f'<div class="top-right">{TOP_PILLS}<a class="top-link" href="/about.html">데이터 안내</a>{badge}</div></div>'
-            f'<div class="top-search">{SEARCH_BOX}<div class="locbar" data-locbar{lr}></div></div></header>'
+            f'<div class="top-search">{SEARCH_BOX}<div class="locbar" data-locbar{lr}{lb}></div></div></header>'
+            f'{ptabs_html(tab)}'
             f'<div class="wrap" id="main"><nav class="crumb">{parts}</nav>')
 
 
-def mnav_html(active: str = "") -> str:
-    """모바일 하단 고정 5탭: 홈 · 검색 · 내 주변 · 비교 · 찜."""
-    items = [
-        ("home", "/", "🏠", "홈", ""),
-        ("search", "#search", "🔎", "검색", ' data-mnav-search="1"'),
-        ("near", "#near", "📍", "내 주변", ' data-loctog="near"'),
-        ("compare", "#compare", "⚖️", "비교", ' data-open-compare="1"'),
-        ("fav", "#favs", "★", "찜", ' data-open-favs="1"'),
-    ]
+def mnav_html(active: str = "academy") -> str:
+    """모바일 하단 고정 5탭: 학원·교습비 · 학교·급식·학사 · 유치원 · 도서관·열람실 · 체육·돌봄."""
     lis = []
-    for key, href, icon, label, extra in items:
+    for key, href, icon, label, short in TABS:
         on = ' class="on" aria-current="page"' if key == active else ""
-        badge = ""
-        if key == "compare":
-            badge = '<span class="mn-badge" data-cmp-count hidden></span>'
-        elif key == "fav":
-            badge = '<span class="mn-badge" data-fav-count hidden></span>'
-        lis.append(f'<a href="{href}"{on}{extra}><span class="mni" aria-hidden="true">{icon}</span><span>{E(label)}</span>{badge}</a>')
-    return '<nav class="mnav" aria-label="빠른 이동(모바일)">' + "".join(lis) + '</nav>'
+        lis.append(f'<a href="{href}"{on}><span class="mni" aria-hidden="true">{icon}</span><span>{E(short)}</span></a>')
+    return '<nav class="mnav" aria-label="5탭 이동(모바일)">' + "".join(lis) + '</nav>'
 
 
-def footer_html(today: str, active: str = "") -> str:
-    return (f'<footer><span>출처: 교육부 나이스(NEIS) 학원·교습소 현황 · 한국교육학술정보원 · 시·도교육청 공개데이터 · 기준일 <b class="num">{E(today)}</b></span>'
+def footer_html(today: str, active: str = "academy") -> str:
+    return (f'<footer><span>출처: 교육부 나이스(NEIS) · 유치원알리미 · 공공데이터포털 표준데이터 · 기준일 <b class="num">{E(today)}</b></span>'
             '<span class="ft-links"><a href="/about.html">데이터 안내</a><a href="/privacy.html">개인정보처리방침</a>'
             f'<a href="mailto:{E(CONTACT_EMAIL)}">정정·문의 {E(CONTACT_EMAIL)}</a></span>'
             f'<div class="ft-brand"><span class="ft-by">{BRAND_NAME} · 전남포스트 운영</span>'
@@ -1147,11 +1161,23 @@ HOME_JS = r"""
       '<div class="nearlinks"><a class="nearlink on" href="/region/' + a.primary.slug + '.html"><b>' + sg + ' 좋은학원</b> <span>' + (a.primary.n || 0).toLocaleString("ko-KR") + '곳 →</span></a>' + subs + near + '</div></div>';
     nearEl.hidden = false;
   }
+  function uniShow(q) {
+    var p1 = MPS ? MPS.load() : Promise.resolve();
+    var p2 = window.AHub ? window.AHub.load() : Promise.resolve();
+    return Promise.all([p1, p2]).then(function () {
+      var a = MPS ? (MPS.results(q, 20) || '') : '';
+      var b = window.AHub ? window.AHub.results(q, 12) : '';
+      if (a.indexOf('검색 결과가 없습니다') >= 0) a = '';
+      if (b) return (a ? a + '<div class="syn-sep"></div>' : '') + b;
+      if (a) return a;
+      return '<div class="empty"><span class="empty-ic" aria-hidden="true">🔍</span><b>검색 결과가 없습니다</b><small>지역·학교·학원·도서관 이름이나 과목을 적어 보세요. 예) 목포 수학, 목포고, 태권도</small></div>' + (MPS ? MPS.suggest() : '');
+    });
+  }
   function show() {
     var q = inp.value.trim();
     if (!MPS) { open(""); return; }
-    if (!q) { MPS.load().then(function () { if (!inp.value.trim()) open(MPS.suggest()); }); return; }
-    MPS.load().then(function () { open(MPS.results(q, 20) || '<div class="empty"><b>검색 결과가 없습니다</b></div>'); });
+    if (!q) { Promise.all([MPS.load(), window.AHub ? window.AHub.load() : Promise.resolve()]).then(function () { if (!inp.value.trim()) { open(MPS.suggest() + (window.AHub ? '<div class="syn-sep"></div>' + window.AHub.suggest() : '')); drawNear(); } }); return; }
+    uniShow(q).then(function (h) { if (q === inp.value.trim()) open(h); });
   }
   function mark(delta) {
     var ls = links(); if (!ls.length) { act = -1; return; }
@@ -1159,7 +1185,7 @@ HOME_JS = r"""
     ls.forEach(function (a, k) { a.classList.toggle("act", k === act); });
     try { if (act >= 0) ls[act].scrollIntoView({ block: "nearest" }); } catch (e) { }
   }
-  inp.addEventListener("focus", function () { if (MPS) MPS.load().then(function () { if (!inp.value.trim()) show(); else if (dd.style.display !== "block") show(); }); });
+  inp.addEventListener("focus", function () { if (MPS) MPS.load().then(function () { if (window.AHub) window.AHub.load(); if (!inp.value.trim()) show(); else if (dd.style.display !== "block") show(); }); });
   inp.addEventListener("compositionstart", function () { comp = true; });
   inp.addEventListener("compositionend", function () { comp = false; show(); });
   inp.addEventListener("input", function (e) { if (comp || e.isComposing) return; show(); });
@@ -1318,7 +1344,7 @@ def build_region_page(key, arr, st, coords, regions, region_stats, ordered_regio
     crumbs = [("홈", "/"), (sido, f"/?sido={slugify(sido)}#regions"), (sigungu, "")]
 
     body = (
-        top_html(crumbs, active="home", loc_region=slug, today=today)
+        top_html(crumbs, active="academy", loc_region=slug, today=today, tab="academy")
         + f"""
 <header class="region-head">
   <h1>{E(h1)} <span class="h1-sub">{len(cats)}개 분류 · {len(st['dongs'])}개 동네</span></h1>
@@ -1427,7 +1453,7 @@ def build_region_page(key, arr, st, coords, regions, region_stats, ordered_regio
 <script>window.__REGION__ = {cfg};</script>
 <script>{REGION_JS}</script>
 """
-        + footer_html(today, active="")
+        + footer_html(today, active="academy")
     )
     json_ld = {
         "@context": "https://schema.org", "@type": "BreadcrumbList",
@@ -1457,7 +1483,10 @@ def main():
     (DIST_DIR / "brand").mkdir(exist_ok=True)
     shutil.copyfile(ASSETS / "brand" / "jeonnampost-h.png", DIST_DIR / "brand" / "jeonnampost-h.png")
 
-    css_text = SITE_CSS.strip() + "\n"
+    import sys as _sys
+    _sys.modules.setdefault("build_academy_site", _sys.modules[__name__])
+    import build_extra as extra
+    css_text = SITE_CSS.strip() + "\n" + extra.EXTRA_CSS.strip() + "\n"
     (CSS_DIR / "site.css").write_text(css_text, encoding="utf-8")
     CSS_VERSION = hashlib.sha256(css_text.encode()).hexdigest()[:10]
     search_js = (ROOT / "scripts" / "search.js").read_text(encoding="utf-8")
@@ -1555,6 +1584,13 @@ def main():
     (DATA_DIR / "regions_geo.json").write_text(
         json.dumps({"generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"), "count": len(geo_list), "regions": geo_list},
                    ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    # ---------------- 5탭 확장 빌드 (학교·유치원·도서관·체육돌봄) ----------------
+    academy_counts = {region_stats[(s, sg)]["slug"]: region_stats[(s, sg)]["count"] for (s, sg) in regions}
+    ordered_slugs = [region_stats[key]["slug"] for key, _arr in ordered_regions]
+    extra_urls = extra.build_all(coords, ordered_slugs, today, academy_counts)
+    extra_counts = extra.compute_counts()
+    extra_cards = extra.tab_cards_html(extra_counts)
 
     # ---------------- 메인 페이지 ----------------
     quick_stats = (
@@ -1655,7 +1691,8 @@ def main():
         f'<input id="q" type="search" placeholder="지역·과목·동네 검색 (예: 목포 수학, 강남구 영어, 옥암동)" autocomplete="off" aria-label="지역·과목·동네 검색" aria-controls="qd" aria-expanded="false">'
         f'<button type="button" class="bs-clear" data-clear="q" aria-label="검색어 지우기">×</button>'
         f'<div id="qd" role="listbox" aria-label="검색 결과"></div></div>'
-        f'<div class="locbar" data-locbar></div></div></header><div class="wrap" id="main">')
+        f'<div class="locbar" data-locbar></div></div></header>'
+        f'{ptabs_html("academy")}<div class="wrap" id="main">')
 
     index_body = (
         home_header
@@ -1669,6 +1706,7 @@ def main():
 </section>
 <section class="nearhome-wrap" id="nearHome" aria-live="polite" hidden></section>
 {subject_html}
+{extra_cards}
 {ad_slot("Google AdSense 광고 영역 (메인)")}
 <div class="sec-head" id="regions"><h2>전국 시·군·구 학원 찾기</h2>
 <span class="sub">총 {total_regions}개 지역 · 지역명으로 바로 걸러 보세요</span></div>
@@ -1693,7 +1731,7 @@ def main():
 </div>
 <script>{HOME_JS}</script>
 """
-        + footer_html(today, active="home")
+        + footer_html(today, active="academy")
     )
 
     ld_home = {
@@ -1716,7 +1754,7 @@ def main():
     # ---------------- 정적 페이지 ----------------
     def static_page(title: str, desc: str, body_html: str, path: str) -> str:
         crumbs = [("홈", "/"), (title, "")]
-        body = top_html(crumbs, active="home", today=today) + f'<article class="card" style="padding:26px;">{body_html}</article>' + footer_html(today, active="home")
+        body = top_html(crumbs, active="academy", today=today) + f'<article class="card" style="padding:26px;">{body_html}</article>' + footer_html(today, active="academy")
         return page_shell(f"{title} | {BRAND_NAME}", desc, f"{SITE_URL}/{path}", body)
 
     about_body = f"""
@@ -1727,6 +1765,14 @@ def main():
   <li>교습비 공개: <strong>{total_with_tuition:,}곳</strong> ({total_with_tuition / total_count * 100:.1f}%)</li>
   <li>지역: 전국 <strong>{total_regions}개 시·군·구</strong> · {len(sido_stats)}개 시·도</li>
   <li>기준일: {today} 수집 · 데이터 ⓒ 공공데이터포털 및 각 시·도교육청</li>
+</ul>
+<h2 style="font-size:18px;margin:22px 0 8px;">5탭 통합 구성</h2>
+<ul>
+  <li><strong>🎓 학원·교습비</strong> (<a href="/">/</a>) — 전국 학원·교습소 교습비 아카이브</li>
+  <li><strong>🏫 학교·급식·학사</strong> (<a href="/schools/">/schools/</a>) — 전국 초·중·고·특수학교 기본정보, 이번 주 급식 식단(알레르기 표시), 이번 달·다음 달 학사일정 (교육부 나이스 NEIS)</li>
+  <li><strong>🧸 유치원</strong> (<a href="/kids/">/kids/</a>) — 전국 유치원 설립유형·정원·원아·통학차량·방과후 과정·교직원·급식 운영 (유치원알리미 공시정보)</li>
+  <li><strong>📚 도서관·열람실</strong> (<a href="/library/">/library/</a>) — 전국 공공·작은·어린이도서관 운영시간·휴관일·열람석·장서·대출 규정 (전국도서관표준데이터)</li>
+  <li><strong>⚽ 체육·돌봄</strong> (<a href="/care-sports/">/care-sports/</a>) — 전국 체육시설(정상운영)과 지역아동센터·청소년수련시설 (공공데이터포털)</li>
 </ul>
 <h2 style="font-size:18px;margin:22px 0 8px;">편리한 기능</h2>
 <ul>
@@ -1772,11 +1818,11 @@ def main():
         f"<title>데이터 안내 | {BRAND_NAME}</title>", f"<title>데이터 안내 | {BRAND_NAME}</title>")
     (DIST_DIR / "about.html").write_text(about_page, encoding="utf-8")
     (DIST_DIR / "privacy.html").write_text(static_page("개인정보처리방침", f"{BRAND_NAME} 개인정보처리방침", privacy_body, "privacy.html"), encoding="utf-8")
-    notfound_body = (top_html([("홈", "/"), ("페이지를 찾을 수 없습니다", "")], active="home", today=today)
+    notfound_body = (top_html([("홈", "/"), ("페이지를 찾을 수 없습니다", "")], active="academy", today=today)
                      + '<article class="card" style="padding:26px;"><h1 style="margin-top:0;font-size:24px;">페이지를 찾을 수 없습니다</h1>'
                        f'<p>주소를 다시 확인하거나 <a href="/">홈</a>에서 지역·과목을 검색해 보세요.</p>'
                        f'<p class="note">{BRAND_NAME} · 전남포스트 운영 · <a href="mailto:{E(CONTACT_EMAIL)}">{E(CONTACT_EMAIL)}</a></p></article>'
-                     + footer_html(today, active="home"))
+                     + footer_html(today, active="academy"))
     (DIST_DIR / "404.html").write_text(
         page_shell(f"페이지를 찾을 수 없습니다 (404) | {BRAND_NAME}", "요청하신 페이지를 찾을 수 없습니다.", f"{SITE_URL}/404.html", notfound_body),
         encoding="utf-8")
@@ -1788,9 +1834,9 @@ def main():
     # ---------------- PWA manifest ----------------
     manifest = {
         "id": "/",
-        "name": f"{BRAND_NAME} — 전국 학원·교습소 교습비 비교",
+        "name": f"{BRAND_NAME} — 전국 학원·학교·급식·유치원·도서관·체육돌봄",
         "short_name": BRAND_NAME,
-        "description": "전국 학원·교습소 교습비를 시·군·구별로 비교하고 내 위치 기준 가까운 순으로 찾아보는 학원 정보",
+        "description": "전국 학원·교습소 교습비, 학교·급식·학사일정, 유치원, 도서관, 체육시설·돌봄을 시·군·구별로 비교하는 우리동네 교육·돌봄 통합 정보",
         "lang": "ko", "dir": "ltr", "start_url": "/", "scope": "/", "display": "standalone",
         "background_color": "#F7F5EF", "theme_color": "#1F5D45",
         "categories": ["education", "utilities"],
@@ -1805,6 +1851,7 @@ def main():
 
     # ---------------- sitemap / robots ----------------
     urls = [f"{SITE_URL}/", f"{SITE_URL}/about.html", f"{SITE_URL}/privacy.html"]
+    urls += extra_urls
     for key, _arr in sorted(ordered_regions, key=lambda kv: (sido_key(kv[0][0]), kv[0][1])):
         urls.append(f"{SITE_URL}/region/{region_stats[key]['slug']}.html")
     entries = "\n".join(f"  <url><loc>{html.escape(u)}</loc><lastmod>{today}</lastmod></url>" for u in urls)

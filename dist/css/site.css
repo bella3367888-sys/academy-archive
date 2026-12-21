@@ -28,7 +28,7 @@ header.top{position:sticky;top:0;z-index:120;margin:0 0 18px;border-bottom:1px s
 .top-pill:hover{border-color:var(--forest-line);background:var(--forest-soft);color:var(--forest-d)}
 .tp-n{min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--gold);color:#fff;font-size:10px;font-weight:800;line-height:16px;text-align:center}
 .tp-n[hidden]{display:none}
-@media(max-width:719px){.top-pills{display:none}}
+@media(max-width:719px){.std-badge{display:none}.top-pill{padding:4px 8px;font-size:11.5px}}
 .std-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(213,234,223,.7);color:var(--forest-d);border:1px solid var(--forest-line);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:700;white-space:nowrap;line-height:1.4}
 .std-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--forest);flex:0 0 auto;box-shadow:0 0 0 3px rgba(31,93,69,.14)}
 .top-search{max-width:1080px;margin:0 auto;padding:0 16px 10px;display:flex;flex-direction:column;gap:6px;position:relative}
@@ -468,3 +468,53 @@ table.fee th{background:transparent;width:auto;color:var(--muted);font-weight:60
  .cq a.sug,#qd a.sug,#gsd a.sug{font-size:12px}
 }
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* 5탭 내비게이션 */
+.ptabs{display:flex;gap:6px;overflow-x:auto;max-width:1080px;margin:0 auto;padding:2px 16px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ptabs::-webkit-scrollbar{display:none}
+.ptab{display:inline-flex;align-items:center;gap:5px;padding:8px 13px;border-radius:999px;border:1px solid var(--border);background:#fff;color:#334155;text-decoration:none;font-size:13px;font-weight:800;white-space:nowrap;line-height:1.3;min-height:36px}
+.ptab:hover{border-color:var(--forest-line);background:var(--forest-soft);color:var(--forest-d)}
+.ptab.on{background:var(--forest);border-color:var(--forest-d);color:#fff;box-shadow:0 8px 16px -10px rgba(31,93,69,.9)}
+.ptab .pti{font-size:14px;line-height:1}
+@media(max-width:480px){.ptabs{padding:2px 14px 8px}}
+/* 홈 5탭 카드 */
+.tabgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 22px}
+@media(min-width:760px){.tabgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tabcard{display:flex;flex-direction:column;gap:3px;background:#fff;border:1px solid var(--border);border-radius:15px;padding:14px 16px 12px;text-decoration:none;box-shadow:0 1px 2px rgba(23,33,28,.03);transition:transform .15s,border-color .15s,box-shadow .15s;min-width:0}
+.tabcard:hover{transform:translateY(-1px);border-color:#8CC3A5;box-shadow:0 14px 28px -22px rgba(31,93,69,.7)}
+.tabcard .tc-t{font-size:15.5px;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:6px}
+.tabcard .tc-n{font-size:13px;font-weight:800;color:var(--forest-d)}
+.tabcard .tc-d{font-size:11.5px;color:var(--muted);font-weight:600;line-height:1.5}
+/* 새 탭 카드 배지·요소 */
+.k-elem{background:#2563EB;color:#fff}.k-mid{background:#0F766E;color:#fff}.k-high{background:#7C3AED;color:#fff}
+.k-spec{background:#B45309;color:#fff}.k-etc{background:#64748B;color:#fff}
+.k-kids{background:#DB2777;color:#fff}.k-lib{background:#0369A1;color:#fff}
+.k-sport{background:#15803D;color:#fff}.k-child{background:#B45309;color:#fff}.k-teen{background:#6D28D9;color:#fff}
+.ic-line{font-size:12.5px;color:#334155;margin-top:3px;line-height:1.55;word-break:keep-all}
+.ic-line b{font-weight:800;color:var(--forest-d)}
+.ic-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.ic-chip{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;border:1px solid var(--border);background:#F8FAFC;color:#475569;border-radius:999px;padding:1px 8px;line-height:1.7;white-space:nowrap}
+.ic-chip.on{background:var(--forest-soft);border-color:var(--forest-line);color:var(--forest-d)}
+.ic-chip.off{background:#F1F5F9;color:#94A3B8}
+.ic-meter{height:5px;border-radius:99px;background:#ECE8DD;margin-top:6px;overflow:hidden}
+.ic-meter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8CC3A5,#2B7559)}
+.ic-status{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;line-height:1.7;white-space:nowrap}
+.ic-status.open{background:var(--good-bg);border:1px solid var(--good-line);color:var(--good)}
+.ic-status.closed{background:#F1F5F9;border:1px solid #E2E8F0;color:#64748B}
+.dlg-meal-day{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:0 0 8px;background:#FBFAF6}
+.dlg-meal-day h4{margin:0 0 4px;font-size:13px;font-weight:800;color:var(--forest-d);display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.dlg-meal-day h4 small{font-size:11.5px;font-weight:600;color:var(--muted)}
+.dlg-meal-row{font-size:12.5px;color:#334155;line-height:1.8;margin-top:3px}
+.dlg-meal-row > b{color:var(--ink);font-size:12px}
+.dish{display:inline-block;margin:1px 3px 1px 0;padding:0 2px;white-space:nowrap}
+.al{display:inline-block;margin-left:1px;padding:0 3px;font-size:10px;font-weight:800;color:#fff;background:var(--forest);border-radius:4px;line-height:1.55;vertical-align:1px}
+.sched-list{display:flex;flex-direction:column;gap:5px}
+.sched-item{display:flex;gap:8px;align-items:baseline;font-size:12.5px;line-height:1.55;padding:6px 9px;border:1px solid var(--border);border-radius:9px;background:#fff}
+.sched-item .sd{flex:0 0 auto;font-weight:800;color:var(--forest-d);font-variant-numeric:tabular-nums;min-width:78px}
+.sched-item .sn{font-weight:700;color:var(--ink);word-break:keep-all}
+.sched-item .sg{color:var(--muted);font-size:11px;font-weight:600}
+.sched-item.major{border-color:var(--forest-line);background:linear-gradient(90deg,#EEF6F1,#fff)}
+.sched-item .sbtr{font-size:10.5px;font-weight:800;color:#92400E;background:#FEF3C7;border-radius:4px;padding:0 5px;line-height:1.7}
+.sched-item.past{opacity:.55}
+.tab-cta{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.tab-cta a{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid var(--forest-line);background:var(--forest-soft);color:var(--forest-d);font-size:13px;font-weight:800;text-decoration:none}
+.tab-cta a:hover{background:var(--forest-bg)}

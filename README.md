@@ -1,11 +1,36 @@
-# 우리동네좋은학원 — 전국 학원·교습소 교습비 아카이브
+# 우리동네좋은학원 — 전국 교육·돌봄 5탭 통합 플랫폼
 
 전국 17개 시·도교육청에 등록된 학원·교습소 **138,459곳**의 교습비·교습과정·주소·정원을
 시·군·구별로 찾아보고 비교하는 정적 사이트입니다. (사이트: https://academy-archive-34d.pages.dev)
 
 전남포스트가 운영합니다. (본지: https://jeonnampost.kr)
 
-## 데이터
+
+## 5탭 통합 플랫폼 (2026-12-21 확장)
+| 탭 | 경로 | 데이터 | 수록 |
+|---|---|---|---|
+| 🎓 학원·교습비 | `/` · `/region/{시도}-{시군구}.html` | NEIS 학원·교습소 + 시·도교육청 파일데이터 | 138,459곳 (235개 시군구) |
+| 🏫 학교·급식·학사 | `/schools/` · `/schools/{slug}.html` | NEIS `schoolInfo`·`mealServiceDietInfo`·`SchoolSchedule` | 학교 12,533곳 전국 · 학사일정 12,533곳(이번 달·다음 달) · 급식 식단 전남·광주 1,132곳(이번 주) |
+| 🧸 유치원 | `/kids/` · `/kids/{slug}.html` | 유치원알리미 Open API `basicInfo2`·`schoolBus`·`afterSchoolPresent`·`teachersInfo`·`schoolMeal` | 전국 유치원 8,111곳 |
+| 📚 도서관·열람실 | `/library/` · `/library/{slug}.html` | 공공데이터포털 표준데이터 `tn_pubr_public_lbrry_api` | 전국 도서관 3,627곳 |
+| ⚽ 체육·돌봄 | `/care-sports/` · `/care-sports/{slug}.html` | 서울올림픽기념국민체육진흥공단 전국체육시설 정보(정상운영) + `tn_pubr_public_local_child_center_api`·`tn_pubr_public_teen_training_fclt_api` | 체육시설 117,958 · 지역아동센터 2,568 · 청소년수련시설 325 |
+
+- 공통: 상단 `ptabs`(5탭) · 모바일 하단 5탭 · 50px 큰 검색창(통합 검색 `AHub`: `data/search_hub.json`) ·
+  `AGeo` 내 위치 기준 가까운 순(`data/regions_geo.json` — 235개 시군구 중심 좌표) · 시·군·구 235개 정적 페이지 + 지역 JSON lazy fetch.
+- 통합 검색: `search.js` 의 `ASearch`(학원 인덱스 `data/search_index.json`) + `AHub`(학교·유치원·도서관·체육돌봄 인덱스 `data/search_hub.json`).
+- 파일 수: 약 2,383개 (Cloudflare Pages 무료 한도 20,000개 이내), dist 약 157MB.
+
+### 5탭 수집 스크립트
+```bash
+python3 scripts/fetch_schools.py        # NEIS 학교기본정보 (전국) → data/neis_schools.json
+python3 scripts/fetch_schedule.py       # NEIS 학사일정 (SCHED_SCOPE=nation 전국 / priority 전남·광주)
+python3 scripts/fetch_meals.py          # NEIS 급식식단 (전남·광주 우선, 이번 주)
+python3 scripts/fetch_kids.py           # 유치원알리미 공시정보 (전국 261개 시군구) → data/kinder.json
+python3 scripts/fetch_library.py        # 도서관·지역아동센터·청소년수련시설·전국체육시설 → data/*.json
+python3 scripts/build_academy_site.py   # dist/ 5탭 전체 빌드 (build_extra.py 가 4개 탭 생성)
+```
+
+## 데이터(학원 탭)
 | 출처 | 내용 |
 |---|---|
 | 교육부 나이스(NEIS) `acaInsTiInfo` | 전국 17개 시·도교육청 학원·교습소 현황 + 실시간 교습비(과정별) |

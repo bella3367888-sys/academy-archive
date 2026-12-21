@@ -1,0 +1,10 @@
+{
+  "fetched_at": "2026-12-21 08:20:13",
+  "total": 12545,
+  "api_total": 12635,
+  "calls": 13,
+  "limit_hit": false,
+  "domestic": 12543,
+  "overseas": 2,
+  "unmatched_region": 16
+}
