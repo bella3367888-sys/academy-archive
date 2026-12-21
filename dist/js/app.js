@@ -427,3 +427,43 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
+
+
+/* 우리동네+ 공통 교차 링크 드롭다운 열기/닫기 — 뷰포트 기준 fixed 배치(모바일 좌우 잘림 방지) */
+(function(){
+  function init(){
+    var nav=document.querySelector('.xl-nav'); if(!nav) return;
+    var btn=nav.querySelector('.xl-btn'), panel=nav.querySelector('.xl-panel');
+    if(!btn||!panel) return;
+    if(panel.parentNode!==document.body) document.body.appendChild(panel);
+    function place(){
+      var vw=document.documentElement.clientWidth, vh=window.innerHeight||document.documentElement.clientHeight;
+      var r=btn.getBoundingClientRect();
+      if(vw<=640){
+        var m=12;
+        panel.style.left=m+'px'; panel.style.right=m+'px'; panel.style.width='auto';
+        panel.style.maxWidth='calc(100vw - '+(2*m)+'px)';
+        var top=Math.round(r.bottom+8); if(top<8) top=8;
+        var mh=Math.min(Math.round(vh*0.72), vh-top-12); if(mh<140) mh=140;
+        panel.style.top=top+'px'; panel.style.maxHeight=mh+'px';
+      } else {
+        var m2=8;
+        var w=Math.min(660, vw-2*m2);
+        panel.style.width=w+'px'; panel.style.maxWidth='none'; panel.style.right='auto';
+        var left=r.right-w; if(left<m2) left=m2; if(left+w>vw-m2) left=vw-m2-w;
+        panel.style.left=Math.round(left)+'px';
+        var top2=Math.round(r.bottom+8); if(top2<8) top2=8;
+        var mh2=Math.min(Math.round(vh*0.8), vh-top2-12); if(mh2<160) mh2=160;
+        panel.style.top=top2+'px'; panel.style.maxHeight=mh2+'px';
+      }
+      panel.style.overflowY='auto';
+    }
+    function setOpen(open){ panel.hidden=!open; btn.setAttribute('aria-expanded', open?'true':'false'); if(open) place(); }
+    btn.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); setOpen(panel.hidden); });
+    document.addEventListener('click', function(e){ if(panel.hidden) return; if(!nav.contains(e.target)&&!panel.contains(e.target)) setOpen(false); });
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape'&&!panel.hidden){ setOpen(false); btn.focus(); } });
+    window.addEventListener('resize', function(){ if(!panel.hidden) place(); });
+    window.addEventListener('scroll', function(){ if(!panel.hidden) place(); }, {passive:true});
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();

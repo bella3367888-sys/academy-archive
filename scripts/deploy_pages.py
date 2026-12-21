@@ -121,8 +121,14 @@ def main():
 
     base = f"/accounts/{args.account}/pages/projects/{args.project}"
     # 프로젝트가 없으면 만든다(직접 업로드 방식).
-    projects = call("GET", f"/accounts/{args.account}/pages/projects", tok)
-    names = [p["name"] for p in projects.get("result", [])]
+    names, _page = [], 1
+    while True:
+        projects = call("GET", f"/accounts/{args.account}/pages/projects?page={_page}", tok)
+        names += [p["name"] for p in projects.get("result", [])]
+        _info = projects.get("result_info") or {}
+        if _page >= int(_info.get("total_pages") or 1):
+            break
+        _page += 1
     if args.project not in names:
         print(f"프로젝트 생성: {args.project}")
         call("POST", f"/accounts/{args.account}/pages/projects",

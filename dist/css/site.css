@@ -1134,3 +1134,57 @@ footer .ft-jp:hover{border-color:var(--navy-line);background:var(--navy-soft)}
   .chartcard{padding:18px 16px 14px}
   .dlg-inner{padding:0 16px 18px}
 }
+
+/* ===== 우리동네+ 공통 교차 링크 (xl-) 2026-12-22 ===== */
+.xl-nav{position:relative;display:inline-flex;align-items:center;vertical-align:middle;font-family:inherit;z-index:60}
+.xl-btn{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 11px;border:1px solid rgba(148,163,184,.5);border-radius:999px;background:rgba(255,255,255,.92);color:#0F172A;font:inherit;font-size:12.5px;font-weight:800;letter-spacing:-.01em;line-height:1;cursor:pointer;white-space:nowrap;transition:border-color .15s,color .15s}
+.xl-btn:hover,.xl-btn[aria-expanded="true"]{border-color:var(--xl-accent,#0F172A);color:var(--xl-accent,#0F172A)}
+.xl-btn-ic{font-size:13px;line-height:1}
+.xl-caret{font-size:9px;opacity:.65;transition:transform .15s}
+.xl-btn[aria-expanded="true"] .xl-caret{transform:rotate(180deg)}
+.xl-panel{position:fixed;top:64px;left:12px;right:12px;z-index:99999;width:auto;max-width:calc(100vw - 24px);max-height:72vh;overflow-y:auto;box-sizing:border-box;padding:14px 14px 12px;background:#fff;color:#0F172A;border:1px solid #E2E8F0;border-radius:18px;box-shadow:0 26px 60px -20px rgba(15,23,42,.42);text-align:left;line-height:1.25;overscroll-behavior:contain}
+.xl-panel[hidden]{display:none}
+.xl-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 12px}
+.xl-cat{margin:0 0 5px;padding:0 6px;font-size:11px;font-weight:800;letter-spacing:.02em;color:#64748B}
+.xl-item{display:flex;gap:8px;align-items:center;padding:6px 6px;border-radius:10px;text-decoration:none;color:inherit}
+.xl-item:hover,.xl-item[aria-current="true"]{background:#F1F5F9}
+.xl-ic{flex:none;width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;background:color-mix(in srgb,var(--c,#64748B) 13%,#fff)}
+.xl-tx{display:flex;flex-direction:column;min-width:0}
+.xl-tx b{font-size:12.5px;font-weight:800;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xl-tx small{font-size:10.5px;color:#64748B;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xl-hub{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:11px;padding:10px 12px;border-radius:12px;background:#0F172A;color:#fff;text-decoration:none;font-size:12px;font-weight:800}
+.xl-hub:hover{background:#1E293B;color:#fff}
+/* 푸터 공통 교차 링크 */
+.xl-foot{width:100%;margin-top:18px;text-align:left;font-size:12px;line-height:1.5}
+.xl-foot-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:0 0 8px}
+.xl-foot-h b{font-size:12.5px;font-weight:800}
+.xl-foot-h span{font-size:11px;opacity:.65}
+.xl-foot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px}
+.xl-foot-col h4{margin:0 0 4px;font-size:11px;font-weight:800;opacity:.65;letter-spacing:.02em}
+.xl-foot-col a{display:inline-block;margin:0 8px 2px 0;color:inherit;text-decoration:none;opacity:.9}
+.xl-foot-col a:hover{opacity:1;text-decoration:underline}
+/* 관련 생활포털 추천 */
+.xl-rel{margin:26px auto 0;width:100%;max-width:1080px;padding:0 16px;box-sizing:border-box;text-align:left}
+.xl-rel-h{margin:0 0 9px;font-size:13px;font-weight:800;letter-spacing:-.01em}
+.xl-rel-h span{margin-left:6px;font-size:11.5px;font-weight:600;opacity:.6}
+.xl-rel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px}
+.xl-rel-card{display:flex;gap:10px;align-items:center;padding:12px 14px;border:1px solid #E2E8F0;border-radius:14px;background:#fff;text-decoration:none;color:#0F172A;transition:border-color .15s,box-shadow .15s}
+.xl-rel-card:hover{border-color:var(--c,#0F172A);box-shadow:0 8px 22px -14px rgba(15,23,42,.35)}
+.xl-rel-ic{flex:none;width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:17px;background:color-mix(in srgb,var(--c,#64748B) 13%,#fff)}
+.xl-rel-tx{display:flex;flex-direction:column;min-width:0}
+.xl-rel-tx b{font-size:12.5px;font-weight:800}
+.xl-rel-tx small{font-size:11px;color:#64748B}
+@media(max-width:420px){
+ .xl-btn-t{display:none}
+ .xl-btn{padding:0 9px}
+}
+@media(max-width:640px){
+ .xl-panel{position:fixed;left:12px;right:12px;top:64px;width:auto;max-width:calc(100vw - 24px);max-height:72vh;overflow-y:auto;z-index:99999;padding:12px 12px 10px}
+ .xl-cols{grid-template-columns:1fr;gap:2px}
+ .xl-col{padding-bottom:4px;border-bottom:1px solid #F1F5F9}
+ .xl-col:last-child{border-bottom:0}
+ .xl-item{padding:6px 4px}
+ .xl-rel{padding:0 14px}
+ .xl-foot-grid{grid-template-columns:1fr}
+}
+

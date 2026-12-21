@@ -33,6 +33,10 @@ from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
+import sys as _sys_x
+_sys_x.path.insert(0, str(Path(__file__).resolve().parent))
+import xlink as XL  # 2026-12-22 전 사이트 공통 교차 링크
+
 ROOT = Path(__file__).resolve().parent.parent
 SITE_URL = os.environ.get("SITE_URL", "https://academy.jeonnampost.kr").strip().rstrip("/")
 ADSENSE_CLIENT = os.environ.get("ADSENSE_CLIENT", "").strip()
@@ -849,7 +853,7 @@ def top_html(crumbs: list[tuple[str, str]], active: str = "academy", loc_region:
     lb = f' data-loc-base="{E(loc_base)}" data-loc-text="{E(loc_text)}"'
     badge = f'<span class="std-badge num">기준일 {E(today)}</span>' if today else ""
     return (f'<a class="skip" href="#main">본문 바로가기</a><header class="top"><div class="top-in">{BRAND}'
-            f'<div class="top-right">{TOP_PILLS}<a class="top-link" href="/about.html">데이터 안내</a>{badge}</div></div>'
+            f'<div class="top-right">{XL.nav_html("academy", "right")}{TOP_PILLS}<a class="top-link" href="/about.html">데이터 안내</a>{badge}</div></div>'
             f'<div class="top-search">{SEARCH_BOX}<div class="locbar" data-locbar{lr}{lb}></div></div></header>'
             f'{ptabs_html(tab)}'
             f'<div class="wrap" id="main"><nav class="crumb">{parts}</nav>')
@@ -867,12 +871,15 @@ def mnav_html(active: str = "academy") -> str:
 
 
 def footer_html(today: str, active: str = "academy") -> str:
-    return (f'<footer><span>출처: 교육부 나이스(NEIS) · 유치원알리미 · 공공데이터포털 표준데이터 · 기준일 <b class="num">{E(today)}</b></span>'
+    return (XL.related_html("academy") +
+            f'<footer><span>출처: 교육부 나이스(NEIS) · 유치원알리미 · 공공데이터포털 표준데이터 · 기준일 <b class="num">{E(today)}</b></span>'
             '<span class="ft-links"><a href="/about.html">데이터 안내</a><a href="/privacy.html">개인정보처리방침</a>'
             f'<a href="mailto:{E(CONTACT_EMAIL)}">정정·문의 {E(CONTACT_EMAIL)}</a></span>'
             f'<div class="ft-brand"><span class="ft-by">{BRAND_NAME} · 전남포스트 운영</span>'
             f'<a class="ft-jp" href="{JP_HOME}" target="_blank" rel="noopener" aria-label="전남포스트 본지 홈페이지로 이동">'
-            '<img src="/brand/jeonnampost-h.png" alt="전남포스트" width="110" height="40"><span class="ft-go">본지 ↗</span></a></div></footer>'
+            '<img src="/brand/jeonnampost-h.png" alt="전남포스트" width="110" height="40"><span class="ft-go">본지 ↗</span></a></div>'
+            + XL.footer_html("academy") +
+            '</footer>'
             + mnav_html(active) + '</div></body></html>')
 
 
@@ -1587,11 +1594,11 @@ def main():
     _sys.modules.setdefault("build_academy_site", _sys.modules[__name__])
     import build_extra as extra
     campus_css = (ROOT / "scripts" / "campus_theme.css").read_text(encoding="utf-8")
-    css_text = SITE_CSS.strip() + "\n" + extra.EXTRA_CSS.strip() + "\n" + campus_css.strip() + "\n"
+    css_text = SITE_CSS.strip() + "\n" + extra.EXTRA_CSS.strip() + "\n" + campus_css.strip() + "\n" + XL.css() + "\n"
     (CSS_DIR / "site.css").write_text(css_text, encoding="utf-8")
     CSS_VERSION = hashlib.sha256(css_text.encode()).hexdigest()[:10]
     search_js = (ROOT / "scripts" / "search.js").read_text(encoding="utf-8")
-    app_js = (ROOT / "scripts" / "app.js").read_text(encoding="utf-8")
+    app_js = (ROOT / "scripts" / "app.js").read_text(encoding="utf-8") + "\n" + XL.js()
     instant_js = (ROOT / "scripts" / "instant.js").read_text(encoding="utf-8")
     picker_js = (ROOT / "scripts" / "picker.js").read_text(encoding="utf-8")
     (JS_DIR / "search.js").write_text(search_js, encoding="utf-8")
@@ -1790,7 +1797,7 @@ def main():
 
     home_header = (
         f'<a class="skip" href="#main">본문 바로가기</a><header class="top home"><div class="top-in">{BRAND}'
-        f'<div class="top-right">{TOP_PILLS}<a class="top-link" href="/about.html">데이터 안내</a>'
+        f'<div class="top-right">{XL.nav_html("academy", "right")}{TOP_PILLS}<a class="top-link" href="/about.html">데이터 안내</a>'
         f'<span class="std-badge num">전국 {total_count:,}곳 · 기준일 {today}</span></div></div>'
         f'<div class="top-search"><div class="hsearch" role="search"><span class="bs-ic">{SEARCH_ICON}</span>'
         f'<input id="q" type="search" placeholder="지역·과목·동네 검색 (예: 목포 수학, 강남구 영어, 옥암동)" autocomplete="off" aria-label="지역·과목·동네 검색" aria-controls="qd" aria-expanded="false">'
