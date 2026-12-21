@@ -503,7 +503,7 @@ def run(base: str, tag: str, out_dir: Path):
         page.wait_for_timeout(700)
         ptabs = page.locator(".ptabs .ptab")
         pt_txt = page.locator(".ptabs").inner_text().replace("\n", " ")
-        check("홈 통합 탭 내비게이션 6개(안전·놀이터 포함)", ptabs.count() == 6 and all(k in pt_txt for k in ["학원·교습비", "돌봄·아동센터", "학교·급식·학사", "유치원", "도서관·열람실", "안전·놀이터"]), pt_txt[:96])
+        check("홈 6개 캠퍼스 메뉴(학교·급식·학원·돌봄·안전·도서관·유치원)", ptabs.count() == 6 and all(k in pt_txt for k in ["학교·급식", "학원·교습비", "돌봄", "안전", "도서관", "유치원"]), pt_txt[:96])
         check("홈 통합 탭 바로가기 카드 5개", page.locator(".tabcard").count() == 5, page.locator(".tabcard").count())
         shot(page, "24-home-5tabs")
         page.fill("#q", "목포고")
@@ -961,7 +961,7 @@ def run(base: str, tag: str, out_dir: Path):
         r_man = req.get(base + "/manifest.webmanifest")
         man = r_man.json() if r_man.ok else {}
         check("manifest name/short_name", man.get("name") == MANIFEST_NAME and man.get("short_name") == BRAND_SHORT, f"{man.get('name')} / {man.get('short_name')}")
-        check("manifest 아이콘 4종", len(man.get("icons") or []) == 4 and man.get("theme_color") == "#1F5D45")
+        check("manifest 아이콘 4종", len(man.get("icons") or []) == 4 and man.get("theme_color") == "#1E3A5F")
         icon_ok = True
         for f in ["icon-192.png", "icon-512.png", "icon-maskable-192.png", "icon-maskable-512.png", "apple-touch-icon.png",
                   "favicon.ico", "favicon-16x16.png", "favicon-32x32.png", "icon.svg", "og-card.png", "og-card.webp", "brand/jeonnampost-h.png"]:

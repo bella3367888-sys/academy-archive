@@ -56,14 +56,14 @@ EXTRA_CSS = r"""
 .ptabs::-webkit-scrollbar{display:none}
 .ptab{display:inline-flex;align-items:center;gap:5px;padding:8px 13px;border-radius:999px;border:1px solid var(--border);background:#fff;color:#334155;text-decoration:none;font-size:13px;font-weight:800;white-space:nowrap;line-height:1.3;min-height:36px}
 .ptab:hover{border-color:var(--forest-line);background:var(--forest-soft);color:var(--forest-d)}
-.ptab.on{background:var(--forest);border-color:var(--forest-d);color:#fff;box-shadow:0 8px 16px -10px rgba(31,93,69,.9)}
+.ptab.on{background:var(--forest);border-color:var(--forest-d);color:#fff;box-shadow:0 8px 16px -10px rgba(30,58,95,.9)}
 .ptab .pti{font-size:14px;line-height:1}
 @media(max-width:480px){.ptabs{padding:2px 14px 8px}}
 /* 홈 5탭 카드 */
 .tabgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 22px}
 @media(min-width:760px){.tabgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.tabcard{display:flex;flex-direction:column;gap:3px;background:#fff;border:1px solid var(--border);border-radius:15px;padding:14px 16px 12px;text-decoration:none;box-shadow:0 1px 2px rgba(23,33,28,.03);transition:transform .15s,border-color .15s,box-shadow .15s;min-width:0}
-.tabcard:hover{transform:translateY(-1px);border-color:#8CC3A5;box-shadow:0 14px 28px -22px rgba(31,93,69,.7)}
+.tabcard{display:flex;flex-direction:column;gap:3px;background:#fff;border:1px solid var(--border);border-radius:15px;padding:14px 16px 12px;text-decoration:none;box-shadow:0 1px 2px rgba(22,35,58,.03);transition:transform .15s,border-color .15s,box-shadow .15s;min-width:0}
+.tabcard:hover{transform:translateY(-1px);border-color:#9AB6D6;box-shadow:0 14px 28px -22px rgba(30,58,95,.7)}
 .tabcard .tc-t{font-size:15.5px;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:6px}
 .tabcard .tc-n{font-size:13px;font-weight:800;color:var(--forest-d)}
 .tabcard .tc-d{font-size:11.5px;color:var(--muted);font-weight:600;line-height:1.5}
@@ -79,12 +79,12 @@ EXTRA_CSS = r"""
 .ic-chip{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;border:1px solid var(--border);background:#F8FAFC;color:#475569;border-radius:999px;padding:1px 8px;line-height:1.7;white-space:nowrap}
 .ic-chip.on{background:var(--forest-soft);border-color:var(--forest-line);color:var(--forest-d)}
 .ic-chip.off{background:#F1F5F9;color:#94A3B8}
-.ic-meter{height:5px;border-radius:99px;background:#ECE8DD;margin-top:6px;overflow:hidden}
-.ic-meter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8CC3A5,#2B7559)}
+.ic-meter{height:5px;border-radius:99px;background:#E5ECF5;margin-top:6px;overflow:hidden}
+.ic-meter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#9AB6D6,#294E7E)}
 .ic-status{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;line-height:1.7;white-space:nowrap}
 .ic-status.open{background:var(--good-bg);border:1px solid var(--good-line);color:var(--good)}
 .ic-status.closed{background:#F1F5F9;border:1px solid #E2E8F0;color:#64748B}
-.dlg-meal-day{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:0 0 8px;background:#FBFAF6}
+.dlg-meal-day{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:0 0 8px;background:#F8FAFC}
 .dlg-meal-day h4{margin:0 0 4px;font-size:13px;font-weight:800;color:var(--forest-d);display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
 .dlg-meal-day h4 small{font-size:11.5px;font-weight:600;color:var(--muted)}
 .dlg-meal-row{font-size:12.5px;color:#334155;line-height:1.8;margin-top:3px}
@@ -96,20 +96,20 @@ EXTRA_CSS = r"""
 .sched-item .sd{flex:0 0 auto;font-weight:800;color:var(--forest-d);font-variant-numeric:tabular-nums;min-width:78px}
 .sched-item .sn{font-weight:700;color:var(--ink);word-break:keep-all}
 .sched-item .sg{color:var(--muted);font-size:11px;font-weight:600}
-.sched-item.major{border-color:var(--forest-line);background:linear-gradient(90deg,#EEF6F1,#fff)}
+.sched-item.major{border-color:var(--forest-line);background:linear-gradient(90deg,#EDF3FA,#fff)}
 .sched-item .sbtr{font-size:10.5px;font-weight:800;color:#92400E;background:#FEF3C7;border-radius:4px;padding:0 5px;line-height:1.7}
 .sched-item.past{opacity:.55}
 .tab-cta{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
 .tab-cta a{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid var(--forest-line);background:var(--forest-soft);color:var(--forest-d);font-size:13px;font-weight:800;text-decoration:none}
 .tab-cta a:hover{background:var(--forest-bg)}
 /* 알레르기 번호 배지(옅게) + 툴팁 */
-.al{position:relative;display:inline-block;margin-left:2px;padding:0 3px;font-size:10px;font-weight:700;color:#3A6552;background:#EDF4EF;border:1px solid #D3E2D8;border-radius:4px;line-height:1.6;vertical-align:1px;cursor:help}
+.al{position:relative;display:inline-block;margin-left:2px;padding:0 3px;font-size:10px;font-weight:700;color:#3A537A;background:#EDF2F9;border:1px solid #D3DFED;border-radius:4px;line-height:1.6;vertical-align:1px;cursor:help}
 .al.hit{color:#B45309;background:#FEF3C7;border-color:#F5C97A;font-weight:800}
-.al::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%) scale(.96);white-space:nowrap;background:#1F2D27;color:#fff;font-size:11px;font-weight:700;line-height:1.5;padding:4px 8px;border-radius:7px;box-shadow:0 6px 16px -8px rgba(0,0,0,.55);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s,transform .12s;z-index:9}
-.al::before{content:"";position:absolute;left:50%;bottom:calc(100% + 1px);transform:translateX(-50%);border:5px solid transparent;border-top-color:#1F2D27;opacity:0;visibility:hidden;transition:opacity .12s;z-index:9}
+.al::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%) scale(.96);white-space:nowrap;background:#16233B;color:#fff;font-size:11px;font-weight:700;line-height:1.5;padding:4px 8px;border-radius:7px;box-shadow:0 6px 16px -8px rgba(0,0,0,.55);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s,transform .12s;z-index:9}
+.al::before{content:"";position:absolute;left:50%;bottom:calc(100% + 1px);transform:translateX(-50%);border:5px solid transparent;border-top-color:#16233B;opacity:0;visibility:hidden;transition:opacity .12s;z-index:9}
 .al:hover::after,.al:focus::after,.al.open::after{opacity:1;visibility:visible;transform:translateX(-50%) scale(1)}
 .al:hover::before,.al:focus::before,.al.open::before{opacity:1;visibility:visible}
-.al:focus{outline:2px solid #2B7559;outline-offset:1px}
+.al:focus{outline:2px solid #294E7E;outline-offset:1px}
 .dish.warn{background:#FFF7E6;border-radius:4px;padding:0 3px}
 .warnic{font-size:10px;margin-right:1px}
 .ic-line.meal-warn{color:#92400E;background:#FFF7E6;border-radius:6px;padding:1px 5px}
@@ -138,7 +138,7 @@ EXTRA_CSS = r"""
 .dlg-dd{margin:-4px 0 8px}
 /* 학교알리미 공시·학급·시간표 */
 .si-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:8px;margin:6px 0 8px}
-.si-card{border:1px solid var(--border);border-radius:11px;padding:9px 11px;background:#FBFAF6;min-width:0}
+.si-card{border:1px solid var(--border);border-radius:11px;padding:9px 11px;background:#F8FAFC;min-width:0}
 .si-card .si-h{font-size:11.5px;font-weight:800;color:var(--forest-d);display:flex;gap:4px;align-items:center}
 .si-card .si-v{font-size:15px;font-weight:800;color:var(--ink);margin-top:2px;font-variant-numeric:tabular-nums;line-height:1.35;word-break:keep-all}
 .si-card .si-d{font-size:11.5px;color:var(--muted);font-weight:600;line-height:1.55;margin-top:2px;word-break:keep-all}
@@ -156,7 +156,7 @@ EXTRA_CSS = r"""
 .tt-tbl{border-collapse:collapse;width:100%;min-width:480px;font-size:11.5px}
 .tt-tbl th{width:30px;text-align:left;color:var(--forest-d);font-weight:800;padding:3px 4px;vertical-align:top}
 .tt-tbl td{padding:3px 4px;border-top:1px solid var(--border);vertical-align:top}
-.tt-sub{display:inline-block;background:#F4F7F5;border:1px solid #E1EAE4;border-radius:6px;padding:1px 6px;margin:1px 3px 1px 0;font-weight:700;color:#334155;white-space:nowrap}
+.tt-sub{display:inline-block;background:#F1F5FA;border:1px solid #DBE5F1;border-radius:6px;padding:1px 6px;margin:1px 3px 1px 0;font-weight:700;color:#334155;white-space:nowrap}
 .tt-p{color:var(--muted);font-weight:700;margin-right:2px;font-size:10px}
 .ic-line.si-mini{color:#334155}
 /* 🚸 안전·놀이터 (어린이보호구역·CCTV) */
@@ -355,14 +355,13 @@ SCHOOLS_JS = COMMON_JS + r"""
     var main=el('button','ac-main'); main.type='button'; main.setAttribute('aria-label', it.n+' 상세 보기');
     var top=el('div','ac-top'), bd=el('div','ac-badges');
     bd.appendChild(el('span','badge '+(KIND_CLS[it.k]||'k-etc'), it.k));
-    if(it.f) bd.appendChild(el('span','badge ghost', it.f));
-    if(it.cls && it.cls.n) bd.appendChild(el('span','badge ghost', it.cls.n+'학급'));
     if(it.sz) bd.appendChild(el('span','badge sz'+(it.sz.cy==='Y'?'':' no'), szBadge(it.sz)));
     var tm=todaysMeals(it), ns=nextSched(it);
     var right=el('span','ac-price'+(tm?'':' unknown'), tm ? ('🍱 '+(tm[0][1]?Math.round(Number(tm[0][1]))+' kcal':MEAL_NM[tm[0][0]])) : (ns?('📅 '+mdDisp(ns[0])):''));
     top.appendChild(bd); top.appendChild(right); main.appendChild(top);
     main.appendChild(el('div','ac-name', it.n));
-    var meta=[]; if(it.c) meta.push(it.c); if(it.y) meta.push(it.y); if(it.o) meta.push(it.o);
+    var meta=[]; if(it.f) meta.push(it.f); if(it.c) meta.push(it.c); if(it.o) meta.push(it.o);
+    if(it.cls && it.cls.n) meta.push(it.cls.n+'학급');
     main.appendChild(el('div','ac-meta', meta.join(' · ')||it.a));
     main.appendChild(el('div','ac-addr', it.a||''));
     if(tm){
@@ -371,9 +370,8 @@ SCHOOLS_JS = COMMON_JS + r"""
       main.appendChild(el('div','ic-line'+(hit?' meal-warn':''), '오늘 '+MEAL_NM[tm[0][0]]+' · '+parts.join(' · ')+(ds.length>lim?' 외 '+(ds.length-lim)+'가지':'')));
     }
     if(ns){ main.appendChild(el('div','ic-line', '📅 '+mdDisp(ns[0])+(ns[1]!==ns[0]?'~'+mdDisp(ns[1]):'')+' · '+ns[2])); }
-    var dds=upcomingDD(it,2,true);
+    var dds=upcomingDD(it,1,true);
     if(dds.length){ var dr=el('div','dd-row'); dds.forEach(function(x){ dr.appendChild(el('span','dd '+x.k+(x.ongoing?' today':''), x.ic+' '+x.ev[2]+' '+x.label)); }); main.appendChild(dr); }
-    if(it.si && it.si.st){ main.appendChild(el('div','ic-line si-mini', '📊 학생 '+fn(it.si.st[0])+'명 · 학급 '+fn(it.si.st[1])+' · 교원 '+(it.si.tc?it.si.tc.t:it.si.st[3])+'명')); }
     main.addEventListener('click', function(){ openDetail(it); });
     art.appendChild(main);
     var acts=el('div','ac-acts');
@@ -1318,11 +1316,9 @@ KIDS_JS = COMMON_JS + r"""
     var main=el('button','ac-main'); main.type='button'; main.setAttribute('aria-label', it.n+' 상세 보기');
     var top=el('div','ac-top'), bd=el('div','ac-badges');
     bd.appendChild(el('span','badge '+(EST_CLS[estGroup(it)]||'k-etc'), it.est||'유치원'));
-    var c0=coords(); if(c0&&it.lat&&it.lng){ var dd0=dist(it,c0); if(dd0<1e8) bd.appendChild(el('span','badge dist','📍 '+(dd0<1?(Math.round(dd0*1000)+'m'):(dd0.toFixed(1)+'km')))); }
-    var ft=flags(it);
-    if(ft.indexOf('bus')>=0) bd.appendChild(el('span','badge ghost','통학차량'));
-    if(ft.indexOf('aft')>=0) bd.appendChild(el('span','badge ghost','방과후'));
     if(it.sz) bd.appendChild(el('span','badge sz'+(it.sz.cy==='Y'?'':' no'), szBadge(it.sz)));
+    var ft=flags(it); var c0=coords(), distTxt='';
+    if(c0&&it.lat&&it.lng){ var dd0=dist(it,c0); if(dd0<1e8) distTxt='📍 '+(dd0<1?(Math.round(dd0*1000)+'m'):(dd0.toFixed(1)+'km'))+' · '; }
     top.appendChild(bd);
     top.appendChild(el('span','ac-price', '정원 '+Number(it.prm||0).toLocaleString('ko-KR')+' · 원아 '+ppTotal(it).toLocaleString('ko-KR')));
     main.appendChild(top);
@@ -1332,15 +1328,9 @@ KIDS_JS = COMMON_JS + r"""
     if((ppp[3]||0)>0) segs.push('혼합 '+ppp[3]);
     if((ppp[4]||0)>0) segs.push('특수 '+ppp[4]);
     var ageMeta = segs.length ? (segs.join(' · ')+'명') : ('원아 '+ppTotal(it).toLocaleString('ko-KR')+'명');
-    main.appendChild(el('div','ac-meta', '학급 '+clTotal(it)+'개 · '+ageMeta));
+    var badgeTxt=[]; if(ft.indexOf('bus')>=0) badgeTxt.push('통학차량'); if(ft.indexOf('aft')>=0) badgeTxt.push('방과후');
+    main.appendChild(el('div','ac-meta', distTxt+'학급 '+clTotal(it)+'개 · '+ageMeta+' · 충원율 '+fillRate(it)+'%'+(badgeTxt.length?' · '+badgeTxt.join(' · '):'')));
     main.appendChild(el('div','ac-addr', it.a||''));
-    var meter=el('div','ic-meter'); var bar=document.createElement('i'); bar.style.width=Math.min(100, fillRate(it))+'%'; meter.appendChild(bar); main.appendChild(meter);
-    var chips=el('div','ic-chips');
-    chips.appendChild(el('span','ic-chip on' ,'충원율 '+fillRate(it)+'%'));
-    if(ft.indexOf('meal')>=0) chips.appendChild(el('span','ic-chip','급식 '+(it.ml?it.ml.k:0)+'명'));
-    if(ft.indexOf('sp')>=0) chips.appendChild(el('span','ic-chip','특수학급'));
-    if(it.t) chips.appendChild(el('span','ic-chip', it.t));
-    main.appendChild(chips);
     main.addEventListener('click', function(){ openDetail(it); });
     art.appendChild(main);
     var acts=el('div','ac-acts');
@@ -1673,12 +1663,12 @@ LIB_JS = COMMON_JS + r"""
     var top=el('div','ac-top'), bd=el('div','ac-badges');
     bd.appendChild(el('span','badge '+(TYPE_CLS[group(it.tp)]||'k-lib'), it.tp||'도서관'));
     var st=status(it); bd.appendChild(el('span','ic-status '+st.cls, st.txt));
-    var c0=coords(); if(c0&&it.lat&&it.lng){ var dd0=dist(it,c0); if(dd0<1e8) bd.appendChild(el('span','badge dist','📍 '+(dd0<1?(Math.round(dd0*1000)+'m'):(dd0.toFixed(1)+'km')))); }
+    var c0=coords(), distTxt=''; if(c0&&it.lat&&it.lng){ var dd0=dist(it,c0); if(dd0<1e8) distTxt='📍 '+(dd0<1?(Math.round(dd0*1000)+'m'):(dd0.toFixed(1)+'km'))+' · '; }
     top.appendChild(bd);
     top.appendChild(el('span','ac-price', '열람석 '+Number(it.se||0).toLocaleString('ko-KR')+'석'));
     main.appendChild(top);
     main.appendChild(el('div','ac-name', it.n));
-    main.appendChild(el('div','ac-meta', '평일 '+(hours(it)||'-')+' · 토 '+satTxt(it)+' · 장서 '+Number(it.bk||0).toLocaleString('ko-KR')+'권'));
+    main.appendChild(el('div','ac-meta', distTxt+'평일 '+(hours(it)||'-')+' · 토 '+satTxt(it)+' · 장서 '+Number(it.bk||0).toLocaleString('ko-KR')+'권'));
     main.appendChild(el('div','ac-addr', it.a||''));
     if(it.cl) main.appendChild(el('div','ic-line','휴관일: '+it.cl));
     main.addEventListener('click', function(){ openDetail(it); });
@@ -1938,8 +1928,6 @@ CARE_JS = COMMON_JS + r"""
     var top=el('div','ac-top'), bd=el('div','ac-badges');
     bd.appendChild(el('span','badge '+(KIND_CLS[it.k]||'k-etc'), KIND_NM[it.k]||'시설'));
     if(it.k==="s"&&it.ft) bd.appendChild(el('span','badge ghost', it.ft));
-    if(it.k==="s"&&it.gb) bd.appendChild(el('span','badge ghost', it.gb));
-    if(it.k==="c"&&it.af!==undefined) bd.appendChild(el('span','badge ghost', '돌봄'));
     top.appendChild(bd);
     var c=coords(); if(c&&it.lat&&it.lng){ var dd=dist(it,c); if(dd<1e8) top.appendChild(el('span','ac-price dist', dd<1? (Math.round(dd*1000)+'m') : (dd.toFixed(1)+'km'))); }
     main.appendChild(top);
@@ -2246,11 +2234,6 @@ DOLBOM_JS = COMMON_JS + r"""
     var main=el('button','ac-main'); main.type='button'; main.setAttribute('aria-label', it.n+' 상세 보기');
     var top=el('div','ac-top'), bd=el('div','ac-badges');
     bd.appendChild(el('span','badge '+(KIND_CLS[it.k]||'k-etc'), KIND_NM[it.k]||'돌봄'));
-    if(it.k==="c"&&it.op) bd.appendChild(el('span','badge ghost', it.op));
-    if(it.k==="e"&&it.op) bd.appendChild(el('span','badge ghost', it.op));
-    if(it.k==="g"&&it.op) bd.appendChild(el('span','badge ghost', it.op));
-    if(it.k==="h"&&it.dt) bd.appendChild(el('span','badge ghost', it.dt));
-    if(it.k==="h"&&it.ft) bd.appendChild(el('span','badge ghost', it.ft));
     top.appendChild(bd);
     var c=coords(); if(c&&it.lat&&it.lng){ var dd=dist(it,c); if(dd<1e8) top.appendChild(el('span','ac-price dist', dd<1? (Math.round(dd*1000)+'m') : (dd.toFixed(1)+'km'))); }
     main.appendChild(top);
@@ -3040,12 +3023,12 @@ def tab_cards_html(counts: dict) -> str:
          f"전국 돌봄·아동센터 {counts.get('dolbom', 0):,}곳", "지역아동센터·초등돌봄교실·공동육아나눔터·틈새돌봄"),
         ("schools", "/schools/", "🏫", "학교·급식·학사",
          f"전국 초·중·고 {counts.get('schools', 0):,}곳", "오늘 급식 식단·학사일정·학부모 안내"),
-        ("kids", "/kids/", "🌱", "유치원",
+        ("kids", "/kids/", "🐥", "유치원",
          f"전국 유치원 {counts.get('kids', 0):,}곳", "정원·원아·통학차량·방과후 과정"),
         ("library", "/library/", "📚", "도서관·열람실",
          f"전국 도서관 {counts.get('library', 0):,}곳", "운영시간·휴관일·열람석·장서"),
         ("safety", "/safety/", "🚸", "안전·놀이터",
-         f"전국 어린이보호구역 {counts.get('safety', 0):,}곳", "스쿨존 CCTV·관할경찰서·도로폭·좌표"),
+         f"전국 스쿨존 {counts.get('safety', 0):,}곳", "어린이보호구역 CCTV·관할경찰서·도로폭·좌표"),
     ]
     out = []
     for key, href, icon, name, num, desc in cards:
