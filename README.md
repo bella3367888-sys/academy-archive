@@ -13,12 +13,19 @@
 | 🏫 학교·급식·학사 | `/schools/` · `/schools/{slug}.html` | NEIS `schoolInfo`·`mealServiceDietInfo`·`SchoolSchedule`·`classInfo`·`schoolMajorinfo`·`els/mis/his/spsTimetable` + 학교알리미 OpenAPI(정보공시 정형) | 학교 12,533곳 전국 · 학사일정 12,533곳(이번 달·다음 달, 시험·방학 D-day) · 급식 식단 전남·광주 1,132곳(이번 주, 알레르기 회피 체크·⚠️ 경고) · 학급 편성 12,413곳 · 학과 2,646교(고교 2,399/2,402) · 시간표(이번 주, 학년별 대표 학급) · 학교알리미 공시(학생·학급·교원·동아리·방과후·급식 운영·수업시수) 12,367곳 |
 | 🧸 유치원 | `/kids/` · `/kids/{slug}.html` | 유치원알리미 Open API `basicInfo2`·`schoolBus`·`afterSchoolPresent`·`teachersInfo`·`schoolMeal` | 전국 유치원 8,111곳 |
 | 📚 도서관·열람실 | `/library/` · `/library/{slug}.html` | 공공데이터포털 표준데이터 `tn_pubr_public_lbrry_api` | 전국 도서관 3,627곳 |
-| ⚽ 체육·돌봄 | `/care-sports/` · `/care-sports/{slug}.html` | 서울올림픽기념국민체육진흥공단 전국체육시설 정보(정상운영) + `tn_pubr_public_local_child_center_api`·`tn_pubr_public_teen_training_fclt_api` | 체육시설 117,958 · 지역아동센터 2,568 · 청소년수련시설 325 |
+| 🧸 돌봄·아동센터 | `/care/` · `/care/{slug}.html` | `tn_pubr_public_local_child_center_api`(중복 정리) + 학교알리미 `schoolinfo` 방과후(59) 초등돌봄교실 + 한국건강가정진흥원 전국 공동육아나눔터·아이돌봄서비스 제공기관 + 교육부 틈새돌봄(거점형) + `tn_pubr_public_teen_training_fclt_api`(중복 정리) | 돌봄·아동센터 9,628 (지역아동센터 2,488 · 초등돌봄교실 5,990 · 공동육아나눔터 430 · 아이돌봄서비스 232 · 틈새돌봄 164 · 청소년수련시설 324) |
+| ⚽ 체육시설 (구 탭·호환 유지) | `/care-sports/` · `/care-sports/{slug}.html` | 서울올림픽기념국민체육진흥공단 전국체육시설 정보(정상운영) + 지역아동센터·청소년수련시설(기존 데이터 유지) | 체육시설 117,958 · 지역아동센터 2,568 · 청소년수련시설 325 |
 
 - 공통: 상단 `ptabs`(5탭) · 모바일 하단 5탭 · 50px 큰 검색창(통합 검색 `AHub`: `data/search_hub.json`) ·
   `AGeo` 내 위치 기준 가까운 순(`data/regions_geo.json` — 235개 시군구 중심 좌표) · 시·군·구 235개 정적 페이지 + 지역 JSON lazy fetch.
 - 통합 검색: `search.js` 의 `ASearch`(학원 인덱스 `data/search_index.json`) + `AHub`(학교·유치원·도서관·체육돌봄 인덱스 `data/search_hub.json`).
-- 파일 수: 약 2,383개 (Cloudflare Pages 무료 한도 20,000개 이내), dist 약 157MB.
+- 파일 수: 약 2,855개 (Cloudflare Pages 무료 한도 20,000개 이내), dist 약 201MB.
+- 상단 탭 바: 🎓 학원·교습비 · 🧸 돌봄·아동센터 · 🏫 학교·급식·학사 · 🌱 유치원 · 📚 도서관·열람실 (5탭). 체육시설은 `/care-sports/` URL 로 호환 유지하며 돌봄 탭·홈에서 연결.
+
+### 🧸 돌봄·아동센터 전용 탭 (2026-12-21 신규)
+- `/care/` 전용 탭: 유형 칩(`전체` · `지역아동센터` · `초등돌봄교실` · `공동육아나눔터` · `아이돌봄서비스` · `틈새돌봄` · `청소년수련시설`) + 시·군·구 235개 지역 + 내 위치 가까운 순 + ★ 찜(`dolbom:…`) + 상세 모달(전화·주소·지도·운영시간·정원/인원).
+- 데이터: `python3 scripts/fetch_care_dolbom.py` → `data/dolbom_extra.json`(공동육아나눔터 430 · 아이돌봄서비스 232 · 틈새돌봄 164) + 기존 `child_centers.json`(중복 80건 정리 2,488) · `schoolinfo.json` 초등돌봄교실(5,990교) · `teen_facilities.json`(중복 1건 정리 324).
+- 지역아동센터 표준데이터 원본에 일부 시군구(예: 목포시)가 빠져 있어 해당 지역은 0곳으로 표시될 수 있습니다(원본 결측).
 
 ### 5탭 수집 스크립트
 ```bash
@@ -31,6 +38,7 @@ python3 scripts/fetch_timetable.py      # NEIS 시간표 els/mis/his/spsTimetabl
 python3 scripts/fetch_schoolinfo.py     # 학교알리미 OpenAPI 공시정보 (시도·시군구 파라미터 필수, 전남·광주 우선 → 전국)
 python3 scripts/fetch_kids.py           # 유치원알리미 공시정보 (전국 261개 시군구) → data/kinder.json
 python3 scripts/fetch_library.py        # 도서관·지역아동센터·청소년수련시설·전국체육시설 → data/*.json
+python3 scripts/fetch_care_dolbom.py    # 전국 공동육아나눔터·아이돌봄서비스 제공기관·틈새돌봄 파일데이터 → data/dolbom_extra.json
 python3 scripts/build_academy_site.py   # dist/ 5탭 전체 빌드 (build_extra.py 가 4개 탭 생성)
 ```
 

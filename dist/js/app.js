@@ -1,7 +1,7 @@
 /* 우리동네좋은학원 공용 앱 모듈 — 5탭 통합 ★ 찜·상담 메모, ⚖️ 나란히 비교함(최대 4곳), 하단 비교 바, 모달, 토스트.
    모든 페이지에서 같은 localStorage 키를 쓴다.
      aa_fav_v2  = { ["type:id"]: { it: snapshot, note: string, ts: number } }
-       type = academy | schools | kids | library | care  (다른 탭의 같은 id/이름과 충돌하지 않게 type+id 키)
+       type = academy | dolbom | schools | kids | library | care  (다른 탭의 같은 id/이름과 충돌하지 않게 type+id 키)
        이전 학원 전용 키 aa_fav_v1 은 처음 읽을 때 aa_fav_v2 의 academy:* 로 자동 이전한다.
      aa_cmp_v1  = [ snapshot, ... ]  (학원 나란히 비교, 최대 4곳)
    snapshot = {id,name,cat,type,k,course,dong,addr,phone,cap,tmin,tmax,t,tsrc,status,realm,med,slug,label,meta,href} */
@@ -10,12 +10,13 @@
   const FAV_KEY = 'aa_fav_v2', FAV_LEGACY_KEY = 'aa_fav_v1', CMP_KEY = 'aa_cmp_v1', MAX_CMP = 4;
   const FAV_TYPES = {
     academy: { label: '학원', icon: '🎓' },
+    dolbom: { label: '돌봄·아동센터', icon: '🧸' },
     schools: { label: '학교', icon: '🏫' },
-    kids: { label: '유치원', icon: '🧸' },
+    kids: { label: '유치원', icon: '🌱' },
     library: { label: '도서관', icon: '📚' },
-    care: { label: '체육·돌봄', icon: '⚽' }
+    care: { label: '체육시설', icon: '⚽' }
   };
-  const FAV_TYPE_ORDER = ['academy', 'schools', 'kids', 'library', 'care'];
+  const FAV_TYPE_ORDER = ['academy', 'dolbom', 'schools', 'kids', 'library', 'care'];
   const favType = t => FAV_TYPES[t] ? t : 'academy';
   const favKey = (type, id) => favType(type) + ':' + String(id == null ? '' : id);
   function pageType() {
@@ -23,6 +24,7 @@
     if (p.indexOf('/schools/') === 0) return 'schools';
     if (p.indexOf('/kids/') === 0) return 'kids';
     if (p.indexOf('/library/') === 0) return 'library';
+    if (p.indexOf('/care/') === 0) return 'dolbom';
     if (p.indexOf('/care-sports/') === 0) return 'care';
     return 'academy';
   }
@@ -248,7 +250,7 @@
     if (!favModal) {
       favModal = document.createElement('div');
       favModal.className = 'cmodal'; favModal.id = 'favModal'; favModal.hidden = true;
-      favModal.innerHTML = '<div class="cmodal-bg" data-close></div><div class="cmodal-panel" role="dialog" aria-modal="true" aria-label="찜한 곳 모아보기 (학원·학교·유치원·도서관·체육·돌봄)">' +
+      favModal.innerHTML = '<div class="cmodal-bg" data-close></div><div class="cmodal-panel" role="dialog" aria-modal="true" aria-label="찜한 곳 모아보기 (학원·돌봄·학교·유치원·도서관·체육)">' +
         '<div class="cmodal-head"><h3>★ 찜한 곳 <span class="cmodal-n" id="favModalN"></span></h3><button type="button" class="cmodal-x" data-close aria-label="닫기">✕</button></div>' +
         '<div class="cmodal-body" id="favModalBody"></div></div>';
       document.body.appendChild(favModal);
@@ -367,7 +369,7 @@
     favModal.querySelector('#favModalN').textContent = list.length ? list.length + '곳' : '';
     const body = favModal.querySelector('#favModalBody');
     if (!list.length) {
-      body.innerHTML = '<div class="empty"><span class="empty-ic">★</span><b>아직 찜한 곳이 없어요</b><small>목록이나 상세 화면에서 ★ 찜을 누르면 여기에 모여요.<br>학원·학교·유치원·도서관·체육·돌봄을 한곳에서 모아 볼 수 있어요.</small></div>';
+      body.innerHTML = '<div class="empty"><span class="empty-ic">★</span><b>아직 찜한 곳이 없어요</b><small>목록이나 상세 화면에서 ★ 찜을 누르면 여기에 모여요.<br>학원·돌봄·학교·유치원·도서관·체육시설을 한곳에서 모아 볼 수 있어요.</small></div>';
       return;
     }
     const counts = {}; FAV_TYPE_ORDER.forEach(t => { counts[t] = 0; });

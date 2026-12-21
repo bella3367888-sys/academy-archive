@@ -1,0 +1,35 @@
+{
+ "fetched_at": "2026-12-21 14:37:17",
+ "total": 826,
+ "by_type": {
+  "g": 430,
+  "p": 232,
+  "h": 164
+ },
+ "sources": [
+  {
+   "key": "g",
+   "pk": "15055830",
+   "title": "한국건강가정진흥원_전국 공동육아나눔터 기관현황",
+   "url": "https://www.data.go.kr/data/15055830/fileData.do",
+   "rows": 430,
+   "file": "공동육아나눔터_전국.csv"
+  },
+  {
+   "key": "p",
+   "pk": "15063160",
+   "title": "한국건강가정진흥원_아이돌봄서비스제공기관",
+   "url": "https://www.data.go.kr/data/15063160/fileData.do",
+   "rows": 232,
+   "file": "아이돌봄서비스제공기관_전국.csv"
+  },
+  {
+   "key": "h",
+   "pk": "15179430",
+   "title": "교육부_시도별 거점형 돌봄 기관 현황_틈새돌봄",
+   "url": "https://www.data.go.kr/data/15179430/fileData.do",
+   "rows": 164,
+   "file": "틈새돌봄_전국.csv"
+  }
+ ]
+}

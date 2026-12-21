@@ -31,10 +31,12 @@ SCHOOLS_DIR = DIST / "schools"
 KIDS_DIR = DIST / "kids"
 LIB_DIR = DIST / "library"
 CARE_DIR = DIST / "care-sports"
+DOLBOM_DIR = DIST / "care"
 D_SCHOOLS = DATA / "schools"
 D_KIDS = DATA / "kids"
 D_LIB = DATA / "library"
 D_CARE = DATA / "care"
+D_DOLBOM = DATA / "dolbom"
 
 SIDO_ORDER = base.SIDO_ORDER
 SIDO_SHORT = base.SIDO_SHORT
@@ -68,6 +70,7 @@ EXTRA_CSS = r"""
 .k-spec{background:#B45309;color:#fff}.k-etc{background:#64748B;color:#fff}
 .k-kids{background:#DB2777;color:#fff}.k-lib{background:#0369A1;color:#fff}
 .k-sport{background:#15803D;color:#fff}.k-child{background:#B45309;color:#fff}.k-teen{background:#6D28D9;color:#fff}
+.k-dol-c{background:#B45309;color:#fff}.k-dol-e{background:#0E7490;color:#fff}.k-dol-g{background:#BE185D;color:#fff}.k-dol-p{background:#4D7C0F;color:#fff}.k-dol-h{background:#7C3AED;color:#fff}.k-dol-t{background:#6D28D9;color:#fff}
 .ic-line{font-size:12.5px;color:#334155;margin-top:3px;line-height:1.55;word-break:keep-all}
 .ic-line b{font-weight:800;color:var(--forest-d)}
 .ic-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
@@ -966,7 +969,7 @@ def _schools_index_page(reg_rows, stats, ordered_slugs, coords, today, total, up
             f'<span>전국 학교 <b>{total:,}</b>곳</span><span>초 · 중 · 고 <b>{kinds.get("초등학교", 0):,} · {kinds.get("중학교", 0):,} · {kinds.get("고등학교", 0):,}</b></span>'
             f'<span>급식 식단 <b>{with_meal:,}</b>곳</span><span>학사일정 <b>{total:,}</b>곳</span><span>학급 편성 <b>{with_cls:,}</b>곳</span><span>시간표 <b>{with_tt:,}</b>곳</span><span>학교알리미 공시 <b>{with_si:,}</b>곳</span></div>'
             f'<div class="tab-cta"><a href="/schools/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 학교 보기</a>'
-            f'<a href="/">🎓 학원·교습비 탭</a><a href="/kids/">🧸 유치원 탭</a><a href="/library/">📚 도서관 탭</a><a href="/care-sports/">⚽ 체육·돌봄 탭</a></div>')
+            f'<a href="/">🎓 학원·교습비 탭</a><a href="/care/">🧸 돌봄·아동센터 탭</a><a href="/kids/">🌱 유치원 탭</a><a href="/library/">📚 도서관 탭</a></div>')
     body_extra = f'{up_html}{base.ad_slot("Google AdSense 광고 영역 (학교 메인)")}'
     faq = [
         ("급식 식단은 어디까지 볼 수 있나요?",
@@ -1368,7 +1371,7 @@ def build_kids(coords, ordered_slugs, today) -> dict:
             f'<p class="lead">전국 <b class="num">{len(rows):,}곳</b> 유치원의 설립유형(공립·사립·병설·단설), 학급·정원·원아 수, 통학차량·방과후 과정·급식·교직원 현황을 시·군·구별로 비교하세요. 내 위치 기준 가까운 순으로 찾을 수 있습니다.</p>'
             f'<div class="quick-stats num"><span>전국 유치원 <b>{len(rows):,}</b>곳</span><span>공립 <b>{est_all.get("공립", 0):,}</b> · 사립 <b>{est_all.get("사립", 0):,}</b></span>'
             f'<span>인가정원 <b>{prm_all:,}</b>명 · 원아 <b>{pp_all:,}</b>명</span><span>통학차량 <b>{bus_all:,}</b>곳 · 방과후 <b>{aft_all:,}</b>곳</span></div>'
-            f'<div class="tab-cta"><a href="/kids/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 유치원 보기</a><a href="/schools/">🏫 학교·급식·학사 탭</a><a href="/">🎓 학원·교습비 탭</a><a href="/library/">📚 도서관 탭</a><a href="/care-sports/">⚽ 체육·돌봄 탭</a></div>')
+            f'<div class="tab-cta"><a href="/kids/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 유치원 보기</a><a href="/schools/">🏫 학교·급식·학사 탭</a><a href="/care/">🧸 돌봄·아동센터 탭</a><a href="/">🎓 학원·교습비 탭</a><a href="/library/">📚 도서관 탭</a></div>')
     faq = [
         ("유치원 정보는 어디서 가져오나요?", "<p>교육부 유치원알리미(e-childschoolinfo.moe.go.kr)가 공개하는 <b>유치원 공시정보 Open API</b>에서 기본현황·통학차량·방과후 과정·교직원·급식 운영 현황을 받아 정리했습니다.</p>"),
         ("공립(병설)과 공립(단설)은 무엇이 다른가요?", "<p><b>단설</b>은 유치원 단독 시설, <b>병설</b>은 초등학교에 함께 설치된 공립유치원입니다. 병설유치원은 초등학교의 급식·시설을 함께 쓰는 경우가 많습니다.</p>"),
@@ -1647,7 +1650,7 @@ def build_library(coords, ordered_slugs, today) -> dict:
             f'<p class="lead">전국 <b class="num">{len(rows):,}곳</b> 공공·작은·어린이도서관의 평일·토요일·공휴일 운영시간, 휴관일, 열람좌석 수, 장서 수, 대출 규정을 시·군·구별로 확인하세요. 시험기간 열람실 찾기에 좋습니다.</p>'
             f'<div class="quick-stats num"><span>전국 도서관 <b>{len(rows):,}</b>곳</span><span>공공 <b>{g_all.get("공공도서관", 0):,}</b> · 작은 <b>{g_all.get("작은도서관", 0):,}</b> · 어린이 <b>{g_all.get("어린이도서관", 0):,}</b></span>'
             f'<span>열람좌석 <b>{seats_all:,}</b>석</span><span>장서 <b>{books_all:,}</b>권</span></div>'
-            f'<div class="tab-cta"><a href="/library/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 도서관 보기</a><a href="/schools/">🏫 학교·급식·학사 탭</a><a href="/kids/">🧸 유치원 탭</a><a href="/care-sports/">⚽ 체육·돌봄 탭</a></div>')
+            f'<div class="tab-cta"><a href="/library/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 도서관 보기</a><a href="/schools/">🏫 학교·급식·학사 탭</a><a href="/care/">🧸 돌봄·아동센터 탭</a><a href="/kids/">🌱 유치원 탭</a></div>')
     faq = [
         ("열람실 좌석이 많은 도서관은 어디서 찾나요?", "<p>지역 페이지의 정렬을 <b>열람석 많은순</b>으로 바꾸면 열람좌석이 많은 도서관부터 볼 수 있습니다. 카드의 열람석 수·평일 운영시간을 함께 확인하세요.</p>"),
         ("공공도서관과 작은도서관은 어떻게 다른가요?", "<p><b>공공도서관</b>은 지방자치단체가 운영하는 도서관으로 장서·열람석이 많고, <b>작은도서관</b>은 주민·단체가 운영하는 소규모 도서관입니다.</p>"),
@@ -1871,6 +1874,7 @@ def build_care(coords, ordered_slugs, today) -> dict:
       <li><b>📍 내 위치 가까운 순</b> 정렬은 브라우저 위치(허용한 경우) 또는 시·군·구 중심 좌표를 기준으로 계산합니다.</li>
     </ul>
   </details>
+  <div class="tab-cta"><a href="/care/{slug}.html">🧸 {E(sigungu)} 돌봄·아동센터 전용 탭 보기</a></div>
 </section>
 {related}
 <p class="note" style="margin-top:22px;">* 전국체육시설 정보(서울올림픽기념국민체육진흥공단)·전국지역아동센터표준데이터·전국청소년수련시설표준데이터(공공데이터포털) 기준입니다. 운영·모집 여부는 시설에 직접 확인해 주세요.</p>
@@ -1918,7 +1922,7 @@ def build_care(coords, ordered_slugs, today) -> dict:
             f'<p class="lead">전국 정상운영 체육시설 <b class="num">{len(sports):,}곳</b>(태권도·수영·당구장·헬스·골프 등), 지역아동센터 <b class="num">{len(child):,}곳</b>, 청소년수련시설 <b class="num">{len(teen):,}곳</b>을 시·군·구별로 찾아보세요. 내 위치 기준 가까운 순 정렬을 지원합니다.</p>'
             f'<div class="quick-stats num"><span>체육시설 <b>{len(sports):,}</b>곳</span><span>지역아동센터 <b>{len(child):,}</b>곳</span><span>청소년수련시설 <b>{len(teen):,}</b>곳</span>'
             f'<span>태권도 <b>{ft_all.get("태권도", 0):,}</b> · 당구장 <b>{ft_all.get("당구장", 0):,}</b> · 체력단련장 <b>{ft_all.get("체력단련장", 0):,}</b></span></div>'
-            f'<div class="tab-cta"><a href="/care-sports/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 체육·돌봄 보기</a><a href="/schools/">🏫 학교·급식·학사 탭</a><a href="/kids/">🧸 유치원 탭</a><a href="/library/">📚 도서관 탭</a></div>')
+            f'<div class="tab-cta"><a href="/care-sports/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 체육·돌봄 보기</a><a href="/care/{base.region_slug("전라남도", "목포시")}.html">🧸 돌봄·아동센터 전용 탭</a><a href="/schools/">🏫 학교·급식·학사 탭</a><a href="/kids/">🌱 유치원 탭</a><a href="/library/">📚 도서관 탭</a></div>')
     faq = [
         ("체육시설에는 어떤 곳이 있나요?", f"<p>태권도·합기도·권투 같은 체육도장, 수영·헬스(체력단련장)·당구장·골프연습장·스크린골프·축구장·간이운동장 등이 포함됩니다. 폐업 시설은 빼고 <b>정상운영</b> 시설만 담았습니다.</p>"),
         ("내 위치에서 가까운 순으로 보려면?", "<p>페이지의 정렬을 <b>📍 내 위치 가까운 순</b>으로 바꾸면 됩니다. 브라우저 위치 권한을 허용했다면 현재 좌표 기준 거리, 허용하지 않았다면 시·군·구 중심 좌표 기준으로 정렬합니다.</p>"),
@@ -1943,6 +1947,393 @@ def build_care(coords, ordered_slugs, today) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# /care/ — 🧸 돌봄·아동센터 (지역아동센터 · 초등돌봄교실 · 공동육아나눔터 · 아이돌봄서비스 · 틈새돌봄 · 청소년수련시설)
+# ---------------------------------------------------------------------------
+DOLBOM_KINDS = [
+    ("c", "지역아동센터"),
+    ("e", "초등돌봄교실"),
+    ("g", "공동육아나눔터"),
+    ("p", "아이돌봄서비스"),
+    ("h", "틈새돌봄"),
+    ("t", "청소년수련시설"),
+]
+DOLBOM_KIND_NM = dict(DOLBOM_KINDS)
+DOLBOM_KIND_ORDER = {k: i for i, (k, _n) in enumerate(DOLBOM_KINDS)}
+
+DOLBOM_JS = COMMON_JS + r"""
+(function(){
+  var CFG = window.__DOLBOM__ || {};
+  var ITEMS=[], VIEW=[], shown=0, PAGE=30, cur=null;
+  var state={ q:"", kind:"ALL", sort:"name" };
+  var $ = function(s){ return document.querySelector(s); };
+  var KIND_CLS={ c:"k-dol-c", e:"k-dol-e", g:"k-dol-g", p:"k-dol-p", h:"k-dol-h", t:"k-dol-t" };
+  var KIND_NM={ c:"지역아동센터", e:"초등돌봄교실", g:"공동육아나눔터", p:"아이돌봄서비스", h:"틈새돌봄", t:"청소년수련시설" };
+  var FAV_TYPE = "dolbom";
+  function num(v){ return Number(v||0); }
+  function subName(it){
+    if(it.k==="c") return (it.op||'지역아동센터')+' 운영';
+    if(it.k==="e") return '초등돌봄교실 · '+(it.op?it.op+' ':'')+'오후 '+num(it.ec&&it.ec[0])+'실';
+    if(it.k==="g") return '공동육아나눔터 · 운영 '+(it.op||'-');
+    if(it.k==="p") return '아이돌봄서비스 제공기관';
+    if(it.k==="h") return '틈새돌봄 · '+(it.dt||'')+(it.ft?(' · '+it.ft):'');
+    return (it.og?it.og+' 운영':'청소년수련시설');
+  }
+  function line(it){
+    if(it.k==="c") return '정원 '+num(it.ca)+'명 · 현원 '+num(it.nw)+'명 · 종사자 '+num(it.st)+'명';
+    if(it.k==="e") return '오후돌봄 '+num(it.ec&&it.ec[0])+'실/'+num(it.ec&&it.ec[1])+'명'+(it.ec&&it.ec[2]?(' · 저녁 '+num(it.ec[2])+'실/'+num(it.ec[3])+'명'):' · 저녁돌봄 없음');
+    if(it.k==="g") return '공동육아나눔터'+(it.op?(' · 운영 '+it.op):'');
+    if(it.k==="p") return '대표번호 '+(it.t||'미등록')+(it.fx?(' · 팩스 '+it.fx):'');
+    if(it.k==="h") return '틈새돌봄'+(it.dt?(' · '+it.dt):'')+(it.ft?(' · '+it.ft):'')+(it.fd?(' · '+it.fd):'');
+    return (it.mf?it.mf.slice(0,60):'청소년 수련·문화 시설');
+  }
+  function hay(it){ return (it.n+" "+(it.a||"")+" "+(KIND_NM[it.k]||"")+" "+(it.op||"")+" "+(it.og||"")+" "+(it.dt||"")+" "+(it.ft||"")+" "+(it.fd||"")+" "+(it.t||"")).toLowerCase(); }
+  function favSnap(it){
+    var cat=KIND_NM[it.k]||"돌봄";
+    var typ=(it.k==="h"?(it.dt||"틈새돌봄"):(it.k==="g"?"공동육아나눔터":(it.k==="t"?(it.og||"청소년수련시설"):(it.op||KIND_NM[it.k]||""))));
+    return { k:FAV_TYPE, id:it.i, name:it.n, cat:cat, type:typ, meta:line(it), addr:it.a||"", phone:it.t||"", href:location.pathname+"#"+encodeURIComponent(it.i), label:(CFG.sido||"")+" "+(CFG.sigungu||"") };
+  }
+  function toggleFav(it){ if(window.AStore) AStore.toggleFav(favSnap(it)); }
+  var listEl=$("#list"), moreEl=$("#more"), emptyEl=$("#empty"), skelEl=$("#skeleton"), countEl=$("#resultCount"), qEl=$("#q"), sortEl=$("#sort"), resetEl=$("#resetBtn");
+  function coords(){var G=window.AGeo; if(G){ var c=G.coords(); if(c) return {lat:c.lat, lng:c.lng}; } if(CFG.lat&&CFG.lng) return {lat:CFG.lat, lng:CFG.lng}; return null; }
+  function dist(it, c){ if(!c||!it.lat||!it.lng) return 1e9; var R=6371, r=Math.PI/180, dp=(it.lat-c.lat)*r, dl=(it.lng-c.lng)*r, a=Math.sin(dp/2)*Math.sin(dp/2)+Math.cos(c.lat*r)*Math.cos(it.lat*r)*Math.sin(dl/2)*Math.sin(dl/2); return 2*R*Math.asin(Math.sqrt(a)); }
+  function match(it){
+    if(state.kind!=="ALL" && it.k!==state.kind) return false;
+    if(state.q){ var ks=state.q.toLowerCase().split(/\s+/).filter(Boolean); for(var i=0;i<ks.length;i++) if(it._hay.indexOf(ks[i])<0) return false; }
+    return true;
+  }
+  function sortList(arr){ var s=state.sort, c=coords(); return arr.sort(function(x,y){
+    if(s==="dist"){ var d=dist(x,c)-dist(y,c); if(Math.abs(d)>1) return d; }
+    return x.n.localeCompare(y.n,'ko'); }); }
+  function card(it){
+    var art=el('article','ac-card'); art.setAttribute('data-id', it.i);
+    var main=el('button','ac-main'); main.type='button'; main.setAttribute('aria-label', it.n+' 상세 보기');
+    var top=el('div','ac-top'), bd=el('div','ac-badges');
+    bd.appendChild(el('span','badge '+(KIND_CLS[it.k]||'k-etc'), KIND_NM[it.k]||'돌봄'));
+    if(it.k==="c"&&it.op) bd.appendChild(el('span','badge ghost', it.op));
+    if(it.k==="e"&&it.op) bd.appendChild(el('span','badge ghost', it.op));
+    if(it.k==="g"&&it.op) bd.appendChild(el('span','badge ghost', it.op));
+    if(it.k==="h"&&it.dt) bd.appendChild(el('span','badge ghost', it.dt));
+    if(it.k==="h"&&it.ft) bd.appendChild(el('span','badge ghost', it.ft));
+    top.appendChild(bd);
+    var c=coords(); if(c&&it.lat&&it.lng){ var dd=dist(it,c); if(dd<1e8) top.appendChild(el('span','ac-price dist', dd<1? (Math.round(dd*1000)+'m') : (dd.toFixed(1)+'km'))); }
+    main.appendChild(top);
+    main.appendChild(el('div','ac-name', it.n));
+    main.appendChild(el('div','ac-meta', subName(it)));
+    main.appendChild(el('div','ic-line', line(it)));
+    main.appendChild(el('div','ac-addr', it.a||''));
+    main.addEventListener('click', function(){ openDetail(it); });
+    art.appendChild(main);
+    var acts=el('div','ac-acts');
+    var favB=el('button','act-btn fav'); favB.type='button'; favB.setAttribute('data-fav-toggle', it.i); favB.setAttribute('data-fav-type', FAV_TYPE); favB.setAttribute('aria-pressed','false'); favB.textContent='☆ 찜';
+    favB.addEventListener('click', function(e){ e.stopPropagation(); toggleFav(it); });
+    acts.appendChild(favB);
+    if(it.t){ var tel=el('a','act-btn','📞 '+it.t); tel.href='tel:'+it.t.replace(/[^\d+]/g,''); acts.appendChild(tel); }
+    var go=el('button','act-btn go','상세 →'); go.type='button'; go.addEventListener('click', function(){ openDetail(it); }); acts.appendChild(go);
+    art.appendChild(acts);
+    return art;
+  }
+  function render(reset){ if(reset){ listEl.textContent=''; shown=0; }
+    var frag=document.createDocumentFragment(), end=Math.min(shown+PAGE, VIEW.length);
+    for(var i=shown;i<end;i++) frag.appendChild(card(VIEW[i]));
+    listEl.appendChild(frag); shown=end;
+    if(window.AStore) AStore.syncFavButtons(listEl);
+    if(shown<VIEW.length){ moreEl.style.display='block'; moreEl.textContent='더 보기 ('+(VIEW.length-shown).toLocaleString('ko-KR')+'곳 남음)'; } else moreEl.style.display='none';
+    emptyEl.style.display=VIEW.length?'none':'flex'; }
+  function chipStates(){ document.querySelectorAll('.fbtn').forEach(function(b){ var on=b.getAttribute('data-kind')===state.kind; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on?'true':'false'); });
+    if(sortEl.value!==state.sort) sortEl.value=state.sort; resetEl.hidden=!(state.q||state.kind!=='ALL'); }
+  function syncUrl(){ var p=new URLSearchParams(); if(state.q)p.set('q',state.q); if(state.kind!=='ALL')p.set('kind',state.kind); if(state.sort!=='name')p.set('sort',state.sort);
+    var qs=p.toString(); try{ history.replaceState(null,'', location.pathname+(qs?'?'+qs:'')+(location.hash||'')); }catch(e){} }
+  function apply(reset){ VIEW=sortList(ITEMS.filter(match)); if(reset!==false) render(true); countEl.textContent=VIEW.length.toLocaleString('ko-KR'); chipStates(); syncUrl(); }
+  function loadFromUrl(){ var p=new URLSearchParams(location.search); if(p.get('q')){ state.q=p.get('q'); qEl.value=state.q; } if(p.get('kind')) state.kind=p.get('kind'); if(p.get('sort')) state.sort=p.get('sort'); }
+  function openDetail(it){
+    cur=it; var dlg=$('#detail'); $('#dName').textContent=it.n;
+    var b=$('#dBadges'); b.textContent=''; b.appendChild(el('span','badge '+(KIND_CLS[it.k]||'k-etc'), KIND_NM[it.k]||'돌봄'));
+    if(it.k==="h"&&it.dt) b.appendChild(el('span','badge ghost', it.dt));
+    if(it.k==="e"&&it.op) b.appendChild(el('span','badge ghost', it.op));
+    var km=function(v){ return v?(Number(v).toLocaleString('ko-KR')+'㎡'):'-'; };
+    var rows=[];
+    if(it.k==="c"){ rows=[['운영형태', it.op||'-'],['주소', it.a||'-'],['전화', it.t||'미등록'],['운영시간','시설에 직접 확인'],['정원', num(it.ca)+'명'],['현원', num(it.nw)+'명'],['종사자', num(it.st)+'명'],['면적', km(it.ar)],['대표자', it.rp||'-'],['기준일', it.rf||'-']]; }
+    else if(it.k==="e"){ var ec=it.ec||[]; rows=[['시설유형','초등돌봄교실 (초등학교 방과후 돌봄)'],['주소', it.a||'-'],['전화', it.t||'미등록'],['운영시간','학교에 직접 확인'],['오후돌봄', num(ec[0])+'실 / '+num(ec[1]).toLocaleString('ko-KR')+'명'],['저녁돌봄', ec[2]?(num(ec[2])+'실 / '+num(ec[3]).toLocaleString('ko-KR')+'명'):'미운영'],['방과후 프로그램', it.pg?num(it.pg)+'개 (수강 '+num(it.pe).toLocaleString('ko-KR')+'명)':'-'],['정원(참여인원 기준)','오후 '+num(ec[1]).toLocaleString('ko-KR')+'명'+(ec[2]?(' · 저녁 '+num(ec[3]).toLocaleString('ko-KR')+'명'):'')],['기준연도', it.rf||'-']]; }
+    else if(it.k==="g"){ rows=[['시설유형','공동육아나눔터 (부모·조부모 함께 육아)'],['운영기관', it.op||'-'],['주소', it.a||'-'],['전화', it.t||'미등록'],['운영시간','시설에 직접 확인'],['기준일', it.rf||'-']]; }
+    else if(it.k==="p"){ rows=[['시설유형','아이돌봄서비스 제공기관'],['주소', (it.a||'-')+' (시·군·구까지만 공개)'],['대표번호', it.t||'미등록'],['팩스', it.fx||'-'],['운영시간','기관에 직접 확인'],['기준일', it.rf||'-']]; }
+    else if(it.k==="h"){ rows=[['시설유형','거점형 틈새돌봄 ('+(it.dt||'유형 확인')+')'],['돌봄 유형', it.dt||'-'],['기관 유형', it.ft||'-'],['설립 유형', it.fd||'-'],['주소', it.a||'-'],['전화', it.t||'미등록'],['운영시간','돌봄 유형에 따라 상이 — 전화 확인'],['기준일', it.rf||'-']]; }
+    else { rows=[['주소', it.a||'-'],['전화', it.t||'미등록'],['운영단체', it.og||'-'],['운영단체 전화', it.ot||'-'],['주요시설', it.mf||'-'],['부지면적', km(it.pl)],['연면적', km(it.gf)],['직원 수', it.st?num(it.st)+'명':'-'],['대표자', it.rp||'-'],['기준일', it.rf||'-']]; }
+    var info=$('#dInfo'); info.textContent=''; rows.forEach(function(r){ var tr=document.createElement('tr'); tr.appendChild(el('th','',r[0])); tr.appendChild(el('td','',String(r[1]))); info.appendChild(tr); });
+    var tel=$('#dTel'); if(it.t){ tel.style.display='inline-flex'; tel.href='tel:'+it.t.replace(/[^\d+]/g,''); tel.textContent='📞 '+it.t; } else tel.style.display='none';
+    var qq=encodeURIComponent((it.n+' '+(it.a||'')).trim()); $('#dMapN').href='https://map.naver.com/p/search/'+qq; $('#dMapK').href='https://map.kakao.com/link/search/'+qq;
+    var dfav=$('#dFav'); if(dfav){ dfav.setAttribute('data-fav-toggle', it.i); dfav.setAttribute('data-fav-type', FAV_TYPE); dfav.setAttribute('data-fav-off','☆ 찜하기'); if(window.AStore) AStore.syncFavButtons(dlg); }
+    if(dlg.showModal){ if(!dlg.open) dlg.showModal(); } else dlg.setAttribute('open','');
+    try{ history.replaceState(null,'', location.pathname+location.search+'#'+encodeURIComponent(it.i)); }catch(e){}
+  }
+  function closeDetail(){ var dlg=$('#detail'); if(dlg.open) dlg.close(); try{ history.replaceState(null,'', location.pathname+location.search); }catch(e){} }
+  function openByHash(){ var h=decodeURIComponent((location.hash||'').slice(1)); if(!h) return false; for(var i=0;i<ITEMS.length;i++) if(String(ITEMS[i].i)===h){ openDetail(ITEMS[i]); return true; } return false; }
+  window.AOpenDetailById=function(id){ for(var i=0;i<ITEMS.length;i++) if(String(ITEMS[i].i)===String(id)){ openDetail(ITEMS[i]); return true; } return false; };
+  function wire(){
+    qEl.addEventListener('input', function(){ state.q=qEl.value.trim(); apply(); });
+    sortEl.addEventListener('change', function(){ state.sort=sortEl.value; apply(); });
+    document.querySelectorAll('.fbtn').forEach(function(btn){ btn.addEventListener('click', function(){ state.kind=btn.getAttribute('data-kind'); apply(); }); });
+    resetEl.addEventListener('click', function(){ state.q=''; state.kind='ALL'; state.sort='name'; qEl.value=''; apply(); });
+    moreEl.addEventListener('click', function(){ render(false); });
+    $('#dClose').addEventListener('click', closeDetail);
+    $('#dFav').addEventListener('click', function(){ if(cur) toggleFav(cur); });
+    var dlg=$('#detail'); dlg.addEventListener('click', function(e){ if(e.target===dlg) closeDetail(); });
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape'&&dlg.open) closeDetail(); });
+    window.addEventListener('hashchange', openByHash);
+    window.addEventListener('ageo', function(){ if(state.sort==='dist') apply(); });
+    bindClear();
+  }
+  function init(){ wire(); fetch('/data/dolbom/'+encodeURIComponent(CFG.slug)+'.json').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(d){ ITEMS=d.items||[]; ITEMS.forEach(function(it){ it._hay=hay(it); }); if(skelEl) skelEl.style.display='none'; loadFromUrl(); apply(); openByHash(); }).catch(function(err){ if(skelEl) skelEl.style.display='none'; var le=$('#loading'); if(le){ le.style.display='block'; le.textContent='돌봄·아동센터 목록을 불러오지 못했습니다. ('+err.message+')'; } }); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+"""
+
+
+def _dedupe_rich(rows, keyfn, scorefn):
+    """같은 이름·주소의 중복 레코드는 정보가 더 채워진 쪽(점수 높은 쪽)만 남긴다."""
+    best = {}
+    for r in rows:
+        key = keyfn(r)
+        if key not in best or scorefn(r) > scorefn(best[key]):
+            best[key] = r
+    return list(best.values())
+
+
+def build_dolbom(coords, ordered_slugs, today) -> dict:
+    child = _load(ROOT / "data" / "child_centers.json", []) or []
+    teen = _load(ROOT / "data" / "teen_facilities.json", []) or []
+    extra = (_load(ROOT / "data" / "dolbom_extra.json", {}) or {}).get("items", []) or []
+    schools = _load(ROOT / "data" / "neis_schools.json", []) or []
+    si_doc = _load(ROOT / "data" / "schoolinfo.json", {}) or {}
+    si_all = si_doc.get("schools", {}) or {}
+    si_year = si_doc.get("year", "")
+    extra_meta = _load(ROOT / "data" / "dolbom_meta.json", {}) or {}
+    for d in (DOLBOM_DIR, D_DOLBOM):
+        if d.exists():
+            shutil.rmtree(d)
+        d.mkdir(parents=True)
+
+    by_slug = defaultdict(list)
+
+    # 1) 지역아동센터 — 표준데이터에 같은 시설이 기준일만 다른 중복 80건 → 정보가 채워진 레코드만
+    child_u = _dedupe_rich(child, lambda r: (r.get("name"), r.get("addr")),
+                           lambda r: sum(1 for k in ("cap", "now", "staff", "area", "rep") if r.get(k)))
+    for i, r in enumerate(child_u):
+        if r.get("slug") in coords:
+            by_slug[r["slug"]].append({"k": "c", "i": f"c{i}", "n": r["name"], "a": r.get("addr", ""), "t": r.get("tel", ""),
+                                       "lat": r.get("lat"), "lng": r.get("lng"), "ca": r.get("cap"), "nw": r.get("now"),
+                                       "st": r.get("staff"), "op": r.get("oper", ""), "rp": r.get("rep", ""),
+                                       "ar": r.get("area"), "rf": r.get("ref", "")})
+
+    # 2) 초등돌봄교실 — 학교알리미 공시(59 방과후학교)에서 오후·저녁 돌봄교실을 운영하는 초등학교
+    by_id = {s.get("id"): s for s in schools}
+    ne = 0
+    for sid, v in si_all.items():
+        s = by_id.get(sid)
+        if not s or s.get("kind") != "초등학교":
+            continue
+        af = list(v.get("af") or []) + [0] * 11
+        pm_r, pm_k, dn_r, dn_k = af[7], af[8], af[9], af[10]
+        if not (pm_r or dn_r):
+            continue
+        slug = base.region_slug(s.get("sido", ""), s.get("sigungu", ""))
+        if slug not in coords:
+            continue
+        c = coords[slug]
+        ne += 1
+        by_slug[slug].append({"k": "e", "i": f"e{ne}", "n": s.get("name", ""), "a": s.get("addr", ""), "t": s.get("tel", ""),
+                              "lat": v.get("la") or c["lat"], "lng": v.get("lo") or c["lng"], "op": s.get("fond", ""),
+                              "ec": [pm_r, pm_k, dn_r, dn_k], "pg": af[0], "pe": af[1], "rf": si_year})
+
+    # 3) 공동육아나눔터(g) · 아이돌봄서비스 제공기관(p) · 틈새돌봄(h) — 전국 통합 파일데이터(좌표는 시·군·구 중심)
+    for i, r in enumerate(extra):
+        slug = r.get("slug")
+        if slug not in coords:
+            continue
+        c = coords[slug]
+        it = {"k": r["k"], "i": f"{r['k']}{i}", "n": r.get("n", ""), "a": r.get("a", ""), "t": r.get("t", ""),
+              "lat": c["lat"], "lng": c["lng"], "rf": r.get("rf", "")}
+        for key in ("op", "fx", "dt", "ft", "fd"):
+            if r.get(key):
+                it[key] = r[key]
+        by_slug[slug].append(it)
+
+    # 4) 청소년수련시설 — 표준데이터 중복 1건 정리
+    teen_u = _dedupe_rich(teen, lambda r: (r.get("name"), r.get("addr")),
+                          lambda r: sum(1 for k in ("plot", "gfa", "staff", "rep", "main") if r.get(k)))
+    for i, r in enumerate(teen_u):
+        if r.get("slug") in coords:
+            by_slug[r["slug"]].append({"k": "t", "i": f"t{i}", "n": r["name"], "a": r.get("addr", ""), "t": r.get("tel", ""),
+                                       "lat": r.get("lat"), "lng": r.get("lng"), "og": r.get("org", ""), "ot": r.get("orgTel", ""),
+                                       "mf": r.get("main", ""), "rp": r.get("rep", ""), "pl": r.get("plot"), "gf": r.get("gfa"),
+                                       "st": r.get("staff"), "rf": r.get("ref", "")})
+
+    stats = {}
+    for slug in ordered_slugs:
+        arr = by_slug.get(slug, [])
+        cc = Counter(x["k"] for x in arr)
+        st = {"slug": slug, "count": len(arr)}
+        for k, _n in DOLBOM_KINDS:
+            st[k] = cc.get(k, 0)
+        stats[slug] = st
+
+    for slug in ordered_slugs:
+        arr = by_slug.get(slug, [])
+        st = stats[slug]
+        sido, sigungu = slug.split("-", 1)
+        arr_sorted = sorted(arr, key=lambda x: (DOLBOM_KIND_ORDER.get(x["k"], 9), x["n"]))
+        payload = {"slug": slug, "sido": sido, "sigungu": sigungu, "count": len(arr),
+                   **{k: st[k] for k, _n in DOLBOM_KINDS},
+                   "lat": coords[slug]["lat"], "lng": coords[slug]["lng"], "updated": today, "items": arr_sorted}
+        (D_DOLBOM / f"{slug}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+        kind_btns = [f'<button type="button" class="fbtn active" data-kind="ALL" aria-pressed="true">전체 <small>{len(arr):,}</small></button>']
+        for k, nm in DOLBOM_KINDS:
+            if st[k]:
+                kind_btns.append(f'<button type="button" class="fbtn" data-kind="{k}" aria-pressed="false">{E(nm)} <small>{st[k]:,}</small></button>')
+        kpis = f'<div class="kpi"><div class="num">{len(arr):,}</div><div class="lbl">돌봄·아동센터 전체</div></div>'
+        kpis += "".join(f'<div class="kpi"><div class="num">{st[k]:,}</div><div class="lbl">{E(nm)}</div></div>' for k, nm in DOLBOM_KINDS)
+        related = _regions_related(slug, sido, ordered_slugs, stats, "/care/", lambda d: f'{d["count"]:,}곳', coords)
+        h1 = f"{sigungu} 돌봄·아동센터"
+        summary = (f"{E(sido)} {E(sigungu)}에는 지역아동센터 {st['c']:,}곳, 초등돌봄교실 운영교 {st['e']:,}곳, 공동육아나눔터 {st['g']:,}곳, "
+                   f"아이돌봄서비스 제공기관 {st['p']:,}곳, 틈새돌봄 {st['h']:,}곳, 청소년수련시설 {st['t']:,}곳이 있습니다. "
+                   "학부모가 방과후·아침·저녁·휴일 돌봄 기관을 유형별로 한 화면에서 찾아볼 수 있습니다." if arr else
+                   f"{E(sido)} {E(sigungu)}에는 등록된 돌봄·아동센터가 없습니다.")
+        title = f"{h1} (돌봄·아동센터 {len(arr):,}곳) | {BRAND}"
+        desc = (f"{sido} {sigungu} 지역아동센터 {st['c']:,}곳·초등돌봄교실 {st['e']:,}곳·공동육아나눔터 {st['g']:,}곳·아이돌봄서비스 {st['p']:,}곳·"
+                f"틈새돌봄 {st['h']:,}곳·청소년수련시설 {st['t']:,}곳. 유형 필터와 내 위치 기준 가까운 순 정렬.")
+        cfg = json.dumps({"slug": slug, "sido": sido, "sigungu": sigungu, "lat": coords[slug]["lat"], "lng": coords[slug]["lng"]}, ensure_ascii=False)
+        crumbs = [("홈", "/"), ("돌봄·아동센터", "/care/"), (sigungu, "")]
+        body = (
+            base.top_html(crumbs, active="dolbom", tab="dolbom", loc_region=slug, today=today, loc_base="/care/", loc_text="돌봄·아동센터 보기")
+            + f"""
+<header class="region-head">
+  <h1>{E(h1)} <span class="h1-sub">아동센터 {st['c']:,} · 초등돌봄 {st['e']:,} · 청소년 {st['t']:,}</span></h1>
+  <p class="summary">{summary}</p>
+</header>
+<div class="kpis">
+  {kpis}
+</div>
+<section class="controls card" aria-label="돌봄·아동센터 검색과 필터">
+  <div class="csearch"><span class="bs-ic">{base.SEARCH_ICON}</span>
+    <input id="q" type="search" placeholder="시설명·유형·동네 검색 (예: 지역아동센터, 초등돌봄, 공동육아)" autocomplete="off" aria-label="돌봄 시설명·유형 검색">
+    <button type="button" class="bs-clear" data-clear="q" aria-label="검색어 지우기">×</button></div>
+  <div class="ctl-row">
+    <select id="sort" aria-label="정렬"><option value="name">이름순</option><option value="dist">📍 내 위치 가까운 순</option></select>
+    <button type="button" class="creset" id="resetBtn" hidden>필터 초기화</button>
+  </div>
+  <div class="chiprow" role="group" aria-label="돌봄 유형 필터"><span class="chip-l">유형</span>
+    {"".join(kind_btns)}
+  </div>
+</section>
+<div class="result-bar"><span>돌봄·아동센터 <strong id="resultCount">{len(arr):,}</strong>곳</span><span class="note" id="activeFilters">지역아동센터·초등돌봄교실(학교알리미)·공동육아나눔터·아이돌봄서비스·틈새돌봄·청소년수련시설 공공데이터 기준</span></div>
+<div class="loading" id="loading" style="display:none"></div>
+<div class="list" id="skeleton" aria-hidden="true">{base.skeleton_cards(6)}</div>
+<div class="list" id="list"></div>
+<div class="empty" id="empty" style="display:none"><strong>조건에 맞는 돌봄·아동센터가 없습니다.</strong>검색어나 유형 필터를 바꿔 보세요.</div>
+<button type="button" class="more-btn" id="more" style="display:none"></button>
+<section class="card" aria-label="돌봄·아동센터 안내">
+  <h2 style="margin-top:0">돌봄·아동센터 데이터 읽는 법</h2>
+  <details class="guide"><summary>유형별 돌봄 기관 안내 <span>펼쳐 보기</span></summary>
+    <ul>
+      <li><b>지역아동센터</b>는 초등학생 방과후 돌봄을 제공하는 지역사회 시설입니다. 정원·현원·종사자 수를 확인할 수 있습니다(같은 시설 중복 공시는 최신 정보로 정리).</li>
+      <li><b>초등돌봄교실</b>은 학교알리미 공시(방과후학교)에 오후·저녁 돌봄교실을 운영한다고 공시한 초등학교입니다. 교실 수와 참여 학생 수는 공시 기준입니다.</li>
+      <li><b>공동육아나눔터</b>는 부모·조부모가 함께 아이를 돌보는 가족센터 운영 공간, <b>아이돌봄서비스 제공기관</b>은 아이돌보미 파견 서비스를 신청하는 기관입니다.</li>
+      <li><b>틈새돌봄(거점형)</b>은 토요·휴일·저녁·아침·방학에 운영하는 유치원·어린이집 거점 돌봄 기관입니다. 돌봄 유형은 기관별로 다릅니다.</li>
+      <li><b>청소년수련시설</b>은 청소년 수련관·문화의집·수련원 등 청소년 활동·방과후 프로그램을 운영하는 시설입니다.</li>
+      <li><b>📍 내 위치 가까운 순</b> 정렬은 브라우저 위치(허용한 경우) 또는 시·군·구 중심 좌표를 기준으로 계산합니다. 좌표가 없는 파일데이터는 시·군·구 중심 좌표를 씁니다.</li>
+    </ul>
+  </details>
+  <div class="tab-cta"><a href="/care-sports/{slug}.html">⚽ {E(sigungu)} 체육시설 보기</a></div>
+</section>
+{related}
+<p class="note" style="margin-top:22px;">* 전국지역아동센터표준데이터·전국청소년수련시설표준데이터·학교알리미 공시·한국건강가정진흥원 전국 공동육아나눔터 기관현황·아이돌봄서비스제공기관·교육부 시도별 거점형 돌봄 기관 현황(틈새돌봄)(공공데이터포털) 기준입니다. 운영·모집 여부는 시설에 직접 확인해 주세요.</p>
+<dialog class="detail" id="detail" aria-labelledby="dName">
+  <div class="dlg-inner">
+    <div class="dlg-bar"><button type="button" class="dlg-close" id="dClose" aria-label="닫기">✕</button></div>
+    <div class="dlg-badges" id="dBadges"></div>
+    <h2 class="dlg-name" id="dName"></h2>
+    <div class="dlg-tools"><button type="button" class="act-btn fav" id="dFav" aria-pressed="false">☆ 찜하기</button></div>
+    <div class="dlg-section-t">기본 정보</div>
+    <table class="tbl" id="dInfo"></table>
+    <div class="dlg-actions">
+      <a class="btn teal" id="dTel" href="#">📞 전화 걸기</a>
+      <a class="btn ghost" id="dMapN" target="_blank" rel="noopener">🟢 네이버 지도</a>
+      <a class="btn ghost" id="dMapK" target="_blank" rel="noopener">🟡 카카오맵</a>
+    </div>
+    <p class="dlg-note">* 공공데이터포털 공개 데이터 기준입니다. 운영 시간·모집 여부는 시설에 직접 확인해 주세요.</p>
+  </div>
+</dialog>
+<script>window.__DOLBOM__ = {cfg};</script>
+<script>{DOLBOM_JS}</script>
+"""
+            + base.footer_html(today, active="dolbom")
+        )
+        ld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "홈", "item": f"{SITE}/"},
+            {"@type": "ListItem", "position": 2, "name": "돌봄·아동센터", "item": f"{SITE}/care/"},
+            {"@type": "ListItem", "position": 3, "name": sigungu, "item": f"{SITE}/care/{slug}.html"}]}
+        (DOLBOM_DIR / f"{slug}.html").write_text(base.page_shell(title, desc, f"{SITE}/care/{slug}.html", body, json_ld=ld), encoding="utf-8")
+
+    reg_rows = []
+    for slug in ordered_slugs:
+        st = stats[slug]
+        c = coords[slug]
+        sido, sigungu = slug.split("-", 1)
+        row = {"slug": slug, "sido": sido, "sigungu": sigungu, "n": st["count"], "lat": c["lat"], "lng": c["lng"]}
+        for k, _n in DOLBOM_KINDS:
+            row[k] = st[k]
+        reg_rows.append(row)
+    totals = {k: sum(r[k] for r in reg_rows) for k, _n in DOLBOM_KINDS}
+    grand = sum(r["n"] for r in reg_rows)
+    (DATA / "dolbom_index.json").write_text(json.dumps({"v": 1, "generated": today, "total": grand, "counts": totals, "regions": reg_rows},
+                                                       ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    counts = {r["slug"]: r["n"] for r in reg_rows}
+    hero = (f'<p class="eyebrow">전국 돌봄·아동센터 아카이브 · 공공데이터포털 · 학교알리미</p>'
+            f'<h1>우리 동네 돌봄·아동센터,<br>지역아동센터·초등돌봄·공동육아 한눈에</h1>'
+            f'<p class="lead">전국 <b class="num">{grand:,}곳</b>의 돌봄 기관을 한 탭에서 유형별로 찾아보세요. '
+            f'지역아동센터 <b class="num">{totals["c"]:,}곳</b>, 초등돌봄교실 운영교 <b class="num">{totals["e"]:,}곳</b>, '
+            f'공동육아나눔터 <b class="num">{totals["g"]:,}곳</b>, 아이돌봄서비스 제공기관 <b class="num">{totals["p"]:,}곳</b>, '
+            f'틈새돌봄 <b class="num">{totals["h"]:,}곳</b>, 청소년수련시설 <b class="num">{totals["t"]:,}곳</b>입니다. '
+            '유형 칩과 내 위치 기준 가까운 순 정렬을 지원합니다.</p>'
+            f'<div class="quick-stats num"><span>돌봄·아동센터 전체 <b>{grand:,}</b>곳</span><span>지역아동센터 <b>{totals["c"]:,}</b>곳</span><span>초등돌봄교실 <b>{totals["e"]:,}</b>교</span>'
+            f'<span>공동육아나눔터 <b>{totals["g"]:,}</b>곳</span><span>아이돌봄서비스 <b>{totals["p"]:,}</b>곳</span>'
+            f'<span>틈새돌봄 <b>{totals["h"]:,}</b>곳</span><span>청소년수련시설 <b>{totals["t"]:,}</b>곳</span></div>'
+            f'<div class="tab-cta"><a href="/care/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 돌봄·아동센터 보기</a>'
+            f'<a href="/schools/">🏫 학교·급식·학사 탭</a><a href="/kids/">🌱 유치원 탭</a><a href="/library/">📚 도서관 탭</a>'
+            f'<a href="/care-sports/">⚽ 체육시설 보기</a></div>')
+    faq = [
+        ("돌봄·아동센터 탭에는 어떤 기관이 있나요?",
+         f"<p><b>지역아동센터</b>({totals['c']:,}곳), <b>초등돌봄교실</b> 운영 초등학교({totals['e']:,}교), <b>공동육아나눔터</b>({totals['g']:,}곳), <b>아이돌봄서비스 제공기관</b>({totals['p']:,}곳), <b>틈새돌봄</b>({totals['h']:,}곳), <b>청소년수련시설</b>({totals['t']:,}곳)을 한 화면에 모았습니다. 위쪽 <b>유형</b> 칩으로 원하는 돌봄만 골라 볼 수 있습니다.</p>"),
+        ("우리 아이에게 맞는 돌봄을 어떻게 찾나요?",
+         "<p>지역 페이지에서 <b>📍 내 위치 가까운 순</b>으로 정렬하고, <b>초등돌봄교실</b>·<b>틈새돌봄</b>·<b>공동육아나눔터</b> 등 유형 칩을 눌러 좁혀 보세요. 카드를 누르면 정원·운영기관·전화·지도 링크와 운영시간 안내가 열립니다.</p>"),
+        ("틈새돌봄은 무엇인가요?",
+         "<p><b>틈새돌봄</b>은 평일 아침·저녁, 토요일·일요일·휴일, 방학처럼 돌봄 공백이 생기는 시간에 운영하는 <b>거점형 돌봄 기관</b>(유치원·어린이집)입니다. 기관마다 운영하는 돌봄 유형이 달라 상세 화면의 <b>돌봄 유형</b>을 확인하세요.</p>"),
+        ("데이터는 얼마나 최신인가요?",
+         f"<p>지역아동센터는 표준데이터 최신 기준일(시설별 기준일 표시), 초등돌봄교실은 학교알리미 {E(si_year)}년 공시, 공동육아나눔터·아이돌봄서비스·틈새돌봄은 공공데이터포털 전국 파일데이터 기준입니다. 모집·운영 여부는 시설에 직접 확인해 주세요.</p>"),
+    ]
+    sources = [
+        "<strong>지역아동센터:</strong> 전국지역아동센터표준데이터 (공공데이터포털) — " + f"{totals['c']:,}곳 (중복 공시 정리)",
+        "<strong>초등돌봄교실:</strong> 학교알리미(한국교육학술정보원) OpenAPI 방과후학교(59) 공시 — " + f"{totals['e']:,}교",
+        "<strong>공동육아나눔터:</strong> 한국건강가정진흥원_전국 공동육아나눔터 기관현황 (공공데이터포털) — " + f"{totals['g']:,}곳",
+        "<strong>아이돌봄서비스 제공기관:</strong> 한국건강가정진흥원_아이돌봄서비스제공기관 (공공데이터포털) — " + f"{totals['p']:,}곳",
+        "<strong>틈새돌봄(거점형):</strong> 교육부_시도별 거점형 돌봄 기관 현황_틈새돌봄 (공공데이터포털) — " + f"{totals['h']:,}곳",
+        "<strong>청소년수련시설:</strong> 전국청소년수련시설표준데이터 (공공데이터포털) — " + f"{totals['t']:,}곳",
+        "데이터 기준일: " + E(today) + " · 문의: " + E(base.CONTACT_EMAIL),
+    ]
+    html_text = _index_page(
+        tab_key="dolbom", tab_name="돌봄·아동센터", basepath="/care/", label="돌봄·아동센터",
+        hero_html=hero, body_extra=base.ad_slot("Google AdSense 광고 영역 (돌봄·아동센터 메인)"), counts=counts, ordered_slugs=ordered_slugs, coords=coords,
+        fn_count=lambda s: f'{counts.get(s, 0):,}곳', today=today, faq=faq, sources=sources,
+        index_path="/data/dolbom_index.json",
+        title=f"돌봄·아동센터 | {BRAND}",
+        desc=f"전국 돌봄·아동센터 {grand:,}곳 — 지역아동센터·초등돌봄교실·공동육아나눔터·아이돌봄서비스·틈새돌봄·청소년수련시설을 시·군·구별로. 유형 필터·내 위치 가까운 순.",
+    )
+    (DOLBOM_DIR / "index.html").write_text(html_text, encoding="utf-8")
+    return {"stats": stats, "reg_rows": reg_rows, "totals": totals}
+
+
+# ---------------------------------------------------------------------------
 # 통합 검색 허브 (data/search_hub.json)
 # ---------------------------------------------------------------------------
 def build_hub(ordered_slugs, coords, today, academy_counts) -> dict:
@@ -1950,10 +2341,12 @@ def build_hub(ordered_slugs, coords, today, academy_counts) -> dict:
     kids = _load(DATA / "kids_index.json", {}) or {}
     library = _load(DATA / "library_index.json", {}) or {}
     care = _load(DATA / "care_index.json", {}) or {}
+    dolbom = _load(DATA / "dolbom_index.json", {}) or {}
     sch_by = {r["slug"]: r for r in schools.get("regions", [])}
     kid_by = {r["slug"]: r for r in kids.get("regions", [])}
     lib_by = {r["slug"]: r for r in library.get("regions", [])}
     car_by = {r["slug"]: r for r in care.get("regions", [])}
+    dol_by = {r["slug"]: r for r in dolbom.get("regions", [])}
 
     regions = []
     for i, slug in enumerate(ordered_slugs):
@@ -1961,7 +2354,8 @@ def build_hub(ordered_slugs, coords, today, academy_counts) -> dict:
         c = coords[slug]
         regions.append({"slug": slug, "sido": sido, "sigungu": sigungu, "lat": c["lat"], "lng": c["lng"],
                         "a": academy_counts.get(slug, 0), "s": sch_by.get(slug, {}).get("n", 0),
-                        "k": kid_by.get(slug, {}).get("n", 0), "l": lib_by.get(slug, {}).get("n", 0), "c": car_by.get(slug, {}).get("n", 0)})
+                        "k": kid_by.get(slug, {}).get("n", 0), "l": lib_by.get(slug, {}).get("n", 0), "c": car_by.get(slug, {}).get("n", 0),
+                        "d": dol_by.get(slug, {}).get("n", 0)})
 
     def by_from_c(fn):
         out = []
@@ -1991,9 +2385,19 @@ def build_hub(ordered_slugs, coords, today, academy_counts) -> dict:
     add_kw("작은도서관", "library", by_from_c(lambda s: lib_by.get(s, {}).get("small")))
     add_kw("어린이도서관", "library", by_from_c(lambda s: lib_by.get(s, {}).get("kid")))
     add_kw("체육시설", "care", by_from_c(lambda s: car_by.get(s, {}).get("s")))
-    add_kw("지역아동센터", "care", by_from_c(lambda s: car_by.get(s, {}).get("c")))
-    add_kw("청소년수련시설", "care", by_from_c(lambda s: car_by.get(s, {}).get("t")))
-    add_kw("돌봄", "care", by_from_c(lambda s: car_by.get(s, {}).get("c", 0) + car_by.get(s, {}).get("t", 0)))
+    # 🧸 돌봄·아동센터 (전용 탭 /care/) — 유형별 키워드
+    add_kw("돌봄", "dolbom", by_from_c(lambda s: dol_by.get(s, {}).get("n")))
+    add_kw("지역아동센터", "dolbom", by_from_c(lambda s: dol_by.get(s, {}).get("c")))
+    add_kw("초등돌봄교실", "dolbom", by_from_c(lambda s: dol_by.get(s, {}).get("e")))
+    add_kw("초등돌봄", "dolbom", by_from_c(lambda s: dol_by.get(s, {}).get("e")))
+    add_kw("방과후돌봄", "dolbom", by_from_c(lambda s: dol_by.get(s, {}).get("e")))
+    add_kw("공동육아나눔터", "dolbom", by_from_c(lambda s: dol_by.get(s, {}).get("g")))
+    add_kw("공동육아", "dolbom", by_from_c(lambda s: dol_by.get(s, {}).get("g")))
+    add_kw("아이돌봄서비스", "dolbom", by_from_c(lambda s: dol_by.get(s, {}).get("p")))
+    add_kw("아이돌봄", "dolbom", by_from_c(lambda s: dol_by.get(s, {}).get("p")))
+    add_kw("틈새돌봄", "dolbom", by_from_c(lambda s: dol_by.get(s, {}).get("h")))
+    add_kw("청소년수련시설", "dolbom", by_from_c(lambda s: dol_by.get(s, {}).get("t")))
+    add_kw("청소년방과후", "dolbom", by_from_c(lambda s: dol_by.get(s, {}).get("t")))
 
     # 체육 종목 키워드
     sports = _load(ROOT / "data" / "sports_facilities.json", []) or []
@@ -2007,8 +2411,8 @@ def build_hub(ordered_slugs, coords, today, academy_counts) -> dict:
         by = sorted([[i, c] for i, c in cnt.items()], key=lambda x: -x[1])
         add_kw(fname, "care", by)
 
-    # 이름 검색용: 학교·유치원·도서관
-    names = {"schools": [], "kids": [], "library": []}
+    # 이름 검색용: 학교·유치원·도서관·돌봄(초등돌봄교실은 학교 이름과 같아 제외)
+    names = {"schools": [], "kids": [], "library": [], "dolbom": []}
     schools_raw = _load(ROOT / "data" / "neis_schools.json", []) or []
     for s in schools_raw:
         if s.get("sido") and s.get("sigungu"):
@@ -2025,10 +2429,20 @@ def build_hub(ordered_slugs, coords, today, academy_counts) -> dict:
         i = slug_idx.get(l.get("slug"))
         if i is not None:
             names["library"].append([l["name"], i])
+    for i, slug in enumerate(ordered_slugs):
+        fp = D_DOLBOM / f"{slug}.json"
+        if not fp.exists():
+            continue
+        try:
+            for it in json.loads(fp.read_text(encoding="utf-8")).get("items", []):
+                if it.get("k") != "e" and it.get("n"):
+                    names["dolbom"].append([it["n"], i])
+        except Exception:
+            pass
 
     hub = {"v": 1, "generated": today, "totals": {"a": sum(r["a"] for r in regions), "s": sum(r["s"] for r in regions),
                                                    "k": sum(r["k"] for r in regions), "l": sum(r["l"] for r in regions),
-                                                   "c": sum(r["c"] for r in regions)},
+                                                   "c": sum(r["c"] for r in regions), "d": sum(r["d"] for r in regions)},
            "regions": regions, "kw": kw, "names": names}
     (DATA / "search_hub.json").write_text(json.dumps(hub, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"  search_hub.json {(DATA / 'search_hub.json').stat().st_size / 1024:.0f}KB · kw {len(kw)} · names {sum(len(v) for v in names.values()):,}")
@@ -2040,27 +2454,29 @@ def build_hub(ordered_slugs, coords, today, academy_counts) -> dict:
 # ---------------------------------------------------------------------------
 def tab_cards_html(counts: dict) -> str:
     cards = [
+        ("dolbom", "/care/", "🧸", "돌봄·아동센터",
+         f"전국 돌봄·아동센터 {counts.get('dolbom', 0):,}곳", "지역아동센터·초등돌봄교실·공동육아나눔터·틈새돌봄"),
         ("schools", "/schools/", "🏫", "학교·급식·학사",
          f"전국 초·중·고 {counts.get('schools', 0):,}곳", "오늘 급식 식단·학사일정·학부모 안내"),
-        ("kids", "/kids/", "🧸", "유치원",
+        ("kids", "/kids/", "🌱", "유치원",
          f"전국 유치원 {counts.get('kids', 0):,}곳", "정원·원아·통학차량·방과후 과정"),
         ("library", "/library/", "📚", "도서관·열람실",
          f"전국 도서관 {counts.get('library', 0):,}곳", "운영시간·휴관일·열람석·장서"),
-        ("care", "/care-sports/", "⚽", "체육·돌봄",
-         f"체육·돌봄 {counts.get('care', 0):,}곳", "태권도·수영·지역아동센터·청소년시설"),
     ]
     out = []
     for key, href, icon, name, num, desc in cards:
         out.append(f'<a class="tabcard" href="{href}"><span class="tc-t"><span aria-hidden="true">{icon}</span>{E(name)}</span>'
                    f'<span class="tc-n num">{E(num)}</span><span class="tc-d">{E(desc)}</span></a>')
     return ('<section aria-label="다른 탭 바로가기"><div class="sec-head"><h2>우리동네 교육·돌봄 5탭</h2>'
-            '<span class="sub">학원 말고도 학교·급식·유치원·도서관·체육·돌봄까지 한 사이트에서</span></div>'
+            '<span class="sub">학원 말고도 돌봄·아동센터·학교·유치원·도서관까지 한 사이트에서 · '
+            f'⚽ <a href="/care-sports/">체육시설 {counts.get("care", 0):,}곳</a>은 따로 보기</span></div>'
             f'<div class="tabgrid">{"".join(out)}</div></section>')
 
 
 def compute_counts() -> dict:
     out = {}
-    for key, fn in (("schools", "schools_index.json"), ("kids", "kids_index.json"), ("library", "library_index.json"), ("care", "care_index.json")):
+    for key, fn in (("schools", "schools_index.json"), ("kids", "kids_index.json"), ("library", "library_index.json"),
+                    ("care", "care_index.json"), ("dolbom", "dolbom_index.json")):
         d = _load(DATA / fn, {}) or {}
         out[key] = d.get("total", 0) if key != "kids" else d.get("total", 0)
     return out
@@ -2070,14 +2486,15 @@ def compute_counts() -> dict:
 # build_all
 # ---------------------------------------------------------------------------
 def build_all(coords, ordered_slugs, today, academy_counts) -> list[str]:
-    print("5탭 확장 빌드: /schools /kids /library /care-sports ...")
+    print("5탭 확장 빌드: /care(돌봄) /schools /kids /library /care-sports(체육) ...")
     build_schools(coords, ordered_slugs, today)
     build_kids(coords, ordered_slugs, today)
     build_library(coords, ordered_slugs, today)
+    build_dolbom(coords, ordered_slugs, today)
     build_care(coords, ordered_slugs, today)
     build_hub(ordered_slugs, coords, today, academy_counts)
     urls = []
-    for path in ("/schools/", "/kids/", "/library/", "/care-sports/"):
+    for path in ("/care/", "/schools/", "/kids/", "/library/", "/care-sports/"):
         urls.append(f"{SITE}{path}")
         for slug in ordered_slugs:
             urls.append(f"{SITE}{path}{slug}.html")

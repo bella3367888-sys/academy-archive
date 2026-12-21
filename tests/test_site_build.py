@@ -34,7 +34,7 @@ def manifest() -> dict:
 
 def test_build_present_and_within_pages_limit():
     files = [p for p in DIST.rglob("*") if p.is_file()]
-    assert 2300 <= len(files) <= 2700, f"dist 파일 {len(files)}개"
+    assert 2500 <= len(files) <= 3200, f"dist 파일 {len(files)}개"
     assert len(files) < 20000
     for name in ["index.html", "about.html", "privacy.html", "404.html", "sitemap.xml", "robots.txt",
                  "manifest.webmanifest", "css/site.css", "js/search.js", "js/app.js", "og-card.png",
@@ -138,9 +138,9 @@ def test_static_pages_and_sitemap():
         assert k in about, k
     sitemap = (DIST / "sitemap.xml").read_text(encoding="utf-8")
     locs = re.findall(r"<loc>(.*?)</loc>", sitemap)
-    assert len(locs) == 1182  # 홈·about·privacy + 학원 지역 235 + 탭 4개 + 탭별 지역 4×235
+    assert len(locs) == 1418  # 홈·about·privacy + 학원 지역 235 + 탭 5개 + 탭별 지역 5×235
     assert sum("/region/" in u for u in locs) == 235
-    for path in ("/schools/", "/kids/", "/library/", "/care-sports/"):
+    for path in ("/care/", "/schools/", "/kids/", "/library/", "/care-sports/"):
         assert sum(path in u for u in locs) == 236, path
     robots = (DIST / "robots.txt").read_text(encoding="utf-8")
     assert "Sitemap: https://" in robots
@@ -159,14 +159,14 @@ def test_no_old_brand_anywhere_in_html_and_manifest():
 # 5탭 통합 플랫폼 계약
 # ---------------------------------------------------------------------------
 def test_five_tab_navigation_everywhere(index_html):
-    for href, label in [("/schools/", "학교·급식·학사"), ("/kids/", "유치원"), ("/library/", "도서관·열람실"), ("/care-sports/", "체육·돌봄")]:
+    for href, label in [("/care/", "돌봄·아동센터"), ("/schools/", "학교·급식·학사"), ("/kids/", "유치원"), ("/library/", "도서관·열람실")]:
         assert f'href="{href}"' in index_html and label in index_html, label
     assert 'class="ptabs"' in index_html
     # 모바일 하단 5탭 = 플랫폼 5탭
     mnav = index_html[index_html.find('class="mnav"'):]
     mnav = mnav[:mnav.find("</nav>")]
     assert mnav.count("<a ") == 5
-    for label in ["학원", "학교", "유치원", "도서관", "체육·돌봄"]:
+    for label in ["학원", "돌봄", "학교", "유치원", "도서관"]:
         assert label in mnav, label
     # 학원 지역 페이지에도 5탭이 붙는다
     rp = (DIST / "region" / "전라남도-목포시.html").read_text(encoding="utf-8")
@@ -175,17 +175,18 @@ def test_five_tab_navigation_everywhere(index_html):
 
 
 def test_new_tab_indexes_and_region_pages():
-    for tab, name in [("schools", "학교·급식·학사"), ("kids", "유치원"), ("library", "도서관·열람실"), ("care-sports", "체육·돌봄")]:
+    for tab, name, datadir in [("care", "돌봄·아동센터", "dolbom"), ("schools", "학교·급식·학사", "schools"), ("kids", "유치원", "kids"),
+                               ("library", "도서관·열람실", "library"), ("care-sports", "체육·돌봄", "care")]:
         idx = (DIST / tab / "index.html").read_text(encoding="utf-8")
         assert f"| {BRAND}</title>" in idx, tab
         assert 'class="ptabs"' in idx and 'class="mnav"' in idx
         assert "data-locbar" in idx
         pages = list((DIST / tab).glob("*.html"))
         assert len(pages) == 236, (tab, len(pages))  # index + 235 지역
-        jsons = list((DIST / "data" / ("care" if tab == "care-sports" else tab)).glob("*.json"))
+        jsons = list((DIST / "data" / datadir).glob("*.json"))
         assert len(jsons) == 235, (tab, len(jsons))
     # 전남·광주 우선 지역 칩
-    for tab in ("schools", "kids", "library", "care-sports"):
+    for tab in ("care", "schools", "kids", "library", "care-sports"):
         idx = (DIST / tab / "index.html").read_text(encoding="utf-8")
         assert 'id="priorityGrid"' in idx and "목포시" in idx, tab
 
@@ -277,16 +278,16 @@ def test_five_tab_favorites_contract():
     app = (DIST / "js" / "app.js").read_text(encoding="utf-8")
     css = (DIST / "css" / "site.css").read_text(encoding="utf-8")
     # 5탭 통합 찜 저장소: type+id 키(aa_fav_v2), 이전 학원 전용 키 이전, 구분 칩/배지
-    for k in ["aa_fav_v2", "aa_fav_v1", "academy", "schools", "kids", "library", "care",
+    for k in ["aa_fav_v2", "aa_fav_v1", "academy", "schools", "kids", "library", "care", "dolbom",
               "data-fav-filter", "ftype ft-", "syncFavButtons"]:
         assert k in app, k
-    for k in [".fav-chips", ".ftype.ft-schools", ".ftype.ft-kids", ".ftype.ft-library", ".ftype.ft-care", ".ac-badges"]:
+    for k in [".fav-chips", ".ftype.ft-schools", ".ftype.ft-kids", ".ftype.ft-library", ".ftype.ft-care", ".ftype.ft-dolbom", ".ac-badges"]:
         assert k in css, k
     # 카드 오른쪽 상단 고정: ac-price flex-shrink:0
     assert re.search(r"\.ac-price\{[^}]*flex-shrink:0", css), "ac-price flex-shrink:0"
     assert "flex:0 0 auto" in css.split(".ac-price{")[1].split("}")[0]
-    # 4개 탭 지역 페이지: 카드·상세 모달 ★ 찜 버튼과 타입별 저장
-    for tab, typ in [("schools", "schools"), ("kids", "kids"), ("library", "library"), ("care-sports", "care")]:
+    # 4개 탭 지역 페이지: 카드·상세 모달 ★ 찜 버튼과 타입별 저장 (돌봄·아동센터 = dolbom)
+    for tab, typ in [("care", "dolbom"), ("schools", "schools"), ("kids", "kids"), ("library", "library"), ("care-sports", "care")]:
         page = (DIST / tab / "전라남도-목포시.html").read_text(encoding="utf-8")
         assert 'id="dFav"' in page and "☆ 찜하기" in page, tab
         assert f'var FAV_TYPE = "{typ}"' in page, tab
@@ -304,15 +305,55 @@ def test_five_tab_favorites_contract():
 
 def test_search_hub_contract():
     hub = json.loads((DIST / "data" / "search_hub.json").read_text(encoding="utf-8"))
-    assert hub["totals"] == {"a": 138459, "s": 12533, "k": 8111, "l": 3627, "c": 120850}
+    assert hub["totals"] == {"a": 138459, "s": 12533, "k": 8111, "l": 3627, "c": 120850, "d": 9628}
     assert len(hub["regions"]) == 235
     kws = {k["k"]: k for k in hub["kw"]}
-    for k in ("초등학교", "중학교", "고등학교", "급식", "학사일정", "유치원", "도서관", "공공도서관", "태권도", "지역아동센터", "청소년수련시설"):
+    for k in ("초등학교", "중학교", "고등학교", "급식", "학사일정", "유치원", "도서관", "공공도서관", "태권도", "체육시설",
+              "돌봄", "지역아동센터", "초등돌봄교실", "공동육아나눔터", "아이돌봄서비스", "틈새돌봄", "청소년수련시설"):
         assert k in kws, k
         assert kws[k]["total"] == sum(c for _, c in kws[k]["by"])
+    assert kws["돌봄"]["t"] == "dolbom" and kws["초등돌봄교실"]["t"] == "dolbom"
     mokpo_idx = next(i for i, r in enumerate(hub["regions"]) if r["slug"] == "전라남도-목포시")
     assert kws["태권도"]["by"] and dict(kws["태권도"]["by"]).get(mokpo_idx, 0) > 0
+    assert dict(kws["초등돌봄교실"]["by"]).get(mokpo_idx, 0) == 32
     assert len(hub["names"]["schools"]) == 12533 and len(hub["names"]["kids"]) == 8111 and len(hub["names"]["library"]) == 3627
+    assert len(hub["names"]["dolbom"]) == 3638
     assert any(n == "목포고등학교" for n, _ in hub["names"]["schools"])
+    assert any("지역아동센터" in n for n, _ in hub["names"]["dolbom"])
     # 통합 검색 스크립트가 모든 페이지에 실린다
     assert "AHub" in (DIST / "js" / "search.js").read_text(encoding="utf-8")
+
+
+def test_dolbom_tab_contract():
+    """🧸 돌봄·아동센터 전용 탭 — 6개 유형 통합·유형 칩·상세 모달·찜 연동."""
+    di = json.loads((DIST / "data" / "dolbom_index.json").read_text(encoding="utf-8"))
+    assert di["total"] == 9628
+    assert di["counts"] == {"c": 2488, "e": 5990, "g": 430, "p": 232, "h": 164, "t": 324}
+    assert len(di["regions"]) == 235 and sum(r["n"] for r in di["regions"]) == 9628
+    payload = json.loads((DIST / "data" / "dolbom" / "전라남도-목포시.json").read_text(encoding="utf-8"))
+    assert payload["count"] == len(payload["items"]) == 34
+    kinds = {x["k"] for x in payload["items"]}
+    assert kinds == {"e", "g", "p"}
+    e = next(x for x in payload["items"] if x["k"] == "e")
+    assert e["n"] and e["a"] and e["ec"][0] >= 1 and e["lat"] and e["lng"]
+    g = next(x for x in payload["items"] if x["k"] == "g")
+    assert "공동육아나눔터" in g["n"] and g["op"] and g["rf"]
+    p = next(x for x in payload["items"] if x["k"] == "p")
+    assert p["t"] and ("fx" in p)
+    # 전국 유형 모두 235개 지역 JSON에 존재
+    all_kinds = set()
+    for pth in (DIST / "data" / "dolbom").glob("*.json"):
+        all_kinds |= {x["k"] for x in json.loads(pth.read_text(encoding="utf-8"))["items"]}
+    assert all_kinds == {"c", "e", "g", "p", "h", "t"}
+    # 돌봄 메인·지역 페이지 마크업
+    idx = (DIST / "care" / "index.html").read_text(encoding="utf-8")
+    for k in ["돌봄·아동센터", "/data/dolbom_index.json", "지역아동센터", "초등돌봄교실", "공동육아나눔터", "아이돌봄서비스", "틈새돌봄", "/care-sports/"]:
+        assert k in idx, k
+    page = (DIST / "care" / "전라남도-목포시.html").read_text(encoding="utf-8")
+    for k in ['id="detail"', 'id="dInfo"', 'var FAV_TYPE = "dolbom"', 'data-loc-base="/care/"', "/data/dolbom/",
+              'class="fbtn', 'data-kind="e"', 'class="fbtn', "초등돌봄교실", "📍 내 위치 가까운 순", "운영시간", "/care-sports/전라남도-목포시.html"]:
+        assert k in page, k
+    # 기존 /care-sports/ URL 호환 유지
+    cs = (DIST / "care-sports" / "index.html").read_text(encoding="utf-8")
+    assert "체육" in cs and "/care/" in cs
+    assert list((DIST / "care-sports").glob("*.html")) and len(list((DIST / "care-sports").glob("*.html"))) == 236
