@@ -428,6 +428,21 @@
   else init();
 })();
 
+/* 모눈 공책 테마 — 모바일 sticky 연령대 칩이 붙을 위치(헤더 높이)를 CSS 변수(--hdrtop)로 동기화 */
+(function () {
+  function syncHeaderTop() {
+    var h = document.querySelector('header.top');
+    if (!h) return;
+    var px = Math.max(0, Math.round(h.getBoundingClientRect().height));
+    document.documentElement.style.setProperty('--hdrtop', px + 'px');
+  }
+  window.addEventListener('resize', syncHeaderTop);
+  window.addEventListener('ageo', function () { setTimeout(syncHeaderTop, 80); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncHeaderTop); else syncHeaderTop();
+  setTimeout(syncHeaderTop, 400);
+  setTimeout(syncHeaderTop, 1200);
+})();
+
 
 /* 우리동네+ 공통 교차 링크 드롭다운 열기/닫기 — 뷰포트 기준 fixed 배치(모바일 좌우 잘림 방지) */
 (function(){

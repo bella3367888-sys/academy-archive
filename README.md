@@ -5,7 +5,7 @@
 
 전남포스트가 운영합니다. (본지: https://jeonnampost.kr)
 
-> **디자인**: 클린 웜화이트(`#F8FAFC`/`#FFFFFF`) + 아카데믹 네이비(`#1E3A5F`) + 웜 앰버(`#D97706`)의 **네이비·앰버 캠퍼스 에디토리얼** 테마(`scripts/campus_theme.css`). 첫 화면은 큰 검색창 + 내 위치 가까운 순 + 6개 캠퍼스 메뉴(학교·급식 / 학원·교습비 / 돌봄 / 안전 / 도서관 / 유치원), 카드는 배지 1~2개·핵심 정보 2줄·넉넉한 여백으로 정리.
+> **디자인**: **모눈 공책 학군 매거진** 테마(`scripts/notebook_theme.css`) — 배경 `#FFFDF7` + 24px 옅은 모눈 패턴, 메인 스쿨 블루 `#1D4ED8` · 포인트 노트 옐로우 `#F59E0B` · 스쿨존 코랄 `#FB7185`, 제목 `Gowun Dodum` + 본문 `Pretendard`(tabular-nums). 열린 책·학사모 SVG 로고, 손그림풍 북일러스트 히어로(`assets/brand/hero-notebook.svg`, 텍스트 0), 대상 연령 탭(영유아·유치원 | 초등 | 중·고등 | 예체능·어학), 지역/동별 탭 + 과목별 평균 대비 교습비 막대 피드(`data/tuition_feed.json`), 돌봄·도서관·스쿨존 안전 브리핑 스트립, 과목별 컬러 인덱스 라벨의 포스트잇 탭형 카드(radius 12px · `box-shadow: 0 3px 0 #E5E7EB`). 모바일 390px: 상단 고정 연령대 칩(유·초·중·고, `--hdrtop`), 하단 스티키 6탭 전환 바, 교습비 **월 총액 ↔ 시간당 단가** 원클릭 토글. (2026-12-22 Phase 3 리디자인 — 이전 네이비·앰버 캠퍼스 테마 교체)
 
 
 ## 6탭 통합 플랫폼 (2026-12-21 확장)
@@ -71,6 +71,12 @@ python3 scripts/build_academy_site.py   # dist/ 통합 탭 전체 빌드 (build_
 - 시·군·구 중심 좌표: `data/region_coords.json` (235개, 내 위치 기준 가까운 순 자동 매칭용)
 
 ## 제공 기능
+- **🎒 모눈 공책 학군 매거진 (홈)**:
+  - 경쾌한 3색 헤더 + 인기 검색어 + 큰 검색창(52px) + 내 위치 가까운 순.
+  - **대상 연령 탭**: `영유아·유치원 | 초등 | 중·고등 | 예체능·어학` (아무것도 안 누르면 전체, 다시 누르면 해제).
+  - **교습비 비교 피드** `#tuitionFeed`: 지역 탭 33개(전남·광주 27 + 전국 대표 6) · 동별 탭(상위 8개 동네) · 과목 7종(수학·영어·국어·과학·예체능·코딩·외국어)의 **과목별 평균 대비 교습비 막대 리스트**(막대 세로선 = 전국 평균, `+/-%`, 과정 수). 초기 상태는 서버 렌더(목포시·전체)이고 탭 조작 시 `/data/tuition_feed.json`(143KB)을 받아 다시 그립니다. 과목을 누르면 해당 지역 페이지의 과목 검색·분류로 이동.
+  - **돌봄·도서관·스쿨존 안전 브리핑 스트립**: 돌봄·아동센터 9,628 · 도서관 3,627 · 어린이보호구역 14,162(CCTV 11,369곳·31,171대) 매거진 카드 3장.
+- **지역 페이지(235곳) 과목 차트·가격 토글**: `과목별 평균 대비 교습비` 막대(전국 평균 대비, 클릭 시 필터 이동) + 기존 `분야별 교습비 시세` 차트 유지. 결과 바의 **`월 총액 / 시간당 단가`** 토글로 카드·상세 모달 금액을 단일 클릭 전환(선택은 `localStorage aa_price_mode`에 저장). 시간당 단가는 과정명의 `주N회·M분`(없으면 주 2회·60분 가정)으로 월 4.345주 환산한 **참고값**이며 상세 모달 과정 표에 `시간당(환산)` 열(＊가정 표시)로 표시합니다.
 - **공통 상단 헤더 + 큰 검색창(48px 이상)**: 돋보기·× 지우기 버튼·검색창 너비에 맞춘 드롭다운.
   지역·과목·동네 조합 검색(`목포 수학`, `수학`, `피아노`, `독서실`, `옥암동`, `강남구 영어`)을
   `/region/{시도}-{시군구}.html?q=…` 딥링크로 바로 연결. 전국 13만 곳 전체는 내려받지 않고
@@ -117,7 +123,8 @@ scripts/
   search.js                 AGeo(현재 위치)·ASearch(통합 검색) 공용 모듈 (dist/js/search.js)
   app.js                    AStore(통합 탭 ★ 찜·상담 메모·⚖️ 비교함·모달·토스트) 공용 모듈 (dist/js/app.js)
   make_brand_assets.py      PWA 아이콘·파비콘·OG 카드 생성 (Pillow)
-  verify_site.py            Playwright 실브라우저 검증·스크린샷 (로컬/라이브, 100+ 항목)
+  verify_site.py            Playwright 실브라우저 검증·스크린샷 (로컬/라이브, 240항목)
+  verify_notebook.py        Phase 3 모눈 공책 리디자인 검증 (로컬/라이브, 77항목: 색·폰트·SVG·피드·가격 토글·모바일 스티키 칩·터치 44px+)
   deploy_pages.py           Cloudflare Pages Direct Upload 배포
 assets/                     icons/ · og/ · brand/jeonnampost-h.png
 data/                       정제 데이터(압축) · 통계 · region_coords.json (data/raw, 중간 JSON은 git 제외)
@@ -136,6 +143,8 @@ python3 scripts/build_academy_site.py         # dist/ 생성 (약 494개 파일,
 python3 -m pytest -q                          # 정적 빌드 회귀 테스트
 python3 scripts/verify_site.py                # 로컬 Playwright 검증 → screenshots/upgrade-1221/
 python3 scripts/verify_site.py --base https://academy.jeonnampost.kr --tag live
+python3 scripts/verify_notebook.py            # Phase 3 모눈 공책 검증(로컬, 77항목) → screenshots/notebook-v7-local/
+python3 scripts/verify_notebook.py https://academy.jeonnampost.kr live
 ```
 > 검증 환경의 Playwright 는 번들 Chromium(`/workspace/.pw/...`)을
 > `LD_LIBRARY_PATH=/workspace/.libs/usr/lib/x86_64-linux-gnu:/workspace/.sysroot/usr/lib/x86_64-linux-gnu`

@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" role="img" aria-label="">
+  <!-- Notebook magazine hero: open book, pencil, yellow school bus, library, crosswalk (no text) -->
+  <defs>
+    <pattern id="nbgrid" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#BFDBFE" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- background blobs -->
+  <circle cx="320" cy="228" r="196" fill="#FEF3C7" opacity=".55"/>
+  <circle cx="486" cy="286" r="120" fill="#DBEAFE" opacity=".55"/>
+
+  <!-- sun -->
+  <g stroke="#1E3A8A" stroke-width="3.5" stroke-linecap="round">
+    <circle cx="562" cy="68" r="30" fill="#FDE68A"/>
+    <path d="M562 18v14M562 104v12M512 68h14M598 68h14M527 33l10 10M587 93l10 10M597 33l-10 10M537 93l-10 10" stroke="#F59E0B"/>
+  </g>
+
+  <!-- clouds -->
+  <g fill="#FFFFFF" stroke="#1E3A8A" stroke-width="3" stroke-linejoin="round">
+    <path d="M68 92c0-14 12-24 26-22 6-16 30-18 38-2 14-2 26 8 26 24z"/>
+    <path d="M262 52c0-11 10-19 21-17 5-13 24-14 30-2 11-2 21 6 21 19z"/>
+  </g>
+  <g fill="none" stroke="#93C5FD" stroke-width="3" stroke-linecap="round">
+    <path d="M456 44q8-8 16 0M472 54q10-9 20 0"/>
+  </g>
+
+  <!-- grid notebook paper -->
+  <g transform="rotate(-7 196 300)">
+    <rect x="40" y="226" width="320" height="172" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="3"/>
+    <rect x="48" y="234" width="304" height="156" rx="6" fill="url(#nbgrid)" opacity=".85"/>
+    <path d="M62 250h72M62 276h108M62 302h54M250 246h80M250 272h60" stroke="#93C5FD" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+    <path d="M62 328h72" stroke="#F59E0B" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+    <!-- star sticker -->
+    <path d="M330 352l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2z" fill="#FDE68A" stroke="#F59E0B" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- open book -->
+  <g stroke="#1E3A8A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M64 246q66-30 128-6 62-24 128 6v104q-66-22-128 2-62-24-128-2z" fill="#FFFFFF"/>
+    <path d="M192 240v112" stroke-width="3.5"/>
+    <path d="M84 262q52-18 92-4M84 284q52-18 92-4M84 306q52-18 92-4M84 328q34-12 60-8" stroke="#BFDBFE" stroke-width="3" fill="none"/>
+    <path d="M212 258q48-14 86 2M212 280q48-14 86 2M212 302q48-14 86 2" stroke="#BFDBFE" stroke-width="3" fill="none"/>
+    <path d="M250 240l14 0 0 46-7-8-7 8z" fill="#FB7185" stroke-width="2.5"/>
+  </g>
+
+  <!-- pencil -->
+  <g transform="rotate(-32 128 168)">
+    <rect x="52" y="152" width="120" height="24" rx="5" fill="#FBBF24" stroke="#1E3A8A" stroke-width="3.5"/>
+    <rect x="164" y="152" width="20" height="24" rx="4" fill="#FB7185" stroke="#1E3A8A" stroke-width="3.5"/>
+    <path d="M52 152l-26 12 26 12z" fill="#FDE68A" stroke="#1E3A8A" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M34 160l-8 4 8 4z" fill="#1E3A8A" stroke="none"/>
+    <path d="M62 160h96" stroke="#B45309" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+  </g>
+
+  <!-- highlighter -->
+  <g transform="rotate(18 486 118)">
+    <rect x="430" y="104" width="92" height="26" rx="6" fill="#1D4ED8" stroke="#1E3A8A" stroke-width="3.5"/>
+    <rect x="518" y="104" width="24" height="26" rx="5" fill="#DBEAFE" stroke="#1E3A8A" stroke-width="3.5"/>
+    <path d="M430 104l-22 13 22 13z" fill="#FDE68A" stroke="#1E3A8A" stroke-width="3.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- yellow school bus -->
+  <g stroke="#1E3A8A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <ellipse cx="506" cy="252" rx="118" ry="11" fill="#BFDBFE" stroke="none" opacity=".7"/>
+    <rect x="386" y="150" width="236" height="88" rx="20" fill="#FBBF24"/>
+    <path d="M392 204h224" stroke="#FFFFFF" stroke-width="8" opacity=".85"/>
+    <rect x="586" y="168" width="30" height="34" rx="7" fill="#DBEAFE" stroke-width="3.5"/>
+    <rect x="404" y="164" width="44" height="30" rx="7" fill="#DBEAFE" stroke-width="3.5"/>
+    <rect x="462" y="164" width="44" height="30" rx="7" fill="#DBEAFE" stroke-width="3.5"/>
+    <rect x="520" y="164" width="44" height="30" rx="7" fill="#DBEAFE" stroke-width="3.5"/>
+    <!-- kids in windows -->
+    <g stroke-width="2.5">
+      <circle cx="426" cy="180" r="8" fill="#FDBA74"/>
+      <path d="M416 194q10-12 20 0" fill="#FB7185"/>
+      <circle cx="484" cy="180" r="8" fill="#FDE68A"/>
+      <path d="M474 194q10-12 20 0" fill="#34D399"/>
+      <circle cx="542" cy="180" r="8" fill="#FDBA74"/>
+      <path d="M532 194q10-12 20 0" fill="#60A5FA"/>
+    </g>
+    <!-- stop sign -->
+    <g transform="translate(396 196)">
+      <path d="M12 4h12l8 8v12l-8 8H12l-8-8V12z" fill="#FB7185" stroke-width="3"/>
+      <rect x="8" y="15" width="20" height="6" rx="3" fill="#FFFFFF" stroke="none"/>
+    </g>
+    <circle cx="436" cy="238" r="18" fill="#1E293B"/>
+    <circle cx="436" cy="238" r="7" fill="#FFFFFF"/>
+    <circle cx="574" cy="238" r="18" fill="#1E293B"/>
+    <circle cx="574" cy="238" r="7" fill="#FFFFFF"/>
+    <circle cx="610" cy="206" r="7" fill="#FDE68A"/>
+    <path d="M622 196h14M630 210h10" stroke="#93C5FD" stroke-width="3.5"/>
+  </g>
+
+  <!-- library -->
+  <g stroke="#1E3A8A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="430" y="402" width="204" height="14" rx="5" fill="#E5E7EB"/>
+    <rect x="442" y="388" width="180" height="14" rx="5" fill="#E5E7EB"/>
+    <rect x="452" y="308" width="160" height="80" fill="#DBEAFE"/>
+    <path d="M440 308l92-46 92 46z" fill="#1D4ED8"/>
+    <path d="M486 298q22-10 46-2 24-8 46 2v14q-22-8-46 0-24-8-46 0z" fill="#FFFFFF" stroke-width="3"/>
+    <rect x="466" y="322" width="14" height="62" rx="3" fill="#FFFFFF" stroke-width="3.5"/>
+    <rect x="500" y="322" width="14" height="62" rx="3" fill="#FFFFFF" stroke-width="3.5"/>
+    <rect x="550" y="322" width="14" height="62" rx="3" fill="#FFFFFF" stroke-width="3.5"/>
+    <rect x="584" y="322" width="14" height="62" rx="3" fill="#FFFFFF" stroke-width="3.5"/>
+    <path d="M524 388v-32a14 14 0 0 1 28 0v32z" fill="#FB7185" stroke-width="3.5"/>
+    <path d="M532 342h4" stroke="#FFFFFF" stroke-width="3"/>
+    <path d="M532 256v-26" stroke-width="3.5"/>
+    <path d="M532 230l30 8-30 10z" fill="#FBBF24" stroke-width="3.5"/>
+  </g>
+
+  <!-- crosswalk and traffic light -->
+  <g stroke="#1E3A8A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="268" y="398" width="164" height="30" rx="10" fill="#CBD5E1"/>
+    <g fill="#FFFFFF" stroke="none">
+      <path d="M284 402l12 0 10 22-12 0z"/>
+      <path d="M316 402l12 0 10 22-12 0z"/>
+      <path d="M348 402l12 0 10 22-12 0z"/>
+      <path d="M380 402l12 0 10 22-12 0z"/>
+    </g>
+    <!-- traffic light -->
+    <rect x="284" y="318" width="34" height="76" rx="12" fill="#1E293B"/>
+    <circle cx="301" cy="336" r="8" fill="#FB7185"/>
+    <circle cx="301" cy="356" r="8" fill="#FDE68A"/>
+    <circle cx="301" cy="376" r="9" fill="#34D399"/>
+    <path d="M301 394v28" stroke-width="5"/>
+    <!-- crossing child -->
+    <g>
+      <circle cx="356" cy="352" r="11" fill="#FDBA74"/>
+      <path d="M340 384l4-22 12 0 8 18" fill="none" stroke-width="4.5"/>
+      <path d="M344 384l-2 14M358 382l4 16" stroke-width="4.5"/>
+      <rect x="338" y="358" width="24" height="24" rx="9" fill="#60A5FA" stroke-width="3.5"/>
+    </g>
+  </g>
+
+  <!-- book stack -->
+  <g stroke="#1E3A8A" stroke-width="3.5" stroke-linejoin="round">
+    <rect x="64" y="398" width="112" height="22" rx="6" fill="#FB7185"/>
+    <rect x="76" y="378" width="92" height="22" rx="6" fill="#34D399"/>
+    <rect x="70" y="358" width="82" height="22" rx="6" fill="#60A5FA"/>
+    <path d="M84 368h50M88 388h62M80 408h74" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+  </g>
+
+  <!-- sparkles -->
+  <g fill="none" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round">
+    <path d="M132 84v14M125 91h14"/>
+    <path d="M362 120v12M356 126h12"/>
+    <path d="M612 150v12M606 156h12"/>
+  </g>
+</svg>

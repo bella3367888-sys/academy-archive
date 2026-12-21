@@ -59,7 +59,7 @@ def test_home_structure_and_brand(index_html):
 def test_manifest_contract(manifest):
     assert manifest["name"] == MANIFEST_NAME
     assert manifest["short_name"] == "우리동네좋은학원"
-    assert manifest["theme_color"] == "#1E3A5F"
+    assert manifest["theme_color"] == "#1D4ED8"
     assert manifest["display"] == "standalone"
     assert len(manifest["icons"]) == 4
     assert {i["purpose"] for i in manifest["icons"]} == {"any", "maskable"}

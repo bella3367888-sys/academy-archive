@@ -427,3 +427,18 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
+
+/* 모눈 공책 테마 — 모바일 sticky 연령대 칩이 붙을 위치(헤더 높이)를 CSS 변수(--hdrtop)로 동기화 */
+(function () {
+  function syncHeaderTop() {
+    var h = document.querySelector('header.top');
+    if (!h) return;
+    var px = Math.max(0, Math.round(h.getBoundingClientRect().height));
+    document.documentElement.style.setProperty('--hdrtop', px + 'px');
+  }
+  window.addEventListener('resize', syncHeaderTop);
+  window.addEventListener('ageo', function () { setTimeout(syncHeaderTop, 80); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncHeaderTop); else syncHeaderTop();
+  setTimeout(syncHeaderTop, 400);
+  setTimeout(syncHeaderTop, 1200);
+})();

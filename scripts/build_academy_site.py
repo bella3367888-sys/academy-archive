@@ -180,14 +180,18 @@ def hay_of(a: dict) -> str:
 def flags_of(a: dict) -> list[str]:
     hay = hay_of(a)
     fl = []
+    if any(w in hay for w in ("유아", "유치", "어린이", "키즈", "영아", "유치부")):
+        fl.append("infant")
     if any(w in hay for w in ("유아", "초등", "어린이", "키즈", "유치")):
         fl.append("elem")
-    if any(w in hay for w in ("중등", "고등", "입시", "내신")):
+    if any(w in hay for w in ("중등", "중학", "고등", "입시", "내신", "수능")):
         fl.append("midhigh")
     if a.get("cat") in ("영어·수학", "외국어·국제화") or any(w in hay for w in ("영어", "수학", "영수")):
         fl.append("engmath")
     if a.get("cat") == "예체능":
         fl.append("art")
+    if a.get("cat") == "외국어·국제화" or any(w in hay for w in ("중국어", "일본어", "외국어", "국제화", "어학")):
+        fl.append("lang")
     if a.get("cat") == "코딩·컴퓨터" or any(w in hay for w in ("코딩", "컴퓨터", "프로그래밍", "로봇", "소프트웨어")):
         fl.append("it")
     tnames = [str(p[0]) for p in (a.get("t") or []) if p]
@@ -217,6 +221,235 @@ def chart_for(arr: list[dict]) -> list[dict]:
             vals = [a["tmin"] for a in sub if a.get("tmin")]
         out.append({"cat": c, "n": len(sub), "nf": len(vals), "med": int(statistics.median(vals)) if vals else 0})
     return out
+
+
+# ---------------------------------------------------------------------------
+# 모눈 공책 교습비 비교 피드 — 과목별·연령대별·동별 교습비 통계
+# ---------------------------------------------------------------------------
+SUBJECTS = [
+    ("math", "수학", ("수학",)),
+    ("eng", "영어", ("영어",)),
+    ("kor", "국어", ("국어", "논술")),
+    ("sci", "과학", ("과학",)),
+    ("art", "예체능", ("피아노", "음악", "미술", "무용", "발레", "바이올린", "드럼", "성악", "댄스", "태권도",
+                       "합기도", "검도", "유도", "수영", "바둑", "만화", "웅변", "스피치", "체육")),
+    ("code", "코딩", ("코딩", "컴퓨터", "프로그래밍", "로봇", "소프트웨어")),
+    ("lang", "외국어", ("중국어", "일본어", "외국어", "국제화", "영어회화", "회화")),
+]
+SUBJ_KEY = {k: k for k, _l, _w in SUBJECTS}
+SUBJ_QRY = {"math": "?q=수학", "eng": "?q=영어", "kor": "?q=국어", "sci": "?q=과학",
+            "art": "?cat=예체능", "code": "?q=코딩", "lang": "?cat=외국어·국제화"}
+AGES = [("all", "전체", "전체"), ("infant", "영유아·유치원", "유"), ("elem", "초등", "초"),
+        ("midhigh", "중·고등", "중·고"), ("arts", "예체능·어학", "예·어")]
+AGE_KEYS = [a[0] for a in AGES]
+_FEE_MIN, _FEE_MAX = 15000, 1200000
+INFANT_KW = ("유아", "유치", "어린이", "키즈", "영아", "유치부")
+ELEM_KW = ("초등", "초1", "초2", "초3", "초4", "초5", "초6", "초교")
+MIDHIGH_KW = ("중등", "중학", "고등", "고1", "고2", "고3", "입시", "내신", "수능")
+ARTS_KW = ("예체능", "어학", "회화", "피아노", "미술", "음악", "무용", "발레", "태권도", "중국어", "일본어")
+_SUBJECT_CACHE: dict[str, tuple[str, ...]] = {}
+
+
+def _match_subjects(text: str) -> tuple[str, ...]:
+    hit = _SUBJECT_CACHE.get(text)
+    if hit is None:
+        hit = tuple(k for k, _l, kws in SUBJECTS if any(w in text for w in kws))
+        _SUBJECT_CACHE[text] = hit
+    return hit
+
+
+def _age_groups_of(a: dict, hay: str) -> tuple[str, ...]:
+    g = ["all"]
+    if any(w in hay for w in INFANT_KW):
+        g.append("infant")
+    if any(w in hay for w in ELEM_KW):
+        g.append("elem")
+    if any(w in hay for w in MIDHIGH_KW):
+        g.append("midhigh")
+    if a.get("cat") in ("예체능", "외국어·국제화") or any(w in hay for w in ARTS_KW):
+        g.append("arts")
+    return tuple(g)
+
+
+def _fee_rows(a: dict) -> list[tuple[str, int]]:
+    """교습비 통계에 넣을 (과목키, 월 교습비) 목록 — 독서실·시간권·직업과정 총액 제외."""
+    fl = a.get("_flags") or flags_of(a)
+    if "rd" in fl:
+        return []
+    nm_sub = _match_subjects((a.get("name") or "") + " " + (a.get("course") or ""))
+    out = []
+    for p in (a.get("t") or []):
+        if not p or not p[0] or not p[1]:
+            continue
+        try:
+            fee = int(float(p[1]))
+        except (TypeError, ValueError):
+            continue
+        if fee < _FEE_MIN or fee > _FEE_MAX:
+            continue
+        nm = str(p[0])
+        cs = _match_subjects(nm)
+        for k in (cs or nm_sub):
+            out.append((k, fee))
+    return out
+
+
+def _stat_triple(fees: list[int]) -> list[int] | None:
+    if len(fees) < 3:
+        return None
+    return [len(fees), int(statistics.median(fees)), int(round(statistics.mean(fees)))]
+
+
+def region_subject_stats(arr: list[dict]) -> dict:
+    """지역 하나의 과목별 교습비 통계 {과목키: [n, 중위, 평균]} (전체 연령)."""
+    buckets: dict[str, list[int]] = defaultdict(list)
+    for a in arr:
+        for k, fee in _fee_rows(a):
+            buckets[k].append(fee)
+    out = {}
+    for k, _l, _w in SUBJECTS:
+        tri = _stat_triple(buckets.get(k, []))
+        if tri:
+            out[k] = tri
+    return out
+
+
+def build_tuition_feed(items: list[dict], region_stats: dict, ordered_regions: list, today: str) -> dict:
+    """홈 '학군 교습비 비교 피드' + 지역 페이지 과목 차트용 데이터.
+
+    - 전국(연령대별) 과목별 교습비 중위·평균
+    - 전남·광주 27개 + 전국 대표 6개 지역: 연령대 × 동네(상위 8개) × 과목별 [n, 중위, 평균]
+    """
+    feed_keys: list[tuple[str, str]] = [
+        ("전라남도", "목포시"), ("전라남도", "무안군"), ("전라남도", "여수시"), ("전라남도", "순천시"),
+        ("광주광역시", "북구"), ("광주광역시", "광산구"),
+    ]
+    pri = sorted([k for k in region_stats if k[0] in PRIORITY_SIDOS], key=lambda k: (-region_stats[k]["count"], k))
+    for k in pri:
+        if k not in feed_keys:
+            feed_keys.append(k)
+    for k in FEATURED_REGIONS:
+        if k in region_stats and k not in feed_keys:
+            feed_keys.append(k)
+    feed_slugs = {region_stats[k]["slug"]: k for k in feed_keys}
+
+    natl: dict[str, dict[str, list[int]]] = {ag: {k: [] for k, _l, _w in SUBJECTS} for ag in AGE_KEYS}
+    regions_buckets: dict[str, dict[str, dict[str, list[int]]]] = {}
+    dong_counts: dict[str, Counter] = {}
+    for k in feed_keys:
+        slug = region_stats[k]["slug"]
+        regions_buckets[slug] = {ag: defaultdict(lambda: defaultdict(list)) for ag in AGE_KEYS}
+        dong_counts[slug] = Counter()
+
+    for a in items:
+        slug = region_stats[(a["sido"], a["sigungu"])]["slug"] if (a["sido"], a["sigungu"]) in region_stats else None
+        in_feed = slug in feed_slugs
+        hay = hay_of(a)
+        ages = _age_groups_of(a, hay)
+        if in_feed:
+            dong = (a.get("dong") or "").strip()
+            if dong:
+                dong_counts[slug][dong] += 1
+        for k, fee in _fee_rows(a):
+            for ag in ages:
+                natl[ag][k].append(fee)
+            if in_feed:
+                dong = (a.get("dong") or "").strip()
+                for ag in ages:
+                    rb = regions_buckets[slug][ag]
+                    rb["전체"][k].append(fee)
+                    if dong:
+                        rb[dong][k].append(fee)
+
+    national = {}
+    for ag in AGE_KEYS:
+        national[ag] = {}
+        for k, _l, _w in SUBJECTS:
+            tri = _stat_triple(natl[ag][k])
+            if tri:
+                national[ag][k] = tri
+
+    regions_out = []
+    for k in feed_keys:
+        st = region_stats[k]
+        slug = st["slug"]
+        top_dongs = [d for d, _n in dong_counts[slug].most_common(8)]
+        stats_out = {}
+        for ag in AGE_KEYS:
+            rb = regions_buckets[slug][ag]
+            dmap = {}
+            for dname in ["전체"] + top_dongs:
+                subj_out = {}
+                for kk, _l, _w in SUBJECTS:
+                    tri = _stat_triple(rb.get(dname, {}).get(kk, []))
+                    if tri:
+                        subj_out[kk] = tri
+                dmap[dname] = subj_out
+            stats_out[ag] = dmap
+        regions_out.append({
+            "slug": slug, "label": k[1], "sido": k[0], "sigungu": k[1],
+            "n": st["count"], "wt": st["with_tuition"], "med": st["median_tmin"],
+            "dongs": [[d, dong_counts[slug][d]] for d in top_dongs],
+            "stats": stats_out,
+        })
+    feed = {
+        "updated": today,
+        "subjects": [[k, l] for k, l, _w in SUBJECTS],
+        "ages": [[k, l, s] for k, l, s in AGES],
+        "national": national,
+        "regions": regions_out,
+    }
+    return feed
+
+
+def _feed_bar_html(key: str, label: str, tri: list, nat: list, href: str, where: str = "") -> str:
+    n, med, avg = tri
+    nnat, nmed, navg = nat if nat else (0, med, med)
+    base = navg or nmed or 1
+    mx = max(med, base) * 1.18
+    pct = max(6.0, min(100.0, med / mx * 100)) if mx else 0.0
+    bpct = min(98.0, base / mx * 100) if mx else 0.0
+    delta = (med - base) / base * 100 if base else 0
+    above = delta > 1.0
+    cls = "above" if above else ""
+    dcls = "up" if above else ("down" if delta < -1.0 else "")
+    dtxt = (f"전국 평균 {fmt_won(int(round(base)))} 대비 {delta:+.0f}%".replace("+-", "-"))
+    return (f'<a class="sb-row" href="{E(href)}" data-subj="{E(key)}">'
+            f'<span class="idx-tab idx-{E(key)}">{E(label)}</span>'
+            f'<span class="sb-track" aria-hidden="true"><i class="{cls}" style="width:{pct:.1f}%"></i>'
+            f'<em style="left:{bpct:.1f}%"></em></span>'
+            f'<span class="sb-val num">{fmt_won(med)}<small class="{dcls}">{where}{E(dtxt)}</small><small class="sb-n">{n:,}개 과정</small></span></a>')
+
+
+def feed_rows_html(feed: dict, region_idx: int = 0, age: str = "all", dong: str = "전체") -> str:
+    """피드 초기 SSR(서버 렌더) — 나머지는 FEED_JS 가 탭 클릭 시 다시 그린다."""
+    reg = feed["regions"][region_idx] if feed.get("regions") else None
+    if not reg:
+        return ""
+    subj_map = reg["stats"].get(age, {}).get(dong, {})
+    nat = feed["national"].get(age, {})
+    if not subj_map:
+        return '<p class="sb-empty">이 연령대·동네에 공개된 교습비 과정이 아직 없습니다. 다른 연령대나 동네 탭을 눌러 보세요.</p>'
+    out = []
+    for k, label in feed["subjects"]:
+        tri = subj_map.get(k)
+        if not tri:
+            continue
+        out.append(_feed_bar_html(k, label, tri, nat.get(k), f'/region/{reg["slug"]}.html{SUBJ_QRY.get(k, "")}'))
+    return "".join(out) if out else '<p class="sb-empty">이 연령대·동네에 공개된 교습비 과정이 아직 없습니다.</p>'
+
+
+def age_tabs_html(extra_class: str = "") -> str:
+    """대상 연령 탭 (영유아·유치원 | 초등 | 중·고등 | 예체능·어학) — 기본은 전체(아무것도 안 눌림)."""
+    out = []
+    for key, label, short in AGES[1:]:
+        out.append(f'<button type="button" class="age-tab" data-age="{key}" aria-pressed="false">'
+                   f'<span class="ag-dot" aria-hidden="true"></span>'
+                   f'<span class="ag-long">{E(label)}</span><span class="ag-short">{E(short)}</span></button>')
+    cls = "age-tabs" + ((" " + extra_class) if extra_class else "")
+    return f'<div class="{cls}" role="group" aria-label="아이 연령대 선택">' + "".join(out) + '</div>'
+
+
 
 
 def haversine(lat1, lng1, lat2, lng2):
@@ -785,8 +1018,17 @@ select.apick-native,.apick-native{position:absolute!important;width:1px!importan
 # ---------------------------------------------------------------------------
 # 브랜드·아이콘
 # ---------------------------------------------------------------------------
-LOGO_IMG = f'<img class="logo" src="/icon-192.png?v={ICON_VERSION}" width="28" height="28" alt="" aria-hidden="true">'
-BRAND = f'<a class="brand" href="/">{LOGO_IMG}<span>우리동네<em>좋은학원</em></span></a>'
+# 열린 책 + 학사모 SVG 로고 (텍스트 없음)
+LOGO_SVG = ('<svg class="logo-svg" viewBox="0 0 48 48" width="34" height="34" aria-hidden="true" focusable="false">'
+            '<rect x="1" y="1" width="46" height="46" rx="12" fill="#1D4ED8"/>'
+            '<path d="M24 6 42 13 24 20 6 13z" fill="#FCD34D"/>'
+            '<path d="M15 16.6v4.6c0 2.1 4 3.8 9 3.8s9-1.7 9-3.8v-4.6l-9 3.4z" fill="#F59E0B"/>'
+            '<path d="M40 14v8.6" stroke="#FDE68A" stroke-width="2" stroke-linecap="round"/>'
+            '<circle cx="40" cy="23.6" r="2.1" fill="#FDE68A"/>'
+            '<path d="M8 28.6c5.1-2.6 10.6-2.6 16 .3 5.4-2.9 10.9-2.9 16-.3v10.2c-5.1-2.4-10.6-2.4-16 .3-5.4-2.7-10.9-2.7-16-.3z" fill="#FFFFFF"/>'
+            '<path d="M24 28.9v10.2" stroke="#1D4ED8" stroke-width="1.8"/>'
+            '<path d="M11.5 31.6c3.2-1.2 6.6-1.2 9.8.1M11.5 35.1c3.2-1.2 6.6-1.2 9.8.1M26.6 31.7c3.2-1.3 6.6-1.3 9.8-.1M26.6 35.2c3.2-1.3 6.6-1.3 9.8-.1" stroke="#BFDBFE" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>')
+BRAND = f'<a class="brand" href="/">{LOGO_SVG}<span>우리동네<em>좋은학원</em></span></a>'
 
 TOP_PILLS = ('<div class="top-pills"><button type="button" class="top-pill" data-open-favs="1">★ 찜 <span class="tp-n" data-fav-count hidden></span></button>'
              '<button type="button" class="top-pill" data-open-compare="1">⚖️ 비교 <span class="tp-n" data-cmp-count hidden></span></button></div>')
@@ -826,10 +1068,13 @@ def head_html(title: str, desc: str, canonical: str, json_ld: str = "", robots: 
     ogurl = f'<meta property="og:url" content="{E(canonical)}">' if canonical else ""
     ogimg = E(f"{SITE_URL}/{OG_IMAGE_NAME}?v={ICON_VERSION}")
     font = ('<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>'
-            '<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">')
+            '<link rel="preconnect" href="https://fonts.googleapis.com">'
+            '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+            '<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">'
+            '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap">')
     return f"""<!DOCTYPE html>
 <html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#1E3A5F">
+<meta name="theme-color" content="#1D4ED8">
 <link rel="manifest" href="/manifest.webmanifest?v={ICON_VERSION}">
 <link rel="icon" href="/favicon.ico?v={ICON_VERSION}" sizes="any">
 <link rel="icon" type="image/svg+xml" href="/icon.svg?v={ICON_VERSION}">
@@ -898,7 +1143,7 @@ REGION_JS = r"""
   var CAT_CLASS = { "예체능": "cat-art", "입시·보습": "cat-study", "외국어·국제화": "cat-lang", "영어·수학": "cat-math", "직업·자격": "cat-job", "코딩·컴퓨터": "cat-it", "기타": "cat-etc" };
   var BRAND_TITLE = document.title.split(" | ")[1] || "우리동네좋은학원";
   var ITEMS = [], view = [], shown = 0, PAGE = 40, currentIt = null;
-  var state = { q: "", cat: "ALL", dong: "", smart: {}, noReading: false, sort: "price_asc", feeOnly: false };
+  var state = { q: "", cat: "ALL", dong: "", smart: {}, noReading: false, sort: "price_asc", feeOnly: false, age: "all", priceMode: "month" };
   var $ = function (sel) { return document.querySelector(sel); };
   var listEl = $("#list"), moreEl = $("#more"), emptyEl = $("#empty"), skeletonEl = $("#skeleton");
   var countEl = $("#resultCount"), searchEl = $("#q"), sortEl = $("#sort"), feeEl = $("#feeOnly");
@@ -920,6 +1165,14 @@ REGION_JS = r"""
     if (state.feeOnly && !it[I.tmin]) return false;
     if (state.dong && (it[I.dong] || "") !== state.dong) return false;
     if (state.noReading && flagsOf(it).indexOf("rd") >= 0) return false;
+    if (state.age && state.age !== "all") {
+      var agf = flagsOf(it), okAge = false;
+      if (state.age === "infant") okAge = agf.indexOf("infant") >= 0;
+      else if (state.age === "elem") okAge = agf.indexOf("elem") >= 0;
+      else if (state.age === "midhigh") okAge = agf.indexOf("midhigh") >= 0;
+      else if (state.age === "arts") okAge = agf.indexOf("art") >= 0 || agf.indexOf("engmath") >= 0 || agf.indexOf("lang") >= 0;
+      if (!okAge) return false;
+    }
     var fl = null;
     for (var k in state.smart) {
       if (!state.smart[k]) continue;
@@ -958,16 +1211,78 @@ REGION_JS = r"""
   }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = text; return e; }
 
+  /* 과목 인덱스 라벨 · 시간당 단가 환산(참고) */
+  function subjectIdx(it) {
+    var hay = ((it[I.name] || "") + " " + (it[I.course] || "") + " " + (it[I.t] || []).map(function (p) { return p[0] || ""; }).join(" ")).toLowerCase();
+    if (/수학|영수/.test(hay)) return ["math", "수학"];
+    if (/영어/.test(hay)) return ["eng", "영어"];
+    if (it[I.cat] === "예체능" || /피아노|미술|음악|무용|발레|태권도|바이올린|드럼|성악|댄스|합기도|검도|수영|바둑|체육/.test(hay)) return ["art", "예체능"];
+    if (it[I.cat] === "코딩·컴퓨터" || /코딩|컴퓨터|프로그래밍|로봇/.test(hay)) return ["code", "코딩"];
+    if (it[I.cat] === "외국어·국제화" || /중국어|일본어|외국어|회화/.test(hay)) return ["lang", "외국어"];
+    if (/국어|논술/.test(hay)) return ["kor", "국어"];
+    if (/과학/.test(hay)) return ["sci", "과학"];
+    if (/독서실|스터디/.test(hay)) return ["study", "독서실"];
+    if (it[I.cat] === "입시·보습") return ["study", "입시·보습"];
+    return ["etc", it[I.cat] || "기타"];
+  }
+  function courseHourly(name, fee) {
+    var nm = String(name || ""), wk = nm.match(/(?:주|매)\s*(\d+)\s*(?:회|번)/) || nm.match(/(\d+)\s*회\s*\/?\s*주/);
+    var mi = nm.match(/(\d+)\s*분/), hr = nm.match(/(\d+(?:\.\d+)?)\s*시간/);
+    var week = wk ? parseInt(wk[1] || wk[2], 10) : 0, mins = 0, assumed = false;
+    if (mi) mins = parseInt(mi[1], 10);
+    else if (hr) {
+      var nh = parseFloat(hr[1]);
+      if (nh >= 10) return { hourly: fee / nh, assumed: false, package: true };
+      mins = nh * 60;
+    }
+    if (!mins) { mins = 60; assumed = true; }
+    if (!week) { week = 2; assumed = true; }
+    if (week > 7 || week < 1) { week = 2; assumed = true; }
+    if (mins > 600 || mins < 20) { mins = 60; assumed = true; }
+    var mh = (mins / 60) * week * 4.345;
+    return { hourly: mh > 0 ? fee / mh : 0, assumed: assumed, package: false };
+  }
+  function hourlyInfo(it) {
+    if (flagsOf(it).indexOf("rd") >= 0) return null;
+    var t = it[I.t] || [], vals = [], assumedAll = true;
+    for (var i = 0; i < t.length; i++) {
+      var nm = String((t[i] || [])[0] || ""), fee = Number((t[i] || [])[1] || 0);
+      if (!fee || fee < 15000 || fee > 1200000) continue;
+      if (/1일|1시간|시간권|일일|독서실|스터디/.test(nm)) continue;
+      var r = courseHourly(nm, fee);
+      if (!r || !r.hourly) continue;
+      vals.push(r.hourly); if (!r.assumed) assumedAll = false;
+    }
+    if (!vals.length) return null;
+    vals.sort(function (a, b) { return a - b; });
+    var mid = vals.length % 2 ? vals[(vals.length - 1) / 2] : (vals[vals.length / 2 - 1] + vals[vals.length / 2]) / 2;
+    return { lo: vals[0], med: mid, hi: vals[vals.length - 1], n: vals.length, assumed: assumedAll };
+  }
+  function wonRound(v) { return Number(Math.round(v / 100) * 100).toLocaleString("ko-KR") + "원"; }
+
   function cardFor(it) {
     var art = document.createElement("article");
     art.className = "ac-card"; art.setAttribute("data-id", it[I.id]);
+    var subj = subjectIdx(it);
+    var idxTab = el("span", "idx-tab idx-" + subj[0], subj[1]); idxTab.setAttribute("aria-hidden", "true");
+    art.appendChild(idxTab);
     var main = document.createElement("button");
     main.type = "button"; main.className = "ac-main"; main.setAttribute("aria-label", it[I.name] + " 상세 보기");
     var top = el("div", "ac-top"), bd = el("div", "ac-badges");
     bd.appendChild(el("span", "badge " + catClass(it[I.cat]), it[I.cat]));
     bd.appendChild(el("span", "badge ghost", it[I.type]));
     top.appendChild(bd);
-    top.appendChild(el("span", "ac-price" + (it[I.tmin] ? "" : " unknown"), it[I.tmin] ? priceText(it) : "교습비 미공개"));
+    var priceEl = el("span", "ac-price" + (it[I.tmin] ? "" : " unknown"));
+    if (!it[I.tmin]) priceEl.textContent = "교습비 미공개";
+    else if (state.priceMode === "hour") {
+      var hi = hourlyInfo(it);
+      if (hi) {
+        priceEl.appendChild(document.createTextNode("시간당 " + wonRound(hi.med)));
+        priceEl.appendChild(el("small", "", "월 " + priceText(it) + " 환산"));
+        priceEl.title = "과정명의 주N회·M분(없으면 주2회·60분 가정)으로 월 4.345주 환산한 참고값";
+      } else priceEl.textContent = priceText(it);
+    } else priceEl.textContent = priceText(it);
+    top.appendChild(priceEl);
     main.appendChild(top);
     main.appendChild(el("div", "ac-name", it[I.name]));
     var metaBits = [];
@@ -1021,7 +1336,7 @@ REGION_JS = r"""
     if (reset) syncButtons();
   }
   function anyFilter() {
-    if (state.q || state.dong || state.cat !== "ALL" || state.noReading || state.feeOnly) return true;
+    if (state.q || state.dong || state.cat !== "ALL" || state.noReading || state.feeOnly || (state.age && state.age !== "all")) return true;
     for (var k in state.smart) if (state.smart[k]) return true;
     return false;
   }
@@ -1033,6 +1348,8 @@ REGION_JS = r"""
       var on = key === "rd" ? state.noReading : !!state.smart[key];
       b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false");
     });
+    document.querySelectorAll(".page-age-tabs .age-tab").forEach(function (b) { var on = b.getAttribute("data-age") === state.age; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    document.querySelectorAll(".price-mode button").forEach(function (b) { var on = b.getAttribute("data-pm") === state.priceMode; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
     feeEl.checked = state.feeOnly; if (sortEl.value !== state.sort) sortEl.value = state.sort;
     resetEl.hidden = !anyFilter();
   }
@@ -1041,6 +1358,7 @@ REGION_JS = r"""
     if (state.q) p.set("q", state.q);
     if (state.cat !== "ALL") p.set("cat", state.cat);
     if (state.dong) p.set("dong", state.dong);
+    if (state.age && state.age !== "all") p.set("age", state.age);
     var sm = Object.keys(state.smart).filter(function (k) { return state.smart[k]; });
     if (sm.length) p.set("smart", sm.join(","));
     if (state.noReading) p.set("noReading", "1");
@@ -1062,6 +1380,7 @@ REGION_JS = r"""
     if (p.get("q")) { state.q = p.get("q"); searchEl.value = state.q; }
     if (p.get("cat")) state.cat = p.get("cat");
     if (p.get("dong")) state.dong = p.get("dong");
+    if (p.get("age")) state.age = p.get("age");
     if (p.get("smart")) p.get("smart").split(",").forEach(function (k) { if (k) state.smart[k] = true; });
     if (p.get("noReading") === "1") state.noReading = true;
     if (p.get("sort")) state.sort = p.get("sort");
@@ -1081,17 +1400,30 @@ REGION_JS = r"""
     if (it[I.dong]) badges.appendChild(el("span", "badge ghost", it[I.dong]));
     $("#dPrice").textContent = it[I.tmin] ? (priceText(it) + (it[I.tmax] && it[I.tmax] !== it[I.tmin] ? " (과정별)" : "")) : "교습비가 공개되지 않은 학원입니다";
 
+    var hInfo = hourlyInfo(it), dHourly = $("#dHourly");
+    if (dHourly) {
+      if (hInfo) {
+        dHourly.hidden = false; dHourly.textContent = "";
+        dHourly.appendChild(document.createTextNode("시간당 환산(참고) 약 "));
+        dHourly.appendChild(el("b", "", wonRound(hInfo.med)));
+        dHourly.appendChild(document.createTextNode(" — 과정명의 주N회·M분 기준" + (hInfo.assumed ? "(정보가 없으면 주2회·60분 가정)" : "") + "으로 월 교습비를 월 4.345주 나눈 값입니다."));
+      } else dHourly.hidden = true;
+    }
+
     var fees = $("#dFees"); fees.textContent = "";
     var tlist = it[I.t] || [];
     if (tlist.length) {
       fees.style.display = "table"; $("#dFeeTitle").style.display = "block";
       var thead = document.createElement("thead"), hr = document.createElement("tr");
-      hr.appendChild(el("th", "", "교습과정·반")); hr.appendChild(el("th", "", "등록 교습비"));
+      hr.appendChild(el("th", "", "교습과정·반")); hr.appendChild(el("th", "", "등록 교습비")); hr.appendChild(el("th", "", "시간당(환산)"));
       thead.appendChild(hr); fees.appendChild(thead);
       var tb = document.createElement("tbody");
       tlist.forEach(function (p) {
         var tr = document.createElement("tr");
-        tr.appendChild(el("td", "", p[0] || "과정")); tr.appendChild(el("td", "", won(p[1])));
+        var nm = String(p[0] || "과정"), fee = Number(p[1] || 0);
+        tr.appendChild(el("td", "", nm)); tr.appendChild(el("td", "", won(fee)));
+        var r = (fee >= 15000 && fee <= 1200000 && !/1일|1시간|시간권|일일|독서실|스터디/.test(nm)) ? courseHourly(nm, fee) : null;
+        tr.appendChild(el("td", "fee-hr", r && r.hourly ? "약 " + wonRound(r.hourly) + (r.assumed ? "*" : "") : "-"));
         tb.appendChild(tr);
       });
       fees.appendChild(tb);
@@ -1163,8 +1495,22 @@ REGION_JS = r"""
         apply();
       });
     });
+    document.querySelectorAll(".page-age-tabs .age-tab").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var a = btn.getAttribute("data-age");
+        state.age = (state.age === a) ? "all" : a;
+        apply();
+      });
+    });
+    document.querySelectorAll(".price-mode button").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.priceMode = btn.getAttribute("data-pm") || "month";
+        try { localStorage.setItem("aa_price_mode", state.priceMode); } catch (e) { }
+        apply();
+      });
+    });
     resetEl.addEventListener("click", function () {
-      state.q = ""; state.cat = "ALL"; state.dong = ""; state.smart = {}; state.noReading = false; state.feeOnly = false; state.sort = "price_asc";
+      state.q = ""; state.cat = "ALL"; state.dong = ""; state.smart = {}; state.noReading = false; state.feeOnly = false; state.sort = "price_asc"; state.age = "all";
       searchEl.value = ""; apply();
     });
     moreEl.addEventListener("click", function () { render(false); });
@@ -1198,6 +1544,7 @@ REGION_JS = r"""
     }
   }
   function init() {
+    try { if (localStorage.getItem("aa_price_mode") === "hour") state.priceMode = "hour"; } catch (e) { }
     wire();
     var url = "/data/" + encodeURIComponent(CFG.slug) + ".json";
     fetch(url)
@@ -1240,7 +1587,7 @@ HOME_JS = r"""
     if (!window.AInstant) return;
     window.AInstant.bind({
       index: "/data/search_index.json", base: "/region/", name: "학원·교습소", label: "좋은학원",
-      skip: ["region-head", "kpis", "chartcard"],
+      skip: ["region-head", "kpis", "chartcard", "subjchart", "age-tabs"],
       idMap: { q: "aiq" },
       banner: function (p, row, a, n0) {
         var info = MPS && MPS.regionBySlug ? MPS.regionBySlug(p.slug) : null;
@@ -1340,6 +1687,87 @@ HOME_JS = r"""
 })();
 """
 
+# 모눈 공책 교습비 비교 피드 — 지역·동네·연령대 탭을 누르면 과목별 막대를 다시 그린다
+FEED_JS = r"""
+(function () {
+  var SECTION = document.getElementById("tuitionFeed"); if (!SECTION) return;
+  var barsEl = document.getElementById("feedBars"), metaEl = document.getElementById("feedMeta"),
+      rtabsEl = SECTION.querySelector(".rtabs"), dtabsEl = SECTION.querySelector(".dtabs"),
+      goEl = document.getElementById("feedGo"), ageEl = SECTION.querySelector(".feed-age-tabs");
+  var FD = null, loading = null, state = { ri: 0, age: "all", dong: "전체" };
+  var SUBJ_QRY = { math: "?q=수학", eng: "?q=영어", kor: "?q=국어", sci: "?q=과학", art: "?cat=예체능", code: "?q=코딩", lang: "?cat=외국어·국제화" };
+  function won(v) { return Number(v || 0).toLocaleString("ko-KR") + "원"; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function load() {
+    if (FD) return Promise.resolve(FD);
+    if (loading) return loading;
+    loading = fetch("/data/tuition_feed.json").then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (d) { FD = d; return d; }).catch(function () { loading = null; return null; });
+    return loading;
+  }
+  function barRow(reg, key, label, tri, nat) {
+    var n = tri[0], med = tri[1], base = (nat && nat[2]) || med || 1;
+    var mx = Math.max(med, base) * 1.18, pct = Math.max(6, Math.min(100, med / mx * 100)), bpct = Math.min(98, base / mx * 100);
+    var delta = base ? (med - base) / base * 100 : 0, above = delta > 1;
+    var dtxt = "전국 평균 " + won(Math.round(base)) + " 대비 " + (delta >= 0 ? "+" : "") + delta.toFixed(0) + "%";
+    var dcls = above ? "up" : (delta < -1 ? "down" : "");
+    return '<a class="sb-row" href="/region/' + encodeURIComponent(reg.slug) + '.html' + (SUBJ_QRY[key] || "") + '" data-subj="' + key + '">' +
+      '<span class="idx-tab idx-' + key + '">' + esc(label) + '</span>' +
+      '<span class="sb-track" aria-hidden="true"><i class="' + (above ? "above" : "") + '" style="width:' + pct.toFixed(1) + '%"></i><em style="left:' + bpct.toFixed(1) + '%"></em></span>' +
+      '<span class="sb-val num">' + won(med) + '<small class="' + dcls + '">' + dtxt + '</small><small class="sb-n">' + n.toLocaleString("ko-KR") + '개 과정</small></span></a>';
+  }
+  function renderBars() {
+    var reg = FD.regions[state.ri]; var map = (reg.stats[state.age] || {})[state.dong] || {};
+    var nat = FD.national[state.age] || {}; var out = "";
+    FD.subjects.forEach(function (sp) { var tri = map[sp[0]]; if (!tri) return; out += barRow(reg, sp[0], sp[1], tri, nat[sp[0]]); });
+    barsEl.innerHTML = out || '<p class="sb-empty">이 연령대·동네에 공개된 교습비 과정이 아직 없습니다. 다른 연령대나 동네 탭을 눌러 보세요.</p>';
+    Array.prototype.forEach.call(dtabsEl.querySelectorAll(".dtab"), function (b) { var on = b.getAttribute("data-dong") === state.dong; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+    Array.prototype.forEach.call(rtabsEl.querySelectorAll(".rtab"), function (b) { var on = Number(b.getAttribute("data-ri")) === state.ri; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+    Array.prototype.forEach.call(ageEl.querySelectorAll(".age-tab"), function (b) { var on = b.getAttribute("data-age") === state.age; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    var agLabel = "";
+    FD.ages.forEach(function (a) { if (a[0] === state.age) agLabel = a[1]; });
+    metaEl.innerHTML = '<span><b>' + esc(reg.label) + '</b> 학원·교습소 <b class="num">' + reg.n.toLocaleString("ko-KR") + '</b>곳</span>' +
+      '<span>교습비 공개 <b class="num">' + reg.wt.toLocaleString("ko-KR") + '</b>곳 · 중위 <b class="num">' + won(reg.med) + '</b></span>' +
+      (state.dong !== "전체" ? '<span class="fm-tag">' + esc(state.dong) + '</span>' : '') +
+      (state.age !== "all" ? '<span class="fm-tag up">' + esc(agLabel) + '</span>' : '');
+    if (goEl) { goEl.href = "/region/" + encodeURIComponent(reg.slug) + ".html"; goEl.textContent = reg.label + " 학원 페이지에서 보기 →"; }
+  }
+  function bindDongs() {
+    Array.prototype.forEach.call(dtabsEl.querySelectorAll(".dtab"), function (b) {
+      b.addEventListener("click", function () { state.dong = b.getAttribute("data-dong"); renderBars(); });
+    });
+  }
+  function renderDongs() {
+    var reg = FD.regions[state.ri];
+    var h = '<button type="button" class="dtab' + (state.dong === "전체" ? " on" : "") + '" role="tab" aria-selected="' + (state.dong === "전체") + '" data-dong="전체">전체</button>';
+    reg.dongs.forEach(function (d) {
+      h += '<button type="button" class="dtab' + (state.dong === d[0] ? " on" : "") + '" role="tab" aria-selected="' + (state.dong === d[0]) + '" data-dong="' + esc(d[0]) + '">' + esc(d[0]) + ' <small>' + Number(d[1]).toLocaleString("ko-KR") + '</small></button>';
+    });
+    dtabsEl.innerHTML = h; bindDongs();
+  }
+  function ensure(cb) {
+    load().then(function (d) {
+      if (!d) { barsEl.innerHTML = '<p class="sb-empty">교습비 비교 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>'; return; }
+      cb();
+    });
+  }
+  Array.prototype.forEach.call(rtabsEl.querySelectorAll(".rtab"), function (b) {
+    b.addEventListener("click", function () { ensure(function () { state.ri = Number(b.getAttribute("data-ri")); state.dong = "전체"; renderDongs(); renderBars(); }); });
+  });
+  Array.prototype.forEach.call(ageEl.querySelectorAll(".age-tab"), function (b) {
+    b.addEventListener("click", function () {
+      ensure(function () {
+        var a = b.getAttribute("data-age"); state.age = (state.age === a) ? "all" : a; renderBars();
+        if (window.innerWidth <= 760) { var y = SECTION.querySelector(".feed-panel"); if (y && y.getBoundingClientRect().top < 0) { try { y.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) { } } }
+      });
+    });
+  });
+  bindDongs();
+  if (window.requestIdleCallback) requestIdleCallback(function () { load(); }, { timeout: 3500 }); else setTimeout(load, 2500);
+})();
+"""
+
+
 
 def skeleton_cards(n: int = 6) -> str:
     card = ('<div class="skcard" aria-hidden="true"><span class="skl w30"></span><span class="skl thick w75"></span>'
@@ -1347,7 +1775,7 @@ def skeleton_cards(n: int = 6) -> str:
     return card * n
 
 
-def build_region_page(key, arr, st, coords, regions, region_stats, ordered_regions, today, items_meta) -> str:
+def build_region_page(key, arr, st, coords, regions, region_stats, ordered_regions, today, items_meta, national=None) -> str:
     sido, sigungu = key
     slug = st["slug"]
     label = st["label"]
@@ -1402,6 +1830,22 @@ def build_region_page(key, arr, st, coords, regions, region_stats, ordered_regio
                       f'{"".join(chart_rows)}'
                       f'<p class="chart-note">* 학원별 공개 교습비의 최저 금액을 기준으로 분류별 중위값을 계산했습니다. 독서실 일일권·시간권(예: 4,000원)이 섞이면 시세가 왜곡되어 독서실은 중위값에서 뺐습니다.</p></section>')
 
+    # 모눈 공책: 과목별 전국 평균 대비 교습비 막대 그래프
+    subj_map = st.get("subjects") or {}
+    srows = []
+    for k, label in [(k, l) for k, l, _w in SUBJECTS]:
+        tri = subj_map.get(k)
+        if not tri:
+            continue
+        srows.append(_feed_bar_html(k, label, tri, (national or {}).get(k), SUBJ_QRY.get(k, "?")))
+    subj_chart = ""
+    if srows:
+        subj_chart = (f'<section class="card subjchart" aria-label="과목별 평균 대비 교습비">'
+                      f'<div class="chart-head"><h2>과목별 평균 대비 교습비 <span class="subjchart-tag">세로선 = 전국 평균</span></h2>'
+                      f'<span class="sub">{E(sigungu)} · 과목별 등록 교습비 중위값 · 막대가 길수록 비쌉니다</span></div>'
+                      f'<div class="subj-bars">{"".join(srows)}</div>'
+                      f'<p class="chart-note sc-note">* 학원이 교육청에 등록한 과정별 교습비(월 1.5만~120만 원)를 과목으로 묶어 중위값을 냈습니다. 독서실 일일권·시간권은 뺐습니다. 과목을 누르면 해당 학원만 걸러 보여 드립니다.</p></section>')
+
     rate = st["with_tuition"] / st["count"] * 100 if st["count"] else 0
     kpis = (
         '<div class="kpis">'
@@ -1452,12 +1896,14 @@ def build_region_page(key, arr, st, coords, regions, region_stats, ordered_regio
 
     body = (
         top_html(crumbs, active="academy", loc_region=slug, today=today, tab="academy")
+        + age_tabs_html("page-age-tabs")
         + f"""
 <header class="region-head">
   <h1>{E(h1)} <span class="h1-sub">{len(cats)}개 분류 · {len(st['dongs'])}개 동네</span></h1>
   <p class="summary">{summary_text}</p>
 </header>
 {kpis}
+{subj_chart}
 {chart_html}
 {ad_slot("Google AdSense 광고 영역 (상단)")}
 <section class="controls card" aria-label="검색과 필터">
@@ -1493,7 +1939,11 @@ def build_region_page(key, arr, st, coords, regions, region_stats, ordered_regio
     {''.join(cat_btns)}
   </div>
 </section>
-<div class="result-bar"><span>검색 결과 <strong id="resultCount">{st['count']:,}</strong>곳</span><span class="note" id="activeFilters">교습비는 교육청 등록 기준 · 과정·기간에 따라 다를 수 있음</span></div>
+<div class="result-bar"><span>검색 결과 <strong id="resultCount">{st['count']:,}</strong>곳</span>
+  <div class="price-mode" role="group" aria-label="교습비 표시 방법"><span class="pm-lb">교습비</span>
+    <button type="button" data-pm="month" class="on" aria-pressed="true">월 총액</button>
+    <button type="button" data-pm="hour" aria-pressed="false">시간당 단가</button></div>
+  <span class="note" id="activeFilters">교습비는 교육청 등록 기준 · 과정·기간에 따라 다를 수 있음</span></div>
 <div class="loading" id="loading" style="display:none"></div>
 <div class="list" id="skeleton" aria-hidden="true">{skeleton_cards(6)}</div>
 <div class="list" id="list"></div>
@@ -1520,6 +1970,7 @@ def build_region_page(key, arr, st, coords, regions, region_stats, ordered_regio
     <div class="dlg-badges" id="dBadges"></div>
     <h2 class="dlg-name" id="dName"></h2>
     <div class="dlg-price" id="dPrice"></div>
+    <div class="dlg-hourly" id="dHourly" hidden></div>
     <div class="dlg-tools">
       <button type="button" class="act-btn fav" id="dFav" aria-pressed="false">☆ 찜하기</button>
       <button type="button" class="act-btn cmp" id="dCmp" aria-pressed="false">⚖️ 비교 담기</button>
@@ -1589,12 +2040,13 @@ def main():
         shutil.copyfile(ASSETS / "og" / f, DIST_DIR / f)
     (DIST_DIR / "brand").mkdir(exist_ok=True)
     shutil.copyfile(ASSETS / "brand" / "jeonnampost-h.png", DIST_DIR / "brand" / "jeonnampost-h.png")
+    shutil.copyfile(ASSETS / "brand" / "hero-notebook.svg", DIST_DIR / "brand" / "hero-notebook.svg")
 
     import sys as _sys
     _sys.modules.setdefault("build_academy_site", _sys.modules[__name__])
     import build_extra as extra
-    campus_css = (ROOT / "scripts" / "campus_theme.css").read_text(encoding="utf-8")
-    css_text = SITE_CSS.strip() + "\n" + extra.EXTRA_CSS.strip() + "\n" + campus_css.strip() + "\n" + XL.css() + "\n"
+    theme_css = (ROOT / "scripts" / "notebook_theme.css").read_text(encoding="utf-8")
+    css_text = SITE_CSS.strip() + "\n" + extra.EXTRA_CSS.strip() + "\n" + theme_css.strip() + "\n" + XL.css() + "\n"
     (CSS_DIR / "site.css").write_text(css_text, encoding="utf-8")
     CSS_VERSION = hashlib.sha256(css_text.encode()).hexdigest()[:10]
     search_js = (ROOT / "scripts" / "search.js").read_text(encoding="utf-8")
@@ -1630,6 +2082,7 @@ def main():
             "min_tmin": min(tmins) if tmins else 0,
             "max_tmax": max((a["tmax"] for a in arr if a.get("tmax")), default=0),
             "cats": cats, "types": types, "dongs": dongs, "chart": chart_for(arr),
+            "subjects": region_subject_stats(arr),
         }
 
     ordered_regions = sorted(regions.items(), key=lambda kv: (sido_key(kv[0][0]), -len(kv[1]), kv[0][1]))
@@ -1647,6 +2100,13 @@ def main():
     total_regions = len(regions)
     max_sido = max(s["count"] for s in sido_stats)
     today = datetime.now().strftime("%Y-%m-%d")
+
+    # 모눈 공책 교습비 비교 피드 (홈·지역 페이지 과목 차트 공용)
+    print("교습비 비교 피드 계산 중 ...")
+    tuition_feed = build_tuition_feed(items, region_stats, ordered_regions, today)
+    (DATA_DIR / "tuition_feed.json").write_text(
+        json.dumps(tuition_feed, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    national_subjects = tuition_feed["national"].get("all", {})
 
     # ---------------- 검색 인덱스 (지역·동네·과목) ----------------
     regions_index = []
@@ -1703,6 +2163,72 @@ def main():
     extra_urls = extra.build_all(coords, ordered_slugs, today, academy_counts)
     extra_counts = extra.compute_counts()
     extra_cards = extra.tab_cards_html(extra_counts)
+
+    # ---------------- 모눈 공책: 학군 교습비 비교 피드 + 안전 브리핑 스트립 ----------------
+    fregs = tuition_feed.get("regions") or []
+    f0 = fregs[0] if fregs else None
+    rtab_btns = "".join(
+        f'<button type="button" class="rtab{" on" if i == 0 else ""}" role="tab" aria-selected="{"true" if i == 0 else "false"}" data-ri="{i}">{E(r["label"])}</button>'
+        for i, r in enumerate(fregs))
+    dtab_btns = '<button type="button" class="dtab on" role="tab" aria-selected="true" data-dong="전체">전체</button>' + "".join(
+        f'<button type="button" class="dtab" role="tab" aria-selected="false" data-dong="{E(d)}">{E(d)} <small>{n:,}</small></button>'
+        for d, n in (f0["dongs"] if f0 else []))
+    feed_meta = (
+        f'<span><b>{E(f0["label"])}</b> 학원·교습소 <b class="num">{f0["n"]:,}</b>곳</span>'
+        f'<span>교습비 공개 <b class="num">{f0["wt"]:,}</b>곳 · 중위 <b class="num">{fmt_won(f0["med"])}</b></span>' if f0 else "")
+    feed_section = f'''<section class="feed" id="tuitionFeed" aria-label="학군 교습비 비교 피드">
+  <div class="sec-head"><h2 id="feedTitle">우리 동네 과목별 교습비, 전국 평균과 비교</h2><span class="sub">지역·동네·아이 연령대를 고르면 과목별 교습비를 막대로 보여 드려요</span></div>
+  {age_tabs_html("feed-age-tabs")}
+  <div class="feed-panel card" style="margin-top:10px;">
+    <div class="rtabs" role="tablist" aria-label="지역 선택">{rtab_btns}</div>
+    <div class="dtabs" role="tablist" aria-label="동네 선택">{dtab_btns}</div>
+    <div class="feed-meta" id="feedMeta">{feed_meta}<span>기준일 {E(today)}</span></div>
+    <div class="subj-bars" id="feedBars">{feed_rows_html(tuition_feed, 0, "all", "전체")}</div>
+    <div class="feed-foot"><a class="ff-link" id="feedGo" href="/region/{f0["slug"] if f0 else ""}.html">{E(f0["label"]) if f0 else ""} 학원 페이지에서 보기 →</a>
+      <span class="ff-note">막대 세로선 = 전국 평균. 과정별 등록 교습비 중위값 기준이며 독서실 일일권·시간권과 월 120만 원 초과 과정은 뺐습니다.</span></div>
+  </div>
+</section>'''
+
+    try:
+        safe_idx = json.loads((DATA_DIR / "safety_index.json").read_text(encoding="utf-8"))
+    except Exception:
+        safe_idx = {}
+    try:
+        dol_idx = json.loads((DATA_DIR / "dolbom_index.json").read_text(encoding="utf-8"))
+    except Exception:
+        dol_idx = {}
+    dc = dol_idx.get("counts") or {}
+    scctv, scctv_n = safe_idx.get("cctv", 0), safe_idx.get("cctv_n", 0)
+    safety_strip = f'''<section class="safety-strip" aria-label="돌봄·도서관·스쿨존 안전 브리핑">
+  <div class="sec-head"><h2>돌봄·도서관·스쿨존 안전 브리핑</h2><span class="sub">학원 밖 우리 아이가 머무는 곳 · 전국 공공데이터</span></div>
+  <div class="strip-grid">
+    <a class="mcard care" href="/care/">
+      <span class="mc-top"><span class="mc-k">돌봄 매거진</span>
+        <svg class="mc-art" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="27" r="13" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2.5"/><circle cx="16" cy="13" r="6" fill="#FDE68A" stroke="#F59E0B" stroke-width="2.5"/><circle cx="32" cy="13" r="6" fill="#FDE68A" stroke="#F59E0B" stroke-width="2.5"/><circle cx="19" cy="25" r="2" fill="#1E3A8A"/><circle cx="29" cy="25" r="2" fill="#1E3A8A"/><path d="M19 32q5 4 10 0" fill="none" stroke="#1E3A8A" stroke-width="2.5" stroke-linecap="round"/></svg></span>
+      <span class="mc-t">돌봄·아동센터</span>
+      <span class="mc-n num">{extra_counts.get("dolbom", 0):,}<small>곳</small></span>
+      <span class="mc-d">지역아동센터 {dc.get("c", 0):,} · 초등돌봄교실 {dc.get("e", 0):,} · 공동육아나눔터 {dc.get("g", 0):,} · 아이돌봄서비스 {dc.get("p", 0):,} · 틈새돌봄 {dc.get("h", 0):,} · 청소년수련시설 {dc.get("t", 0):,}</span>
+      <span class="mc-go">가까운 돌봄 찾기 →</span>
+    </a>
+    <a class="mcard library" href="/library/">
+      <span class="mc-top"><span class="mc-k">도서관 매거진</span>
+        <svg class="mc-art" viewBox="0 0 48 48" aria-hidden="true"><path d="M9 14 24 5 39 14z" fill="#1D4ED8"/><rect x="6" y="14" width="36" height="8" rx="2.5" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2.5"/><rect x="10" y="24" width="7" height="16" rx="2" fill="#fff" stroke="#1D4ED8" stroke-width="2.5"/><rect x="20.5" y="24" width="7" height="16" rx="2" fill="#fff" stroke="#1D4ED8" stroke-width="2.5"/><rect x="31" y="24" width="7" height="16" rx="2" fill="#fff" stroke="#1D4ED8" stroke-width="2.5"/><path d="M4 42h40" stroke="#1D4ED8" stroke-width="3" stroke-linecap="round"/></svg></span>
+      <span class="mc-t">도서관·열람실</span>
+      <span class="mc-n num">{extra_counts.get("library", 0):,}<small>곳</small></span>
+      <span class="mc-d">공공·작은·어린이도서관 운영시간·휴관일·열람석·장서·대출 규정을 한눈에. 아이와 갈 동네 도서관을 찾아보세요.</span>
+      <span class="mc-go">동네 도서관 찾기 →</span>
+    </a>
+    <a class="mcard safety" href="/safety/">
+      <span class="mc-top"><span class="mc-k">스쿨존 주의</span>
+        <svg class="mc-art" viewBox="0 0 48 48" aria-hidden="true"><rect x="17" y="3" width="14" height="25" rx="6" fill="#1E293B"/><circle cx="24" cy="10" r="3.2" fill="#FB7185"/><circle cx="24" cy="16.5" r="3.2" fill="#FCD34D"/><circle cx="24" cy="23" r="3.4" fill="#34D399"/><path d="M24 28v14" stroke="#1E3A8A" stroke-width="3" stroke-linecap="round"/><rect x="2" y="40" width="44" height="7" rx="3" fill="#FB7185"/><path d="M8 41l4 5M18 41l4 5M28 41l4 5M38 41l4 5" stroke="#fff" stroke-width="2.5"/></svg></span>
+      <span class="mc-t">어린이보호구역 · 스쿨존</span>
+      <span class="mc-n num">{extra_counts.get("safety", 0):,}<small>곳</small></span>
+      <span class="mc-d">이 중 CCTV 설치 {scctv:,}곳({scctv / extra_counts.get("safety", 1) * 100:.0f}%) · CCTV {scctv_n:,}대. 통학로 CCTV·관할경찰서·보호구역 도로폭까지 확인하세요.</span>
+      <span class="mc-alert">⚠️ 스쿨존 CCTV {scctv:,}곳 ({scctv_n:,}대)</span>
+      <span class="mc-go">우리 아이 통학로 확인 →</span>
+    </a>
+  </div>
+</section>'''
 
     # ---------------- 메인 페이지 ----------------
     quick_stats = (
@@ -1809,15 +2335,20 @@ def main():
     index_body = (
         home_header
         + f"""
-<section class="hero">
-  <p class="eyebrow">우리 동네 좋은 학원 · 학부모 캠퍼스 노트</p>
-  <h1>아이 학교·급식부터 학원·돌봄까지,<br><em class="hl">한눈에</em></h1>
-  <p class="lead">학교·급식·학사일정, 학원·교습비, 유치원, 도서관, 돌봄·아동센터, 어린이보호구역까지 전국 <b class="num">{total_count:,}곳</b> 학원·교습소를 포함한 우리 동네 교육 정보를 시·군·구별로 한 곳에서 찾아보세요. 내 위치를 켜면 가까운 곳부터 먼저 보여 드립니다.</p>
-  <div class="pqchips" aria-label="인기 검색어">{qchips}</div>
-  {quick_stats}
+<section class="hero nb-hero">
+  <div class="nb-hero-txt">
+    <p class="eyebrow">🎒 우리 동네 좋은 학원 · 모눈 공책 학군 매거진</p>
+    <h1>아이 학원비, <em class="hl">모눈 공책</em>에 적듯<br>한눈에 비교</h1>
+    <p class="lead">학교·급식·학사일정, 학원·교습비, 유치원, 도서관, 돌봄·아동센터, 어린이보호구역까지 전국 <b class="num">{total_count:,}곳</b> 학원·교습소를 포함한 우리 동네 교육 정보를 시·군·구별로 한 곳에서 찾아보세요. 내 위치를 켜면 가까운 곳부터 먼저 보여 드립니다.</p>
+    <div class="pqchips" aria-label="인기 검색어">{qchips}</div>
+    {quick_stats}
+  </div>
+  <figure class="nb-hero-art"><img src="/brand/hero-notebook.svg?v={ICON_VERSION}" width="640" height="440" alt="" aria-hidden="true" decoding="async"></figure>
 </section>
 <section class="nearhome-wrap" id="nearHome" aria-live="polite" hidden></section>
 <section class="instant-wrap" id="instantList" aria-live="polite" hidden aria-label="내 위치 기준 가까운 학원 목록"></section>
+{feed_section}
+{safety_strip}
 {subject_html}
 {extra_cards}
 {ad_slot("Google AdSense 광고 영역 (메인)")}
@@ -1842,7 +2373,7 @@ def main():
     <li>보다 자세한 기준과 출처는 <a href="/about.html">데이터 안내</a> 페이지에 정리했습니다.</li>
   </ul>
 </div>
-<script>{HOME_JS}</script>
+<script>{HOME_JS}{FEED_JS}</script>
 """
         + footer_html(today, active="academy")
     )
@@ -1861,7 +2392,8 @@ def main():
     # ---------------- 지역 페이지 235 ----------------
     for key, arr in ordered_regions:
         st = region_stats[key]
-        html_text = build_region_page(key, arr, st, coords, regions, region_stats, ordered_regions, today, {})
+        html_text = build_region_page(key, arr, st, coords, regions, region_stats, ordered_regions, today, {},
+                                      national=national_subjects)
         (REGION_DIR / f"{st['slug']}.html").write_text(html_text, encoding="utf-8")
 
     # ---------------- 정적 페이지 ----------------
@@ -1955,7 +2487,7 @@ def main():
         "short_name": BRAND_NAME,
         "description": "전국 학원·교습소 교습비, 학교·급식·학사일정, 유치원, 도서관, 돌봄·아동센터, 어린이보호구역(스쿨존)을 시·군·구별로 비교하는 우리동네 교육·돌봄·안전 통합 정보",
         "lang": "ko", "dir": "ltr", "start_url": "/", "scope": "/", "display": "standalone",
-        "background_color": "#F8FAFC", "theme_color": "#1E3A5F",
+        "background_color": "#FFFDF7", "theme_color": "#1D4ED8",
         "categories": ["education", "utilities"],
         "icons": [
             {"src": f"/icon-192.png?v={ICON_VERSION}", "sizes": "192x192", "type": "image/png", "purpose": "any"},

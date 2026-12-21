@@ -961,7 +961,7 @@ def run(base: str, tag: str, out_dir: Path):
         r_man = req.get(base + "/manifest.webmanifest")
         man = r_man.json() if r_man.ok else {}
         check("manifest name/short_name", man.get("name") == MANIFEST_NAME and man.get("short_name") == BRAND_SHORT, f"{man.get('name')} / {man.get('short_name')}")
-        check("manifest 아이콘 4종", len(man.get("icons") or []) == 4 and man.get("theme_color") == "#1E3A5F")
+        check("manifest 아이콘 4종", len(man.get("icons") or []) == 4 and man.get("theme_color") == "#1D4ED8")
         icon_ok = True
         for f in ["icon-192.png", "icon-512.png", "icon-maskable-192.png", "icon-maskable-512.png", "apple-touch-icon.png",
                   "favicon.ico", "favicon-16x16.png", "favicon-32x32.png", "icon.svg", "og-card.png", "og-card.webp", "brand/jeonnampost-h.png"]:
