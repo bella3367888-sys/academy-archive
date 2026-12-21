@@ -2,7 +2,7 @@
 """내 위치 즉시 목록(AInstant) 실브라우저 검증 (Playwright).
 
   python3 scripts/verify_instant.py                                  # 로컬 dist/
-  python3 scripts/verify_instant.py --base https://academy-archive-34d.pages.dev --tag live
+  python3 scripts/verify_instant.py --base https://academy.jeonnampost.kr --tag live
 
 검증 항목 (1440px 데스크톱 · 390px 모바일, 위치: 목포):
   홈(/)·/library/·/schools/·/kids/·/care/·/safety/ 접속 시 클릭 없이

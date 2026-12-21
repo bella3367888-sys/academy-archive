@@ -151,7 +151,7 @@ def main():
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     started = time.time()
     session = requests.Session()
-    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy-archive-34d.pages.dev)"})
+    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy.jeonnampost.kr)"})
 
     rows_all: list[dict] = []
     seen: set[str] = set()

@@ -34,7 +34,7 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SITE_URL = os.environ.get("SITE_URL", "https://academy-archive-34d.pages.dev").strip().rstrip("/")
+SITE_URL = os.environ.get("SITE_URL", "https://academy.jeonnampost.kr").strip().rstrip("/")
 ADSENSE_CLIENT = os.environ.get("ADSENSE_CLIENT", "").strip()
 CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "champ8@naver.com").strip()
 BRAND_NAME = "우리동네좋은학원"

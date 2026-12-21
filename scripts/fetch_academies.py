@@ -136,7 +136,7 @@ def normalize_row(row: dict, office_code: str) -> dict | None:
 
 def fetch_office(office_code: str) -> dict:
     session = requests.Session()
-    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy-archive-34d.pages.dev)"})
+    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy.jeonnampost.kr)"})
     rows_all: list[dict] = []
     total = None
     page = 1

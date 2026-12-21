@@ -110,7 +110,7 @@ def main():
     done_offices: dict[str, list] = cache.get("offices", {})
 
     session = requests.Session()
-    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy-archive-34d.pages.dev)"})
+    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy.jeonnampost.kr)"})
     todo = [o for o in offices if o not in done_offices]
     print(f"학과정보 수집: 교육청 {len(offices)}곳 중 남은 {len(todo)}곳")
     calls = 0

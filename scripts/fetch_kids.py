@@ -164,7 +164,7 @@ def main():
     print(f"유치원 공시정보 수집: 전체 {len(codes)}개 시군구 · 남은 {len(todo)}곳 · 스레드 {WORKERS}")
 
     session = requests.Session()
-    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy-archive-34d.pages.dev)"})
+    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy.jeonnampost.kr)"})
     lock = threading.Lock()
     done = 0
     errors = 0

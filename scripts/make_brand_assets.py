@@ -152,7 +152,7 @@ def make_og():
         x += w + 12
 
     d.text((80, 566), "교육부 나이스(NEIS) · 시·도교육청 공개 데이터 기준", font=f_small, fill=(112, 121, 113))
-    right = "academy-archive-34d.pages.dev"
+    right = "academy.jeonnampost.kr"
     rw = d.textlength(right, font=f_small)
     d.text((W - 80 - rw, 566), right, font=f_small, fill=(31, 93, 69))
 

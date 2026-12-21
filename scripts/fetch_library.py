@@ -172,7 +172,7 @@ def fetch_std(ep: str, session: requests.Session) -> list[dict]:
 
 def build_library(valid: set[str]) -> list[dict]:
     session = requests.Session()
-    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy-archive-34d.pages.dev)"})
+    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy.jeonnampost.kr)"})
     rows = fetch_std("tn_pubr_public_lbrry_api", session)
     out = []
     for r in rows:
@@ -201,7 +201,7 @@ def build_library(valid: set[str]) -> list[dict]:
 
 def build_child(valid: set[str]) -> list[dict]:
     session = requests.Session()
-    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy-archive-34d.pages.dev)"})
+    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy.jeonnampost.kr)"})
     rows = fetch_std("tn_pubr_public_local_child_center_api", session)
     out = []
     for r in rows:
@@ -227,7 +227,7 @@ def build_child(valid: set[str]) -> list[dict]:
 
 def build_teen(valid: set[str]) -> list[dict]:
     session = requests.Session()
-    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy-archive-34d.pages.dev)"})
+    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy.jeonnampost.kr)"})
     rows = fetch_std("tn_pubr_public_teen_training_fclt_api", session)
     out = []
     for r in rows:
@@ -253,7 +253,7 @@ def build_teen(valid: set[str]) -> list[dict]:
 def build_sports(valid: set[str]) -> list[dict]:
     """KSPO 전국체육시설 정보 — 전체 페이지를 받아 '정상운영' 시설만 남긴다."""
     session = requests.Session()
-    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy-archive-34d.pages.dev)"})
+    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy.jeonnampost.kr)"})
     PAGE_DIR = Path("data/raw/sports_pages")
     PAGE_DIR.mkdir(parents=True, exist_ok=True)
 

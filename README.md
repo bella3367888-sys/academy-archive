@@ -1,7 +1,7 @@
 # 우리동네좋은학원 — 전국 교육·돌봄·안전 6탭 통합 플랫폼
 
 전국 17개 시·도교육청에 등록된 학원·교습소 **138,459곳**의 교습비·교습과정·주소·정원을
-시·군·구별로 찾아보고 비교하는 정적 사이트입니다. (사이트: https://academy-archive-34d.pages.dev)
+시·군·구별로 찾아보고 비교하는 정적 사이트입니다. (사이트: https://academy.jeonnampost.kr)
 
 전남포스트가 운영합니다. (본지: https://jeonnampost.kr)
 
@@ -28,7 +28,7 @@
 - 시·군·구 페이지 `#main` 의 목록 마크업·스크립트를 그대로 가져와 실행하므로 필터·정렬·찜·상세 모달이 지역 페이지와 똑같이 동작합니다(유치원·도서관에 `📍 내 위치 가까운 순` 정렬 옵션 추가, 즉시 목록은 이 정렬을 기본으로 씀).
 - `전국 보기 전환` 또는 위치 권한이 없으면 즉시 목록은 숨고 기존 시·군·구 선택 그리드가 먼저 보입니다. `다른 시·군·구 선택 ↓` 링크와 정적 시·군·구 링크(SEO)는 그대로 유지됩니다.
 - 즉시 목록이 펼쳐진 허브에서는 히어로의 `📍 목포시 … 보기`(`.tab-cta`)를 숨기고(`body.instant-on`), 배너의 `목포시 … 25곳 →` 중복 버튼 대신 `지역 페이지에서 보기 ↗` 링크만 둡니다. 학교 탭은 좌표가 없어 이름순으로 보여 주므로 배너에 `가까운 순`을 쓰지 않습니다(`dist:false`).
-- 검증: `python3 scripts/verify_instant.py` (로컬) · `--base https://academy-archive-34d.pages.dev --tag live` (라이브).
+- 검증: `python3 scripts/verify_instant.py` (로컬) · `--base https://academy.jeonnampost.kr --tag live` (라이브).
 
 ### 🧸 돌봄·아동센터 전용 탭 (2026-12-21 신규)
 - `/care/` 전용 탭: 유형 칩(`전체` · `지역아동센터` · `초등돌봄교실` · `공동육아나눔터` · `아이돌봄서비스` · `틈새돌봄` · `청소년수련시설`) + 시·군·구 235개 지역 + 내 위치 가까운 순 + ★ 찜(`dolbom:…`) + 상세 모달(전화·주소·지도·운영시간·정원/인원).
@@ -133,14 +133,14 @@ python3 scripts/make_brand_assets.py          # 선택: 아이콘·OG 다시 만
 python3 scripts/build_academy_site.py         # dist/ 생성 (약 494개 파일, 약 76MB)
 python3 -m pytest -q                          # 정적 빌드 회귀 테스트
 python3 scripts/verify_site.py                # 로컬 Playwright 검증 → screenshots/upgrade-1221/
-python3 scripts/verify_site.py --base https://academy-archive-34d.pages.dev --tag live
+python3 scripts/verify_site.py --base https://academy.jeonnampost.kr --tag live
 ```
 > 검증 환경의 Playwright 는 번들 Chromium(`/workspace/.pw/...`)을
 > `LD_LIBRARY_PATH=/workspace/.libs/usr/lib/x86_64-linux-gnu:/workspace/.sysroot/usr/lib/x86_64-linux-gnu`
 > 로 실행해야 동작합니다(`verify_site.py` 가 자동 지정).
 
 ## 배포
-Cloudflare Pages 프로젝트 `academy-archive` (production branch `main`, https://academy-archive-34d.pages.dev).
+Cloudflare Pages 프로젝트 `academy-archive` (production branch `main`, https://academy.jeonnampost.kr).
 `CLOUDFLARE_API_TOKEN` 환경변수(볼트)로 `python3 scripts/deploy_pages.py dist --project academy-archive` 를 실행한다.
 `.github/` 는 GitHub App 권한(workflows 403) 문제로 추적하지 않는다.
 

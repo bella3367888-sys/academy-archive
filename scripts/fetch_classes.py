@@ -154,7 +154,7 @@ def main():
     print(f"학급정보 수집({SCOPE}): 대상 {len(scoped):,}교 중 남은 {len(todo):,}교 · 최대 호출 {MAX_CALLS or '무제한'} · 스레드 {WORKERS}")
 
     session = requests.Session()
-    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy-archive-34d.pages.dev)"})
+    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy.jeonnampost.kr)"})
     calls = 0
     done_today = 0
     limit_hit = False

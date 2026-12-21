@@ -175,7 +175,7 @@ def main():
     print(f"학교알리미 수집({SCOPE}, pbanYr={YEAR}): 시군구 쌍 {len(pair_list)}개 중 남은 {len(todo)}개 · 스레드 {WORKERS}")
 
     session = requests.Session()
-    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy-archive-34d.pages.dev)"})
+    session.headers.update({"User-Agent": "AcademyArchive/1.0 (+https://academy.jeonnampost.kr)"})
     lock = threading.Lock()
     stats = {"calls": 0, "ok": 0, "fail": 0, "errors": 0}
     fail_msgs: dict[str, int] = {}

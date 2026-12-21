@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """우리동네좋은학원 실브라우저 검증 + 스크린샷 (Playwright).
 
-로컬 dist/ 를 검증하거나, `--base https://academy-archive-34d.pages.dev` 로 라이브를 검증한다.
+로컬 dist/ 를 검증하거나, `--base https://academy.jeonnampost.kr` 로 라이브를 검증한다.
 
   python3 scripts/verify_site.py                                  # 로컬 dist/ 검증
   python3 scripts/verify_site.py --base URL --tag live            # 라이브 검증
