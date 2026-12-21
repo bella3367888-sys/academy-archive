@@ -582,7 +582,8 @@
     function findRegion(t) { for (const c of stems(t)) if (RMAP[c]) return RMAP[c]; return null; }
     function findKw(t) {
       for (const c of stems(t)) if (KW[c]) return KW[c];
-      for (const c of stems(t)) { for (const k of KW_KEYS) { if (k.indexOf(c) >= 0 || c.indexOf(k) >= 0) return KW[k]; } }
+      // 부분어 매칭은 키워드의 앞부분일 때만 — '수학'이 '특수학교' 안에 우연히 들어 있어도 잡지 않는다
+      for (const c of stems(t)) { if (c.length < 2) continue; for (const k of KW_KEYS) { if (k.indexOf(c) === 0 || c.indexOf(k) >= 0) return KW[k]; } }
       return null;
     }
     function nearAct() {
@@ -592,6 +593,10 @@
     }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
     function link(tab, slug, q) { return TAB[tab].path + slug + '.html' + (q ? '?q=' + encodeURIComponent(q) : ''); }
+    function linkDetail(tab, slug, q, id) {
+      if (id !== undefined && id !== null && id !== '') return TAB[tab].path + slug + '.html#' + encodeURIComponent(String(id));
+      return link(tab, slug, q);
+    }
 
     function results(q, max) {
       if (!HUB || !HUB.regions.length) return '';
@@ -651,9 +656,10 @@
         const hits = [];
         for (const tab of ['dolbom', 'schools', 'kids', 'library']) {
           const arr = (HUB.names && HUB.names[tab]) || [];
-          for (const [nm, idx] of arr) {
+          for (const row of arr) {
+            const nm = row[0], idx = row[1], id = row[2];
             if (nm && nm.toLowerCase().indexOf(needle) >= 0) {
-              hits.push({ tab, nm, idx });
+              hits.push({ tab, nm, idx, id });
               if (hits.length >= 80) break;
             }
           }
@@ -663,7 +669,8 @@
           H.push('<div class="syn-h2">이름으로 찾기 <b>' + hits.length.toLocaleString('ko-KR') + '곳</b><span class="syn-note">돌봄·학교·유치원·도서관</span></div>');
           for (const h of hits.slice(0, 6)) {
             const r = regionOf(h.idx);
-            H.push('<a class="syn-card" href="' + link(h.tab, r.slug, h.nm) + '"><span>' + TAB[h.tab].icon + ' <b>' + esc(h.nm) + '</b></span><small>' + esc(r.sido) + ' ' + esc(r.sigungu) + ' →</small></a>');
+            // 이름 결과는 해당 시·군·구 페이지의 상세 모달(#id)로 바로 연결한다
+            H.push('<a class="syn-card syn-name-hit" href="' + linkDetail(h.tab, r.slug, h.nm, h.id) + '"><span>' + TAB[h.tab].icon + ' <b>' + esc(h.nm) + '</b></span><small>' + esc(r.sido) + ' ' + esc(r.sigungu) + ' →</small></a>');
             n++;
           }
           if (n) return H.join('');

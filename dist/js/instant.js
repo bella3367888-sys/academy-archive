@@ -1,10 +1,11 @@
 /* 우리동네좋은학원 즉시 목록 모듈 (AInstant)
    - 내 위치 기준(AGeo near)이면 허브(/library/ · /schools/ · /kids/ · /care/ · /safety/ · /care-sports/)와
-     홈(/)에서 '📍 목포시 도서관 25곳 →' 버튼만 띄우지 않고, 해당 시·군·구의 실제 목록을
-     그 자리에서 바로 펼쳐 보여 준다.
+     홈(/)에서 해당 시·군·구의 실제 목록을 그 자리에서 바로 펼쳐 보여 준다.
    - 시·군·구 페이지(#main)의 목록 마크업과 스크립트를 그대로 가져와 실행하므로
      필터·정렬·찜·비교·상세 모달이 지역 페이지와 똑같이 동작한다.
-   - 위치가 없거나 '전국 보기 전환'(mode=nation)이면 숨고, 기존 시·군·구 선택 그리드가 먼저 보인다. */
+   - 목록이 바로 아래에 펼쳐지므로 배너에서는 같은 개수의 '○○ 25곳 →' 버튼을 반복하지 않고
+     '지역 페이지에서 보기 ↗' 링크만 둔다(= .tab-cta 히어로 버튼도 body.instant-on 으로 숨김).
+   - 거리순 정렬이 없는 탭(학교 등 cfg.dist=false)은 배너에 '가까운 순'이라고 쓰지 않는다. */
 (function () {
   if (window.AInstant) return;
 
@@ -92,6 +93,7 @@
     function hideAll() {
       nearEl.hidden = true; nearEl.innerHTML = '';
       instEl.hidden = true;
+      if (document.body) document.body.classList.remove('instant-on');
     }
     function loadIndex(cb) {
       if (idxCache) return cb(idxCache);
@@ -105,14 +107,15 @@
       var row = rowBy[p.slug] || {};
       var n0 = Number(row.n != null ? row.n : (p.n || 0));
       if (cfg.banner) { nearEl.innerHTML = cfg.banner(p, row, a, n0, rowBy); return; }
-      var links = '<a class="nearlink on" href="' + esc(regionUrl(cfg.base, p.slug)) + '"><b>' + esc(p.sigungu) + ' ' + esc(cfg.label || '') + '</b> <span>' + n0.toLocaleString('ko-KR') + '곳 →</span></a>';
+      var srt = cfg.dist === false ? '' : ' · 가까운 순';
+      var links = '<a class="nearlink" href="' + esc(regionUrl(cfg.base, p.slug)) + '">' + esc(p.sigungu) + ' ' + esc(cfg.label || '') + ' 페이지에서 보기 ↗</a>';
       if (cfg.bannerExtra) links += cfg.bannerExtra(p, row, a, n0, rowBy);
       a.picks.slice(1).forEach(function (q) {
         var nq = Number((rowBy[q.slug] && rowBy[q.slug].n) || 0);
         links += '<a class="nearlink" href="' + esc(regionUrl(cfg.base, q.slug)) + '">' + esc(q.sigungu) + ' <span>' + nq.toLocaleString('ko-KR') + '곳</span></a>';
       });
       links += '<a class="nearlink goto" href="#regions">다른 시·군·구 선택 ↓</a>';
-      nearEl.innerHTML = '<div class="nearcard instant-banner"><div class="nearcard-h"><span aria-hidden="true">📍</span> 내 위치 기준 · <b>' + esc(p.sigungu) + ' ' + esc(cfg.name || '') + '</b> <span class="nmeta">' + n0.toLocaleString('ko-KR') + '곳 · 가까운 순 · ' + p.d.toFixed(1) + 'km</span></div><div class="nearlinks">' + links + '</div></div>';
+      nearEl.innerHTML = '<div class="nearcard instant-banner"><div class="nearcard-h"><span aria-hidden="true">📍</span> 내 위치 기준 · <b>' + esc(p.sigungu) + ' ' + esc(cfg.name || '') + '</b> <span class="nmeta">' + n0.toLocaleString('ko-KR') + '곳' + srt + ' · ' + p.d.toFixed(1) + 'km</span></div><div class="nearlinks">' + links + '</div></div>';
     }
     function load(slug) {
       loading = slug;
@@ -135,7 +138,7 @@
         });
         loaded = slug; loading = null;
         var sortEl = document.getElementById('sort');
-        if (sortEl && cfg.autoDist !== false) {
+        if (sortEl && cfg.autoDist !== false && cfg.dist !== false) {
           var hasDist = false;
           for (var i = 0; i < sortEl.options.length; i++) if (sortEl.options[i].value === 'dist') hasDist = true;
           if (hasDist && window.AGeo && window.AGeo.coords()) {
@@ -160,6 +163,7 @@
         renderBanner(a2, rowBy);
         nearEl.hidden = false;
         instEl.hidden = false;
+        if (document.body) document.body.classList.add('instant-on');
         var slug = a2.primary.slug;
         if (loaded === slug) return;
         load(slug);

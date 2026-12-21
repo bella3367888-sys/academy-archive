@@ -58,12 +58,14 @@ WAIT_CARDS = ("() => { const l=document.querySelector('#instantList #list'); "
               "const s=document.getElementById('skeleton'); "
               "return l && l.querySelectorAll('.ac-card').length>0 && (!s || getComputedStyle(s).display==='none'); }")
 
+# (경로, 배너 이름, 개수, 유형필터, 유형필터 결과, 거리순 정렬 지원 여부)
+# 학교는 좌표가 없어 이름순으로 보여 주므로 배너에 '가까운 순'이라고 쓰지 않는다(dist=False).
 HUBS = [
-    ("/library/", "도서관·열람실", "25", "공공도서관", "5"),
-    ("/schools/", "학교·급식·학사", "73", None, None),
-    ("/kids/", "유치원", "46", None, None),
-    ("/care/", "돌봄·아동센터", "34", None, None),
-    ("/safety/", "안전·스쿨존", "96", None, None),
+    ("/library/", "도서관·열람실", "25", "공공도서관", "5", True),
+    ("/schools/", "학교·급식·학사", "73", None, None, False),
+    ("/kids/", "유치원", "46", None, None, True),
+    ("/care/", "돌봄·아동센터", "34", None, None, True),
+    ("/safety/", "안전·스쿨존", "96", None, None, True),
 ]
 
 
@@ -94,7 +96,7 @@ def run(base: str, tag: str, out_dir: Path):
         page = ctx.new_page()
         wire(page)
 
-        for path, near_name, cnt, f_type, f_cnt in HUBS:
+        for path, near_name, cnt, f_type, f_cnt, dist in HUBS:
             page.goto(base + path, wait_until="networkidle")
             try:
                 page.wait_for_function(WAIT_CARDS, timeout=20000)
@@ -105,9 +107,15 @@ def run(base: str, tag: str, out_dir: Path):
             inst_vis = page.locator("#instantList").is_visible()
             cards = page.locator("#instantList #list .ac-card").count()
             rc = page.locator("#instantList #resultCount").inner_text().replace(",", "") if page.locator("#instantList #resultCount").count() else ""
+            srt_ok = ("가까운 순" in banner) if dist else ("가까운 순" not in banner)
             check(f"{path} 클릭 없이 즉시 목록 렌더(목포시 {near_name} {cnt}곳)",
-                  waited and inst_vis and cards > 0 and rc == cnt and (f"목포시 {near_name}" in banner) and ("가까운 순" in banner),
+                  waited and inst_vis and cards > 0 and rc == cnt and (f"목포시 {near_name}" in banner) and srt_ok,
                   f"카드 {cards} · 결과 {rc} · 배너 {banner[:80]}")
+            # 중복 CTA 제거 확인: 배너의 '○○ 25곳 →' 초록 버튼 0, 히어로 '📍 목포시 … 보기'(.tab-cta) 숨김
+            dup = page.locator("#nearHome .nearlink.on").count()
+            cta_hidden = page.evaluate("()=>{const e=document.querySelector('.tab-cta'); return !e || getComputedStyle(e).display==='none';}")
+            check(f"{path} 즉시 목록 펼침 시 중복 버튼 없음(배너 개수버튼 0·히어로 CTA 숨김)",
+                  dup == 0 and cta_hidden, f"nearlink.on {dup} · tab-cta hidden {cta_hidden}")
             page.screenshot(path=str(out_dir / f"{tag}-desktop-{path.strip('/')}.png"), full_page=False)
             if path == "/library/":
                 target = ROOT / "screenshots" / ("live-library-instant.png" if tag == "live" else "local-library-instant.png")
@@ -169,7 +177,7 @@ def run(base: str, tag: str, out_dir: Path):
         hb = page.locator("#nearHome").inner_text().replace("\n", " ")
         hcards = page.locator("#instantList #list .ac-card").count()
         hrc = page.locator("#instantList #resultCount").inner_text().replace(",", "") if page.locator("#instantList #resultCount").count() else ""
-        check("홈(/) 내 위치 즉시 학원 목록(목포시 504곳)", home_wait and page.locator("#instantList").is_visible() and hrc == "504" and "목포시 학원·교습소" in hb and "수학" in hb,
+        check("홈(/) 내 위치 즉시 학원 목록(목포시 504곳)", home_wait and page.locator("#instantList").is_visible() and hrc == "504" and "목포시 학원·교습소" in hb and "수학" in hb and "가까운 순" not in hb and page.locator("#nearHome .nearlink.on").count() == 0,
               f"카드 {hcards} · 결과 {hrc} · 배너 {hb[:80]}")
         page.screenshot(path=str(out_dir / f"{tag}-desktop-home.png"))
         # 홈 전역 검색(#q)이 즉시 목록(#aiq)과 분리되어 동작
@@ -185,7 +193,7 @@ def run(base: str, tag: str, out_dir: Path):
                                    geolocation=MOKPO, permissions=["geolocation"], locale="ko-KR")
         mp = mctx.new_page()
         wire(mp)
-        for path, near_name, cnt, _ft, _fc in [("/", "학원·교습소", "504", None, None)] + HUBS:
+        for path, near_name, cnt, _ft, _fc, dist in [("/", "학원·교습소", "504", None, None, False)] + HUBS:
             mp.goto(base + path, wait_until="networkidle")
             try:
                 mp.wait_for_function(WAIT_CARDS, timeout=20000)
@@ -195,8 +203,9 @@ def run(base: str, tag: str, out_dir: Path):
             banner = mp.locator("#nearHome").inner_text().replace("\n", " ") if mp.locator("#nearHome").count() else ""
             cards = mp.locator("#instantList #list .ac-card").count()
             ok, ov = overflow_ok(mp)
+            srt_ok = ("가까운 순" in banner) if dist else ("가까운 순" not in banner)
             check(f"[390] {path} 즉시 목록 렌더(목포시 {near_name} {cnt}곳)·오버플로 없음",
-                  waited and mp.locator("#instantList").is_visible() and cards > 0 and ("가까운 순" in banner) and ok,
+                  waited and mp.locator("#instantList").is_visible() and cards > 0 and srt_ok and ok,
                   f"카드 {cards} · {ov}")
             if path == "/library/":
                 mp.screenshot(path=str(out_dir / f"{tag}-mobile-library.png"))

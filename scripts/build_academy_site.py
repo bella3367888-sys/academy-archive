@@ -100,7 +100,7 @@ TABS = [
     ("schools", "/schools/", "🏫", "학교·급식·학사", "학교"),
     ("kids", "/kids/", "🌱", "유치원", "유치원"),
     ("library", "/library/", "📚", "도서관·열람실", "도서관"),
-    ("safety", "/safety/", "🚸", "안전·놀이터", ""),
+    ("safety", "/safety/", "🚸", "안전·놀이터", "안전"),
 ]
 TAB_BY_KEY = {t[0]: t for t in TABS}
 
@@ -383,6 +383,10 @@ footer .ft-jp:hover{border-color:var(--forest-line);background:var(--forest-soft
 .instant-wrap[hidden]{display:none}
 .instant-banner{border-color:#8CC3A5;background:linear-gradient(135deg,#E3F1E8,#FFFFFF)}
 .instant-banner .nmeta{font-size:12.5px;font-weight:700;color:var(--forest-d)}
+/* 즉시 목록이 펼쳐진 허브에서는 히어로의 '📍 목포시 … 보기' 버튼이 배너·목록과 겹치므로 숨긴다 */
+.instant-on .tab-cta{display:none}
+/* 거리 배지(유치원·도서관 카드처럼 좌표가 있는 탭) */
+.badge.dist{background:#E8F1FB;color:#1D4E89;border:1px solid #C6DCF3;font-weight:800}
 .instant-inner{display:flex;flex-direction:column;min-width:0}
 .instant-inner .controls{margin-top:10px}
 .instant-loading{display:flex;flex-direction:column;gap:9px;padding:4px 0}
@@ -650,6 +654,8 @@ table.fee th{background:transparent;width:auto;color:var(--muted);font-weight:60
 /* 토스트 */
 .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,14px);background:#17211C;color:#fff;font-size:13px;font-weight:700;padding:10px 18px;border-radius:999px;box-shadow:0 16px 34px -12px rgba(15,23,42,.6);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:400;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+/* 비교함이 떠 있을 때는 토스트를 비교함 위로 */
+body.has-tray .toast{bottom:106px}
 /* 모바일 하단 5탭 */
 .mnav{display:none}
 @media(max-width:719px){
@@ -663,6 +669,7 @@ table.fee th{background:transparent;width:auto;color:var(--muted);font-weight:60
  .mn-badge[hidden]{display:none}
  .wrap{--pad:16px;padding-bottom:92px}
  .ctray{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+ body.has-tray .toast{bottom:156px}
 }
 @media(min-width:560px){.subjgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:720px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.hero h1{font-size:34px}}
@@ -670,7 +677,7 @@ table.fee th{background:transparent;width:auto;color:var(--muted);font-weight:60
 @media(max-width:640px){
  .cmodal{padding:0;align-items:flex-end}
  .cmodal-panel{width:100%;max-height:90vh;border-radius:18px 18px 0 0}
- .cmpgrid{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(176px,1fr);overflow-x:auto;padding:4px 2px 6px;scroll-snap-type:x mandatory}
+ .cmpgrid{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(232px,78%);overflow-x:auto;padding:4px 2px 6px;scroll-snap-type:x mandatory}
  .cmpcol{scroll-snap-align:start}
  .ctray{bottom:8px;padding:0 8px}
  .ctray-in{padding:10px 10px 10px 12px;gap:8px}
@@ -742,12 +749,13 @@ SEARCH_BOX = r"""<div class="hsearch" role="search"><span class="bs-ic"><svg vie
 const L=()=>[...d.querySelectorAll('a')];
 function open(t){if(!t){d.style.display='none';i.setAttribute('aria-expanded','false');return}d.innerHTML=t;act=-1;d.style.display='block';i.setAttribute('aria-expanded','true')}
 function mark(){const ls=L();if(!ls.length){act=-1;return}act=(act+ls.length)%ls.length;ls.forEach((a,k)=>a.classList.toggle('act',k===act));try{ls[act].scrollIntoView({block:'nearest'})}catch(e){}}
-function uni(q,mx,smx){var a='';var p1=window.ASearch?window.ASearch.load().then(function(){ a=window.ASearch.results(q,mx)||''; if(a.indexOf('검색 결과가 없습니다')>=0) a=''; if(a&&q===i.value.trim()) open(a); }):Promise.resolve();
+function uni(q,mx,smx){var a='';var p1=window.ASearch?window.ASearch.load().then(function(){ a=window.ASearch.results(q,mx)||''; if(a.indexOf('검색 결과가 없습니다')>=0) a=''; }):Promise.resolve();
  var p2=window.AHub?window.AHub.load():Promise.resolve();
  return Promise.all([p1,p2]).then(function(){ if(q!==i.value.trim()) return;
   var b=window.AHub?window.AHub.results(q,smx):'';
-  if(b){ open((a?a+'<div class="syn-sep"></div>':'')+b); return; }
-  if(!a) open('<div class="empty"><span class="empty-ic" aria-hidden="true">🔍</span><b>검색 결과가 없습니다</b><small>지역·학교·학원·도서관 이름이나 과목을 적어 보세요. 예) 목포 수학, 목포고, 태권도</small></div>'+(window.ASearch?window.ASearch.suggest():''));
+  if(b){ var an=window.ASearch&&window.ASearch.analyze?window.ASearch.analyze(q):null; var nf=b.indexOf('이름으로 찾기')>=0 && !(an&&an.kws&&an.kws.length); open(nf? b+(a?'<div class="syn-sep"></div>'+a:'') : ((a?a+'<div class="syn-sep"></div>':'')+b)); return; }
+  if(a){ open(a); return; }
+  open('<div class="empty"><span class="empty-ic" aria-hidden="true">🔍</span><b>검색 결과가 없습니다</b><small>지역·학교·학원·도서관 이름이나 과목을 적어 보세요. 예) 목포 수학, 목포고, 태권도</small></div>'+(window.ASearch?window.ASearch.suggest():''));
  });}
 function show(){const q=i.value.trim();if(!window.ASearch){open('');return}
  if(!q){Promise.all([window.ASearch.load(),window.AHub?window.AHub.load():Promise.resolve()]).then(function(){ if(!i.value.trim()) open(window.ASearch.suggest()+(window.AHub?'<div class="syn-sep"></div>'+window.AHub.suggest():'')); });return}
@@ -799,14 +807,14 @@ def top_html(crumbs: list[tuple[str, str]], active: str = "academy", loc_region:
 
 
 def mnav_html(active: str = "academy") -> str:
-    """모바일 하단 고정 5탭: 학원·교습비 · 돌봄·아동센터 · 학교·급식·학사 · 유치원 · 도서관·열람실."""
+    """모바일 하단 고정 6탭: 학원·교습비 · 돌봄·아동센터 · 학교·급식·학사 · 유치원 · 도서관·열람실 · 안전·놀이터."""
     lis = []
     for key, href, icon, label, short in TABS:
         if not short:
             continue
         on = ' class="on" aria-current="page"' if key == active else ""
         lis.append(f'<a href="{href}"{on}><span class="mni" aria-hidden="true">{icon}</span><span>{E(short)}</span></a>')
-    return '<nav class="mnav" aria-label="5탭 이동(모바일)">' + "".join(lis) + '</nav>'
+    return '<nav class="mnav" aria-label="6탭 이동(모바일)">' + "".join(lis) + '</nav>'
 
 
 def footer_html(today: str, active: str = "academy") -> str:
@@ -1190,9 +1198,10 @@ HOME_JS = r"""
         var near = a.picks.slice(1).map(function (q) {
           return '<a class="nearlink" href="/region/' + q.slug + '.html">' + q.sigungu + ' <span>' + (q.n || 0).toLocaleString("ko-KR") + '곳</span></a>';
         }).join("");
-        var links = '<a class="nearlink on" href="/region/' + p.slug + '.html"><b>' + sg + ' 좋은학원</b> <span>' + n0.toLocaleString("ko-KR") + '곳 →</span></a>' + subs + near +
+        var links = subs + near +
+          '<a class="nearlink" href="/region/' + p.slug + '.html">' + sg + ' 학원 페이지에서 보기 ↗</a>' +
           '<a class="nearlink goto" href="#regions">다른 시·군·구 선택 ↓</a>';
-        return '<div class="nearcard instant-banner"><div class="nearcard-h">📍 내 위치 기준 · <b>' + sg + ' 학원·교습소</b> <span class="nmeta">' + n0.toLocaleString("ko-KR") + '곳 · 가까운 순 · ' + p.d.toFixed(1) + 'km</span></div><div class="nearlinks">' + links + '</div></div>';
+        return '<div class="nearcard instant-banner"><div class="nearcard-h">📍 내 위치 기준 · <b>' + sg + ' 학원·교습소</b> <span class="nmeta">' + n0.toLocaleString("ko-KR") + '곳 · ' + p.d.toFixed(1) + 'km</span></div><div class="nearlinks">' + links + '</div></div>';
       }
     });
   }
@@ -1201,14 +1210,19 @@ HOME_JS = r"""
     var p1 = MPS ? MPS.load().then(function () {
       a = MPS.results(q, 20) || '';
       if (a.indexOf('검색 결과가 없습니다') >= 0) a = '';
-      if (a && q === inp.value.trim()) open(a);
     }) : Promise.resolve();
     var p2 = window.AHub ? window.AHub.load() : Promise.resolve();
     return Promise.all([p1, p2]).then(function () {
       if (q !== inp.value.trim()) return;
       var b = window.AHub ? window.AHub.results(q, 12) : '';
-      if (b) { open((a ? a + '<div class="syn-sep"></div>' : '') + b); return; }
-      if (!a) open('<div class="empty"><span class="empty-ic" aria-hidden="true">🔍</span><b>검색 결과가 없습니다</b><small>지역·학교·학원·도서관 이름이나 과목을 적어 보세요. 예) 목포 수학, 목포고, 태권도</small></div>' + (MPS ? MPS.suggest() : ''));
+      if (b) {
+        // 학교·유치원·도서관 이름으로 바로 찾았고, 과목 키워드(수학·피아노 등)가 아니면 이름 결과를 먼저 (상세 모달로 바로 연결)
+        var an = (MPS && MPS.analyze) ? MPS.analyze(q) : null;
+        var nameFirst = b.indexOf('이름으로 찾기') >= 0 && !(an && an.kws && an.kws.length);
+        open(nameFirst ? b + (a ? '<div class="syn-sep"></div>' + a : '') : ((a ? a + '<div class="syn-sep"></div>' : '') + b)); return;
+      }
+      if (a) { open(a); return; }
+      open('<div class="empty"><span class="empty-ic" aria-hidden="true">🔍</span><b>검색 결과가 없습니다</b><small>지역·학교·학원·도서관 이름이나 과목을 적어 보세요. 예) 목포 수학, 목포고, 태권도</small></div>' + (MPS ? MPS.suggest() : ''));
     });
   }
   function show() {
@@ -1799,6 +1813,7 @@ def main():
         return page_shell(f"{title} | {BRAND_NAME}", desc, f"{SITE_URL}/{path}", body)
 
     about_body = f"""
+<h1 style="margin:0 0 8px;font-size:24px;letter-spacing:-.02em;">데이터 안내</h1>
 <p><strong>{BRAND_NAME}</strong>는 전국 학원·교습소의 교육청 등록 현황과 교습비를 시·군·구별로 찾아볼 수 있게 정리한 공개 정보 아카이브입니다. 전남포스트가 운영합니다.</p>
 <h2 style="font-size:18px;margin:22px 0 8px;">수록 현황</h2>
 <ul>
@@ -1847,6 +1862,7 @@ def main():
 </ul>
 """
     privacy_body = f"""
+<h1 style="margin:0 0 8px;font-size:24px;letter-spacing:-.02em;">개인정보처리방침</h1>
 <p><strong>{BRAND_NAME}</strong>(이하 '사이트')는 회원가입이나 로그인 없이 이용할 수 있으며, 이용자가 직접 입력한 개인정보를 수집하지 않습니다.</p>
 <ul>
   <li>검색어, ★ 찜한 학원·학교·유치원·도서관·체육·돌봄, 상담 메모, ⚖️ 비교함, 현재 위치 좌표 등 입력·선택 내용은 이용자 브라우저(localStorage) 안에서만 처리되며 사이트 서버로 전송·저장되지 않습니다. 브라우저 데이터를 지우면 함께 삭제됩니다.</li>
@@ -1877,9 +1893,9 @@ def main():
     # ---------------- PWA manifest ----------------
     manifest = {
         "id": "/",
-        "name": f"{BRAND_NAME} — 전국 학원·학교·급식·유치원·도서관·체육돌봄",
+        "name": f"{BRAND_NAME} — 전국 학원·학교·급식·유치원·도서관·돌봄·안전",
         "short_name": BRAND_NAME,
-        "description": "전국 학원·교습소 교습비, 학교·급식·학사일정, 유치원, 도서관, 체육시설·돌봄을 시·군·구별로 비교하는 우리동네 교육·돌봄 통합 정보",
+        "description": "전국 학원·교습소 교습비, 학교·급식·학사일정, 유치원, 도서관, 돌봄·아동센터, 어린이보호구역(스쿨존)을 시·군·구별로 비교하는 우리동네 교육·돌봄·안전 통합 정보",
         "lang": "ko", "dir": "ltr", "start_url": "/", "scope": "/", "display": "standalone",
         "background_color": "#F7F5EF", "theme_color": "#1F5D45",
         "categories": ["education", "utilities"],

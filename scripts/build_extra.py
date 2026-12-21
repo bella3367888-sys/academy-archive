@@ -1130,7 +1130,7 @@ def _schools_index_page(reg_rows, stats, ordered_slugs, coords, today, total, up
                    f'<span class="sub">전국 {len(schools):,}교 기준</span></div><div class="sched-list">{items}</div></section>')
     hero = (f'<p class="eyebrow">전국 초·중·고·특수학교 아카이브 · 나이스(NEIS) 등록 기준</p>'
             f'<h1>우리 동네 학교, 급식·학사일정까지<br>한눈에</h1>'
-            f'<p class="lead">전국 <b class="num">{total:,}곳</b> 초·중·고·특수·각종학교의 위치·전화·홈페이지와 이번 주 <b>급식 식단(알레르기 체크·⚠️ 경고)</b>, 시험·방학 <b>D-day</b>가 붙는 <b>학사일정</b>, <b>학급·학생·교원·이번 주 시간표</b>, <b>학교알리미 공시정보</b>(동아리·방과후·급식)까지 시·군·구별로 확인하세요. 내 위치 기준 가까운 순으로 찾을 수 있습니다.</p>'
+            f'<p class="lead">전국 <b class="num">{total:,}곳</b> 초·중·고·특수·각종학교의 위치·전화·홈페이지와 이번 주 <b>급식 식단(알레르기 체크·⚠️ 경고)</b>, 시험·방학 <b>D-day</b>가 붙는 <b>학사일정</b>, <b>학급·학생·교원·이번 주 시간표</b>, <b>학교알리미 공시정보</b>(동아리·방과후·급식)까지 시·군·구별로 확인하세요. 내 위치를 켜면 가장 가까운 시·군·구의 학교 목록을 바로 보여 드립니다.</p>'
             f'<div class="quick-stats num" aria-label="전국 학교 통계">'
             f'<span>전국 학교 <b>{total:,}</b>곳</span><span>초 · 중 · 고 <b>{kinds.get("초등학교", 0):,} · {kinds.get("중학교", 0):,} · {kinds.get("고등학교", 0):,}</b></span>'
             f'<span>급식 식단 <b>{with_meal:,}</b>곳</span><span>학사일정 <b>{total:,}</b>곳</span><span>학급 편성 <b>{with_cls:,}</b>곳</span><span>시간표 <b>{with_tt:,}</b>곳</span><span>학교알리미 공시 <b>{with_si:,}</b>곳</span></div>'
@@ -1164,14 +1164,18 @@ def _schools_index_page(reg_rows, stats, ordered_slugs, coords, today, total, up
         index_path="/data/schools_index.json",
         title=f"학교·급식·학사일정 | {BRAND}",
         desc=f"전국 초·중·고·특수학교 {total:,}곳의 위치·전화·홈페이지, 이번 주 급식 식단(알레르기 체크·경고), 시험·방학 D-day 학사일정, 학급·학생·교원·시간표·학교알리미 공시정보를 시·군·구별로 확인하세요.",
+        dist=False,
     )
     (SCHOOLS_DIR / "index.html").write_text(html_text, encoding="utf-8")
 
 
 def _index_page(tab_key, tab_name, basepath, label, hero_html, body_extra, counts, ordered_slugs, coords,
-                fn_count, today, faq, sources, index_path, title, desc, near_name=None):
-    cfg = json.dumps({"index": index_path, "base": basepath, "name": near_name or tab_name, "label": label,
-                      "skip": ["region-head", "kpis"]}, ensure_ascii=False)
+                fn_count, today, faq, sources, index_path, title, desc, near_name=None, dist=True):
+    cfg_obj = {"index": index_path, "base": basepath, "name": near_name or tab_name, "label": label,
+               "skip": ["region-head", "kpis"]}
+    if not dist:
+        cfg_obj["dist"] = False   # 거리순 정렬이 없는 탭(예: 학교 — 좌표 없음)은 배너에 '가까운 순'을 쓰지 않는다
+    cfg = json.dumps(cfg_obj, ensure_ascii=False)
     near_js = (r"""
 <script>(function(){
   if (window.AInstant) window.AInstant.bind(__CFG__);
@@ -1314,6 +1318,7 @@ KIDS_JS = COMMON_JS + r"""
     var main=el('button','ac-main'); main.type='button'; main.setAttribute('aria-label', it.n+' 상세 보기');
     var top=el('div','ac-top'), bd=el('div','ac-badges');
     bd.appendChild(el('span','badge '+(EST_CLS[estGroup(it)]||'k-etc'), it.est||'유치원'));
+    var c0=coords(); if(c0&&it.lat&&it.lng){ var dd0=dist(it,c0); if(dd0<1e8) bd.appendChild(el('span','badge dist','📍 '+(dd0<1?(Math.round(dd0*1000)+'m'):(dd0.toFixed(1)+'km')))); }
     var ft=flags(it);
     if(ft.indexOf('bus')>=0) bd.appendChild(el('span','badge ghost','통학차량'));
     if(ft.indexOf('aft')>=0) bd.appendChild(el('span','badge ghost','방과후'));
@@ -1322,7 +1327,12 @@ KIDS_JS = COMMON_JS + r"""
     top.appendChild(el('span','ac-price', '정원 '+Number(it.prm||0).toLocaleString('ko-KR')+' · 원아 '+ppTotal(it).toLocaleString('ko-KR')));
     main.appendChild(top);
     main.appendChild(el('div','ac-name', it.n));
-    main.appendChild(el('div','ac-meta', '학급 '+clTotal(it)+'개 · 만3세 '+(it.pp||[])[0]+' · 만4세 '+(it.pp||[])[1]+' · 만5세 '+(it.pp||[])[2]+'명'));
+    var ppp=it.pp||[], segs=[];
+    if((ppp[0]||0)+(ppp[1]||0)+(ppp[2]||0)>0){ segs.push('만3세 '+(ppp[0]||0),'만4세 '+(ppp[1]||0),'만5세 '+(ppp[2]||0)); }
+    if((ppp[3]||0)>0) segs.push('혼합 '+ppp[3]);
+    if((ppp[4]||0)>0) segs.push('특수 '+ppp[4]);
+    var ageMeta = segs.length ? (segs.join(' · ')+'명') : ('원아 '+ppTotal(it).toLocaleString('ko-KR')+'명');
+    main.appendChild(el('div','ac-meta', '학급 '+clTotal(it)+'개 · '+ageMeta));
     main.appendChild(el('div','ac-addr', it.a||''));
     var meter=el('div','ic-meter'); var bar=document.createElement('i'); bar.style.width=Math.min(100, fillRate(it))+'%'; meter.appendChild(bar); main.appendChild(meter);
     var chips=el('div','ic-chips');
@@ -1392,6 +1402,7 @@ KIDS_JS = COMMON_JS + r"""
     var dlg=$('#detail'); dlg.addEventListener('click', function(e){ if(e.target===dlg) closeDetail(); });
     document.addEventListener('keydown', function(e){ if(e.key==='Escape'&&dlg.open) closeDetail(); });
     window.addEventListener('hashchange', openByHash);
+    window.addEventListener('ageo', function(){ if(shown) apply(); });
     bindClear();
   }
   function init(){ wire(); fetch('/data/kids/'+encodeURIComponent(CFG.slug)+'.json').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(d){ ITEMS=d.items||[]; ITEMS.forEach(function(it){ it._hay=hay(it); }); if(skelEl) skelEl.style.display='none'; loadFromUrl(); apply(); openByHash(); }).catch(function(err){ if(skelEl) skelEl.style.display='none'; var le=$('#loading'); if(le){ le.style.display='block'; le.textContent='유치원 목록을 불러오지 못했습니다. ('+err.message+')'; } }); }
@@ -1598,15 +1609,41 @@ LIB_JS = COMMON_JS + r"""
   var listEl=$("#list"), moreEl=$("#more"), emptyEl=$("#empty"), skelEl=$("#skeleton"), countEl=$("#resultCount"), qEl=$("#q"), sortEl=$("#sort"), resetEl=$("#resetBtn"), afEl=$("#activeFilters");
   function group(t){ t=t||""; if(t.indexOf("공공")>=0) return "공공도서관"; if(t.indexOf("작은")>=0) return "작은도서관"; if(t.indexOf("어린이")>=0) return "어린이도서관"; return "기타"; }
   function hm(s){ if(!s) return ""; var m=/^(\d{1,2}):?(\d{2})?$/.exec(s); if(!m) return s; return (m[1].length<2?('0'+m[1]):m[1])+':'+(m[2]||'00'); }
-  function hours(it){ if(!it.wo&&!it.wc) return ""; return hm(it.wo)+'~'+hm(it.wc); }
+  function zt(s){ return !s || /^0{1,2}:?0{0,2}$/.test(String(s).trim()); }            // 00:00·0000·0 → 미운영(휴관)
+  function range(o,c){ return (zt(o)||zt(c)) ? '' : (hm(o)+'~'+hm(c)); }
+  function hours(it){ return range(it.wo,it.wc); }
+  function satTxt(it){ return range(it.so,it.sc)||'휴관'; }
+  function holTxt(it){ return range(it.ho,it.hc)||'휴관'; }
+  /* 휴관일 문자열에서 오늘이 정기 휴관일인지 — '공휴일' 속 '일' 같은 글자에 속지 않도록 토큰으로 판별한다. */
+  function closedToday(cl, d){
+    if(!cl) return false;
+    var dn=['일','월','화','수','목','금','토'][d.getDay()];
+    var nth=Math.floor((d.getDate()-1)/7)+1;
+    var lastDate=new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
+    var isLast=(d.getDate()+7>lastDate);
+    var parts=String(cl).split('+');
+    for(var i=0;i<parts.length;i++){
+      var s=parts[i].replace(/\s+/g,'');
+      if(!s || /제외|공휴일|휴일|연중무휴|임시/.test(s)) continue;
+      var nm=/(첫|둘째|셋째|넷째|다섯째|마지막)([일월화수목금토])요일/.exec(s);
+      if(nm){
+        if(nm[2]!==dn) continue;
+        if(nm[1]==='마지막'){ if(isLast) return true; }
+        else if(nth==={'첫':1,'둘째':2,'셋째':3,'넷째':4,'다섯째':5}[nm[1]]) return true;
+        continue;
+      }
+      if(/째|매월|매분기|마지막/.test(s)) continue;
+      var t=s.replace(/^매주/,'').replace(/요일$/,'');
+      if(/^[일월화수목금토]$/.test(t) && t===dn) return true;
+    }
+    return false;
+  }
   function status(it){
     var d=new Date(), day=d.getDay(), hh=d.getHours()*60+d.getMinutes();
-    var close=(it.cl||'');
-    var dn=['일','월','화','수','목','금','토'][day];
-    if(close.indexOf(dn)>=0) return {cls:'closed', txt:'오늘 휴관'};
+    if(closedToday(it.cl||'', d)) return {cls:'closed', txt:'오늘 휴관'};
     var o,c;
     if(day===0){ o=it.ho; c=it.hc; } else if(day===6){ o=it.so; c=it.sc; } else { o=it.wo; c=it.wc; }
-    if(!o||!c) return {cls:'closed', txt:'오늘 휴관'};
+    if(zt(o)||zt(c)) return {cls:'closed', txt:'오늘 휴관'};
     var p=function(s){ var m=/^(\d{1,2}):?(\d{2})?$/.exec(s||''); return m? (+m[1])*60+(+(m[2]||0)) : null; };
     var a=p(o), b=p(c); if(a==null||b==null) return {cls:'closed', txt:'시간 미확인'};
     if(hh<a) return {cls:'closed', txt:'오픈 전 ('+hm(o)+')'};
@@ -1636,11 +1673,12 @@ LIB_JS = COMMON_JS + r"""
     var top=el('div','ac-top'), bd=el('div','ac-badges');
     bd.appendChild(el('span','badge '+(TYPE_CLS[group(it.tp)]||'k-lib'), it.tp||'도서관'));
     var st=status(it); bd.appendChild(el('span','ic-status '+st.cls, st.txt));
+    var c0=coords(); if(c0&&it.lat&&it.lng){ var dd0=dist(it,c0); if(dd0<1e8) bd.appendChild(el('span','badge dist','📍 '+(dd0<1?(Math.round(dd0*1000)+'m'):(dd0.toFixed(1)+'km')))); }
     top.appendChild(bd);
     top.appendChild(el('span','ac-price', '열람석 '+Number(it.se||0).toLocaleString('ko-KR')+'석'));
     main.appendChild(top);
     main.appendChild(el('div','ac-name', it.n));
-    main.appendChild(el('div','ac-meta', '평일 '+hours(it)+(it.so&&it.sc?(' · 토 '+hm(it.so)+'~'+hm(it.sc)):' · 토 휴관')+' · 장서 '+Number(it.bk||0).toLocaleString('ko-KR')+'권'));
+    main.appendChild(el('div','ac-meta', '평일 '+(hours(it)||'-')+' · 토 '+satTxt(it)+' · 장서 '+Number(it.bk||0).toLocaleString('ko-KR')+'권'));
     main.appendChild(el('div','ac-addr', it.a||''));
     if(it.cl) main.appendChild(el('div','ic-line','휴관일: '+it.cl));
     main.addEventListener('click', function(){ openDetail(it); });
@@ -1675,7 +1713,7 @@ LIB_JS = COMMON_JS + r"""
     var st=status(it); b.appendChild(el('span','ic-status '+st.cls, st.txt));
     var info=$('#dInfo'); info.textContent='';
     var rows=[['도서관 유형', it.tp||'-'],['주소', it.a||'-'],['전화', it.t||'미등록'],['홈페이지', it.h||'-'],['운영기관', it.og||'-'],
-      ['평일 운영', hours(it)||'-'],['토요일 운영', (it.so&&it.sc)?(hm(it.so)+'~'+hm(it.sc)):'휴관'],['공휴일 운영', (it.ho&&it.hc)?(hm(it.ho)+'~'+hm(it.hc)):'휴관'],
+      ['평일 운영', hours(it)||'-'],['토요일 운영', satTxt(it)],['공휴일 운영', holTxt(it)],
       ['휴관일', it.cl||'-'],['열람좌석', Number(it.se||0).toLocaleString('ko-KR')+'석'],['장서(도서)', Number(it.bk||0).toLocaleString('ko-KR')+'권'],
       ['연속간행물', Number(it.sr||0).toLocaleString('ko-KR')+'종'],['비도서', Number(it.nb||0).toLocaleString('ko-KR')+'점'],
       ['대출 가능', (it.ln?it.ln+'권 · '+it.ld+'일':'-')],['데이터 기준일', it.rf||'-']];
@@ -1702,6 +1740,7 @@ LIB_JS = COMMON_JS + r"""
     var dlg=$('#detail'); dlg.addEventListener('click', function(e){ if(e.target===dlg) closeDetail(); });
     document.addEventListener('keydown', function(e){ if(e.key==='Escape'&&dlg.open) closeDetail(); });
     window.addEventListener('hashchange', openByHash);
+    window.addEventListener('ageo', function(){ if(shown) apply(); });
     bindClear();
   }
   function init(){ wire(); fetch('/data/library/'+encodeURIComponent(CFG.slug)+'.json').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(d){ ITEMS=d.items||[]; ITEMS.forEach(function(it){ it._hay=hay(it); }); if(skelEl) skelEl.style.display='none'; loadFromUrl(); apply(); openByHash(); }).catch(function(err){ if(skelEl) skelEl.style.display='none'; var le=$('#loading'); if(le){ le.style.display='block'; le.textContent='도서관 목록을 불러오지 못했습니다. ('+err.message+')'; } }); }
@@ -2013,9 +2052,17 @@ def build_care(coords, ordered_slugs, today) -> dict:
         smart = "".join(f'<button type="button" class="schip" data-ftype="{E(k)}" aria-pressed="false">{E(k)} <small>{v:,}</small></button>' for k, v in ft.most_common(10))
         related = _regions_related(slug, sido, ordered_slugs, stats, "/care-sports/", lambda d: f'{d["count"]:,}곳', coords)
         h1 = f"{sigungu} 체육시설·돌봄"
-        summary = (f"{E(sido)} {E(sigungu)}에는 체육시설 {st['s']:,}곳, 지역아동센터 {st['c']:,}곳, 청소년수련시설 {st['t']:,}곳이 있습니다. "
-                   "태권도·수영·당구장 같은 생활체육 시설과 방과후 돌봄 기관을 함께 찾아보세요." if arr else
-                   f"{E(sido)} {E(sigungu)}에는 등록된 체육·돌봄 시설이 없습니다.")
+        _C_SHORT = {"s": "체육", "c": "아동센터", "t": "청소년"}
+        _C_LONG = {"s": "체육시설", "c": "지역아동센터", "t": "청소년수련시설"}
+        nzc = [k for k in ("s", "c", "t") if st[k]]
+        zc = [k for k in ("s", "c", "t") if not st[k]]
+        h1sub = " · ".join(f"{_C_SHORT[k]} {st[k]:,}" for k in nzc) or "0곳"
+        if arr:
+            summary = (f"{E(sido)} {E(sigungu)}에는 " + ", ".join(f"{_C_LONG[k]} {st[k]:,}곳" for k in nzc) + "이 있습니다. "
+                       "태권도·수영·당구장 같은 생활체육 시설과 방과후 돌봄 기관을 함께 찾아보세요."
+                       + (f" <span class=\"note\">({"·".join(_C_LONG[k] for k in zc)}은 원본 공공데이터에 이 지역이 등재되지 않아 0곳으로 표시됩니다.)</span>" if zc else ""))
+        else:
+            summary = f"{E(sido)} {E(sigungu)}에는 등록된 체육·돌봄 시설이 없습니다."
         title = f"{h1} (체육·돌봄 {len(arr):,}곳) | {BRAND}"
         desc = f"{sido} {sigungu} 체육시설 {st['s']:,}곳·지역아동센터 {st['c']:,}곳·청소년수련시설 {st['t']:,}곳을 한눈에 확인하세요. 내 위치 기준 가까운 순 정렬."
         cfg = json.dumps({"slug": slug, "sido": sido, "sigungu": sigungu, "lat": coords[slug]["lat"], "lng": coords[slug]["lng"]}, ensure_ascii=False)
@@ -2024,7 +2071,7 @@ def build_care(coords, ordered_slugs, today) -> dict:
             base.top_html(crumbs, active="care", tab="care", loc_region=slug, today=today, loc_base="/care-sports/", loc_text="체육·돌봄 보기")
             + f"""
 <header class="region-head">
-  <h1>{E(h1)} <span class="h1-sub">체육 {st['s']:,} · 아동센터 {st['c']:,} · 청소년 {st['t']:,}</span></h1>
+  <h1>{E(h1)} <span class="h1-sub">{h1sub}</span></h1>
   <p class="summary">{summary}</p>
 </header>
 <div class="kpis">
@@ -2044,8 +2091,7 @@ def build_care(coords, ordered_slugs, today) -> dict:
   <div class="chiprow" role="group" aria-label="시설 구분 필터"><span class="chip-l">구분</span>
     <button type="button" class="fbtn active" data-kind="ALL">전체 <small>{len(arr):,}</small></button>
     <button type="button" class="fbtn" data-kind="s">체육시설 <small>{st['s']:,}</small></button>
-    <button type="button" class="fbtn" data-kind="c">지역아동센터 <small>{st['c']:,}</small></button>
-    <button type="button" class="fbtn" data-kind="t">청소년수련시설 <small>{st['t']:,}</small></button>
+    {''.join(f'<button type="button" class="fbtn" data-kind="{k}">{E(_C_LONG[k])} <small>{st[k]:,}</small></button>' for k in nzc if k != 's')}
   </div>
   <div class="chiprow" role="group" aria-label="체육 종목 필터"><span class="chip-l">종목</span>{smart}</div>
 </section>
@@ -2382,13 +2428,20 @@ def build_dolbom(coords, ordered_slugs, today) -> dict:
             if st[k]:
                 kind_btns.append(f'<button type="button" class="fbtn" data-kind="{k}" aria-pressed="false">{E(nm)} <small>{st[k]:,}</small></button>')
         kpis = f'<div class="kpi"><div class="num">{len(arr):,}</div><div class="lbl">돌봄·아동센터 전체</div></div>'
-        kpis += "".join(f'<div class="kpi"><div class="num">{st[k]:,}</div><div class="lbl">{E(nm)}</div></div>' for k, nm in DOLBOM_KINDS)
+        kpis += "".join(f'<div class="kpi"><div class="num">{st[k]:,}</div><div class="lbl">{E(nm)}</div></div>' for k, nm in DOLBOM_KINDS if st[k])
         related = _regions_related(slug, sido, ordered_slugs, stats, "/care/", lambda d: f'{d["count"]:,}곳', coords)
         h1 = f"{sigungu} 돌봄·아동센터"
-        summary = (f"{E(sido)} {E(sigungu)}에는 지역아동센터 {st['c']:,}곳, 초등돌봄교실 운영교 {st['e']:,}곳, 공동육아나눔터 {st['g']:,}곳, "
-                   f"아이돌봄서비스 제공기관 {st['p']:,}곳, 틈새돌봄 {st['h']:,}곳, 청소년수련시설 {st['t']:,}곳이 있습니다. "
-                   "학부모가 방과후·아침·저녁·휴일 돌봄 기관을 유형별로 한 화면에서 찾아볼 수 있습니다." if arr else
-                   f"{E(sido)} {E(sigungu)}에는 등록된 돌봄·아동센터가 없습니다.")
+        _D_SHORT = {"c": "지역아동센터", "e": "초등돌봄", "g": "공동육아", "p": "아이돌봄", "h": "틈새돌봄", "t": "청소년"}
+        _D_LONG = {"c": "지역아동센터", "e": "초등돌봄교실 운영교", "g": "공동육아나눔터", "p": "아이돌봄서비스 제공기관", "h": "틈새돌봄", "t": "청소년수련시설"}
+        nz = [(k, nm) for k, nm in DOLBOM_KINDS if st[k]]
+        z0 = [_D_LONG[k] for k, _nm in DOLBOM_KINDS if not st[k]]
+        h1sub = " · ".join(f"{_D_SHORT[k]} {st[k]:,}" for k, _ in nz) or "0곳"
+        if arr:
+            summary = (f"{E(sido)} {E(sigungu)}에는 " + ", ".join(f"{_D_LONG[k]} {st[k]:,}곳" for k, _ in nz) + "이 있습니다. "
+                       "학부모가 방과후·아침·저녁·휴일 돌봄 기관을 유형별로 한 화면에서 찾아볼 수 있습니다."
+                       + (f" <span class=\"note\">({"·".join(z0)}은 원본 공공데이터에 이 지역이 등재되지 않아 0곳으로 표시됩니다.)</span>" if z0 else ""))
+        else:
+            summary = f"{E(sido)} {E(sigungu)}에는 등록된 돌봄·아동센터가 없습니다."
         title = f"{h1} (돌봄·아동센터 {len(arr):,}곳) | {BRAND}"
         desc = (f"{sido} {sigungu} 지역아동센터 {st['c']:,}곳·초등돌봄교실 {st['e']:,}곳·공동육아나눔터 {st['g']:,}곳·아이돌봄서비스 {st['p']:,}곳·"
                 f"틈새돌봄 {st['h']:,}곳·청소년수련시설 {st['t']:,}곳. 유형 필터와 내 위치 기준 가까운 순 정렬.")
@@ -2398,7 +2451,7 @@ def build_dolbom(coords, ordered_slugs, today) -> dict:
             base.top_html(crumbs, active="dolbom", tab="dolbom", loc_region=slug, today=today, loc_base="/care/", loc_text="돌봄·아동센터 보기")
             + f"""
 <header class="region-head">
-  <h1>{E(h1)} <span class="h1-sub">아동센터 {st['c']:,} · 초등돌봄 {st['e']:,} · 청소년 {st['t']:,}</span></h1>
+  <h1>{E(h1)} <span class="h1-sub">{h1sub}</span></h1>
   <p class="summary">{summary}</p>
 </header>
 <div class="kpis">
@@ -2944,33 +2997,30 @@ def build_hub(ordered_slugs, coords, today, academy_counts) -> dict:
         add_kw(fname, "care", by)
 
     # 이름 검색용: 학교·유치원·도서관·돌봄(초등돌봄교실은 학교 이름과 같아 제외)
+    # [이름, 지역idx, 상세id] — id는 지역 페이지 상세 모달 딥링크(#id)에 쓴다.
     names = {"schools": [], "kids": [], "library": [], "dolbom": []}
-    schools_raw = _load(ROOT / "data" / "neis_schools.json", []) or []
-    for s in schools_raw:
-        if s.get("sido") and s.get("sigungu"):
-            i = slug_idx.get(base.region_slug(s["sido"], s["sigungu"]))
-            if i is not None:
-                names["schools"].append([s["name"], i])
-    kids_raw = _load(ROOT / "data" / "kinder.json", []) or []
-    for k in kids_raw:
-        i = slug_idx.get(k.get("slug"))
-        if i is not None:
-            names["kids"].append([k["name"], i])
-    lib_raw = _load(ROOT / "data" / "library.json", []) or []
-    for l in lib_raw:
-        i = slug_idx.get(l.get("slug"))
-        if i is not None:
-            names["library"].append([l["name"], i])
-    for i, slug in enumerate(ordered_slugs):
-        fp = D_DOLBOM / f"{slug}.json"
-        if not fp.exists():
-            continue
-        try:
-            for it in json.loads(fp.read_text(encoding="utf-8")).get("items", []):
-                if it.get("k") != "e" and it.get("n"):
-                    names["dolbom"].append([it["n"], i])
-        except Exception:
-            pass
+    def _dist_rows(dpath: Path, idkey: str):
+        for i, slug in enumerate(ordered_slugs):
+            fp = dpath / f"{slug}.json"
+            if not fp.exists():
+                continue
+            try:
+                for it in json.loads(fp.read_text(encoding="utf-8")).get("items", []):
+                    yield i, it
+            except Exception:
+                continue
+    for i, it in _dist_rows(D_SCHOOLS, "i"):
+        if it.get("n"):
+            names["schools"].append([it["n"], i, it.get("i", "")])
+    for i, it in _dist_rows(D_KIDS, "i"):
+        if it.get("n"):
+            names["kids"].append([it["n"], i, it.get("i", "")])
+    for i, it in _dist_rows(D_LIB, "idx"):
+        if it.get("n"):
+            names["library"].append([it["n"], i, it.get("idx")])
+    for i, it in _dist_rows(D_DOLBOM, "i"):
+        if it.get("k") != "e" and it.get("n"):
+            names["dolbom"].append([it["n"], i, it.get("i", "")])
 
     hub = {"v": 1, "generated": today, "totals": {"a": sum(r["a"] for r in regions), "s": sum(r["s"] for r in regions),
                                                    "k": sum(r["k"] for r in regions), "l": sum(r["l"] for r in regions),

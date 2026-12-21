@@ -319,7 +319,7 @@
         '<div><dt>분류</dt><dd>' + esc(it.cat) + (it.realm ? ' · ' + esc(it.realm) : '') + '</dd></div>' +
         '<div><dt>과정 수</dt><dd>' + (tlen ? tlen + '개 과정' : '과정 정보 없음') + '</dd></div>' +
         '<div><dt>교습비 최저 ~ 최고</dt><dd>' + (it.tmin ? won(it.tmin) + ' ~ ' + won(it.tmax) : '미공개') + '</dd></div>' +
-        '<div><dt>교습비 출처</dt><dd>' + esc(it.tsrc || '미공개') + (it.status ? '<span class="sub">' + esc(it.status) + '</span>' : '') + '</dd></div>' +
+        '<div><dt>교습비 출처</dt><dd>' + esc(it.tsrc || '미공개') + (it.status ? '<span class="sub">운영 상태 · ' + esc(it.status) + '</span>' : '') + '</dd></div>' +
         '<div><dt>정원</dt><dd>' + (it.cap ? it.cap.toLocaleString('ko-KR') + '명' : '-') + '</dd></div>' +
         '<div><dt>동네</dt><dd>' + esc(it.dong || '-') + '</dd></div>' +
         '<div><dt>주소</dt><dd>' + esc(it.addr || '-') + '</dd></div>' +

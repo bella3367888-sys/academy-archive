@@ -163,6 +163,10 @@ footer .ft-jp:hover{border-color:var(--forest-line);background:var(--forest-soft
 .instant-wrap[hidden]{display:none}
 .instant-banner{border-color:#8CC3A5;background:linear-gradient(135deg,#E3F1E8,#FFFFFF)}
 .instant-banner .nmeta{font-size:12.5px;font-weight:700;color:var(--forest-d)}
+/* 즉시 목록이 펼쳐진 허브에서는 히어로의 '📍 목포시 … 보기' 버튼이 배너·목록과 겹치므로 숨긴다 */
+.instant-on .tab-cta{display:none}
+/* 거리 배지(유치원·도서관 카드처럼 좌표가 있는 탭) */
+.badge.dist{background:#E8F1FB;color:#1D4E89;border:1px solid #C6DCF3;font-weight:800}
 .instant-inner{display:flex;flex-direction:column;min-width:0}
 .instant-inner .controls{margin-top:10px}
 .instant-loading{display:flex;flex-direction:column;gap:9px;padding:4px 0}
@@ -430,6 +434,8 @@ table.fee th{background:transparent;width:auto;color:var(--muted);font-weight:60
 /* 토스트 */
 .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,14px);background:#17211C;color:#fff;font-size:13px;font-weight:700;padding:10px 18px;border-radius:999px;box-shadow:0 16px 34px -12px rgba(15,23,42,.6);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:400;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+/* 비교함이 떠 있을 때는 토스트를 비교함 위로 */
+body.has-tray .toast{bottom:106px}
 /* 모바일 하단 5탭 */
 .mnav{display:none}
 @media(max-width:719px){
@@ -443,6 +449,7 @@ table.fee th{background:transparent;width:auto;color:var(--muted);font-weight:60
  .mn-badge[hidden]{display:none}
  .wrap{--pad:16px;padding-bottom:92px}
  .ctray{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+ body.has-tray .toast{bottom:156px}
 }
 @media(min-width:560px){.subjgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:720px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.hero h1{font-size:34px}}
@@ -450,7 +457,7 @@ table.fee th{background:transparent;width:auto;color:var(--muted);font-weight:60
 @media(max-width:640px){
  .cmodal{padding:0;align-items:flex-end}
  .cmodal-panel{width:100%;max-height:90vh;border-radius:18px 18px 0 0}
- .cmpgrid{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(176px,1fr);overflow-x:auto;padding:4px 2px 6px;scroll-snap-type:x mandatory}
+ .cmpgrid{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(232px,78%);overflow-x:auto;padding:4px 2px 6px;scroll-snap-type:x mandatory}
  .cmpcol{scroll-snap-align:start}
  .ctray{bottom:8px;padding:0 8px}
  .ctray-in{padding:10px 10px 10px 12px;gap:8px}

@@ -14,7 +14,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 BRAND = "우리동네좋은학원"
-MANIFEST_NAME = "우리동네좋은학원 — 전국 학원·학교·급식·유치원·도서관·체육돌봄"
+MANIFEST_NAME = "우리동네좋은학원 — 전국 학원·학교·급식·유치원·도서관·돌봄·안전"
 
 
 @pytest.fixture(scope="module")
@@ -162,11 +162,11 @@ def test_five_tab_navigation_everywhere(index_html):
     for href, label in [("/care/", "돌봄·아동센터"), ("/schools/", "학교·급식·학사"), ("/kids/", "유치원"), ("/library/", "도서관·열람실")]:
         assert f'href="{href}"' in index_html and label in index_html, label
     assert 'class="ptabs"' in index_html
-    # 모바일 하단 5탭 = 플랫폼 5탭
+    # 모바일 하단 6탭 = 플랫폼 6탭(안전 포함)
     mnav = index_html[index_html.find('class="mnav"'):]
     mnav = mnav[:mnav.find("</nav>")]
-    assert mnav.count("<a ") == 5
-    for label in ["학원", "돌봄", "학교", "유치원", "도서관"]:
+    assert mnav.count("<a ") == 6
+    for label in ["학원", "돌봄", "학교", "유치원", "도서관", "안전"]:
         assert label in mnav, label
     # 학원 지역 페이지에도 5탭이 붙는다
     rp = (DIST / "region" / "전라남도-목포시.html").read_text(encoding="utf-8")
@@ -318,8 +318,9 @@ def test_search_hub_contract():
     assert dict(kws["초등돌봄교실"]["by"]).get(mokpo_idx, 0) == 32
     assert len(hub["names"]["schools"]) == 12533 and len(hub["names"]["kids"]) == 8111 and len(hub["names"]["library"]) == 3627
     assert len(hub["names"]["dolbom"]) == 3638
-    assert any(n == "목포고등학교" for n, _ in hub["names"]["schools"])
-    assert any("지역아동센터" in n for n, _ in hub["names"]["dolbom"])
+    # 이름 항목은 [이름, 지역idx, 상세id] — id로 지역 페이지 상세 모달(#id)에 바로 연결한다
+    assert any(row[0] == "목포고등학교" and row[2] for row in hub["names"]["schools"])
+    assert any("지역아동센터" in row[0] for row in hub["names"]["dolbom"])
     # 통합 검색 스크립트가 모든 페이지에 실린다
     assert "AHub" in (DIST / "js" / "search.js").read_text(encoding="utf-8")
 
@@ -395,12 +396,12 @@ def test_safety_tab_contract():
         pg = (DIST / tab / "전라남도-목포시.html").read_text(encoding="utf-8")
         for k in ['id="dSafety"', 'id="dSafetyTitle"', "szBadge", "어린이보호구역", "/safety/", "/safety/전라남도-목포시.html"]:
             assert k in pg, (tab, k)
-    # 상단 탭에 안전·놀이터 추가(모바일 하단 5탭은 유지)
+    # 상단 탭·모바일 하단 6탭 모두에 안전·놀이터 포함
     home = (DIST / "index.html").read_text(encoding="utf-8")
     assert 'href="/safety/"' in home and "안전·놀이터" in home
     mnav = home[home.find('class="mnav"'):]
     mnav = mnav[:mnav.find("</nav>")]
-    assert mnav.count("<a ") == 5 and "/safety/" not in mnav
+    assert mnav.count("<a ") == 6 and 'href="/safety/"' in mnav
     for t in ("schools", "kids", "care", "library", "care-sports"):
         tp = (DIST / t / "index.html").read_text(encoding="utf-8")
         assert 'class="ptabs"' in tp and 'href="/safety/"' in tp and "안전·놀이터" in tp, t

@@ -35,7 +35,7 @@ DIST = ROOT / "dist"
 DEFAULT_OUT = ROOT / "screenshots" / "upgrade-1221"
 BRAND = "우리동네좋은학원"
 BRAND_SHORT = "우리동네좋은학원"
-MANIFEST_NAME = "우리동네좋은학원 — 전국 학원·학교·급식·유치원·도서관·체육돌봄"
+MANIFEST_NAME = "우리동네좋은학원 — 전국 학원·학교·급식·유치원·도서관·돌봄·안전"
 MOKPO = {"latitude": 34.7916, "longitude": 126.3859}
 EXE = Path("/workspace/.pw/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell")
 LIBS = "/workspace/.libs/usr/lib/x86_64-linux-gnu:/workspace/.sysroot/usr/lib/x86_64-linux-gnu"
@@ -450,7 +450,7 @@ def run(base: str, tag: str, out_dir: Path):
         page.fill("#q", "목포고")
         page.wait_for_timeout(650)
         qd_hrefs = [unq(page.locator("#qd a").nth(i).get_attribute("href")) for i in range(page.locator("#qd a").count())]
-        check("통합 검색 '목포고' → 학교 결과", any("/schools/전라남도-목포시.html" in h and "q=목포고" in h for h in qd_hrefs), qd_hrefs[:3])
+        check("통합 검색 '목포고' → 학교 결과(상세 모달 딥링크)", any("/schools/전라남도-목포시.html" in h and ("q=목포고" in h or "#" in h) for h in qd_hrefs), qd_hrefs[:3])
         page.fill("#q", "태권도")
         page.wait_for_timeout(650)
         qd_hrefs = [unq(page.locator("#qd a").nth(i).get_attribute("href")) for i in range(page.locator("#qd a").count())]
@@ -775,7 +775,7 @@ def run(base: str, tag: str, out_dir: Path):
         page.fill("#gs", "목포고")
         page.wait_for_timeout(650)
         h_refs = [unq(page.locator("#gsd a").nth(i).get_attribute("href")) for i in range(min(6, page.locator("#gsd a").count()))]
-        check("헤더 통합 검색 '목포고' → /schools/ 링크", any("/schools/" in h and "q=" in h for h in h_refs), h_refs[:2])
+        check("헤더 통합 검색 '목포고' → /schools/ 링크(상세 모달 딥링크)", any("/schools/" in h and ("q=" in h or "#" in h) for h in h_refs), h_refs[:2])
         page.keyboard.press("Escape")
         page.wait_for_timeout(200)
         ctx.close()
@@ -934,7 +934,7 @@ def run(base: str, tag: str, out_dir: Path):
         mp.wait_for_timeout(1500)
         mnav = mp.locator(".mnav")
         mnav_labels = [mnav.locator("a").nth(i).inner_text().replace("\n", " ") for i in range(mnav.locator("a").count())]
-        check("모바일 하단 5탭 내비게이션", mnav.is_visible() and mnav.locator("a").count() == 5 and all(k in " ".join(mnav_labels) for k in ["학원", "돌봄", "학교", "유치원", "도서관"]), mnav_labels)
+        check("모바일 하단 6탭 내비게이션", mnav.is_visible() and mnav.locator("a").count() == 6 and all(k in " ".join(mnav_labels) for k in ["학원", "돌봄", "학교", "유치원", "도서관", "안전"]), mnav_labels)
         ok, ov = overflow_ok(mp)
         check("모바일 홈 가로 오버플로 없음", ok, ov)
         msb = mp.eval_on_selector("#q", "e => e.getBoundingClientRect().height")
@@ -983,7 +983,7 @@ def run(base: str, tag: str, out_dir: Path):
         check("모바일 비교함 하단 바", mp.locator("#cmpTray").is_visible() and mp.locator("#ctrayN").inner_text() == "2")
         mnav_after = mp.locator(".mnav").is_visible()
         ok, ov = overflow_ok(mp)
-        check("모바일 비교함 표시 시 5탭 숨김·오버플로 없음", (not mnav_after) and ok, f"mnav {mnav_after} · {ov}")
+        check("모바일 비교함 표시 시 6탭 숨김·오버플로 없음", (not mnav_after) and ok, f"mnav {mnav_after} · {ov}")
         shot(mp, "18-mokpo-mobile-compare-tray")
         mp.locator("#ctrayGo").click()
         mp.wait_for_timeout(400)
@@ -993,7 +993,7 @@ def run(base: str, tag: str, out_dir: Path):
         mp.wait_for_timeout(250)
         mp.locator("#ctrayClear").click()
         mp.wait_for_timeout(250)
-        check("모바일 비교함 비우기 → 5탭 복귀", (not mp.locator("#cmpTray").is_visible()) and mp.locator(".mnav").is_visible())
+        check("모바일 비교함 비우기 → 6탭 복귀", (not mp.locator("#cmpTray").is_visible()) and mp.locator(".mnav").is_visible())
         # 찜 (모바일) — 상세 모달에서 찜 + 메모
         mcards.nth(0).evaluate("e => e.scrollIntoView({block:'center'})")
         mp.wait_for_timeout(200)
@@ -1056,7 +1056,7 @@ def run(base: str, tag: str, out_dir: Path):
         mp.wait_for_function("() => document.querySelectorAll('#list .ac-card').length > 0 && getComputedStyle(document.getElementById('skeleton')).display === 'none'", timeout=15000)
         ok, ov = overflow_ok(mp)
         check("모바일 돌봄·아동센터 가로 오버플로 없음", ok, ov)
-        check("모바일 돌봄 하단 5탭 표시(돌봄 활성)", mp.locator(".mnav").is_visible() and "on" in (mp.locator('.mnav a[href="/care/"]').get_attribute("class") or ""))
+        check("모바일 돌봄 하단 6탭 표시(돌봄 활성)", mp.locator(".mnav").is_visible() and "on" in (mp.locator('.mnav a[href="/care/"]').get_attribute("class") or ""))
         mchips = mp.locator(".fbtn")
         check("모바일 돌봄 유형 칩 표시", mchips.count() >= 4 and mp.locator('.fbtn[data-kind="e"]').is_visible(), mchips.count())
         mp.evaluate("window.scrollTo(0, 0)")
@@ -1082,7 +1082,7 @@ def run(base: str, tag: str, out_dir: Path):
         wait_cards(mp)
         ok, ov = overflow_ok(mp)
         check("모바일 안전·놀이터 가로 오버플로 없음", ok, ov)
-        check("모바일 안전·놀이터 하단 5탭 표시", mp.locator(".mnav").is_visible() and mp.locator(".mnav a").count() == 5)
+        check("모바일 안전·놀이터 하단 6탭 표시(안전 활성)", mp.locator(".mnav").is_visible() and mp.locator(".mnav a").count() == 6 and "on" in (mp.locator('.mnav a[href="/safety/"]').get_attribute("class") or ""))
         check("모바일 스쿨존 카드 CCTV 배지", mp.locator("#list .ac-card .badge.sz").count() >= 2 and "CCTV" in mp.locator("#list .ac-card .badge.sz").first.inner_text(), mp.locator("#list .ac-card .badge.sz").count())
         mp.evaluate("window.scrollTo(0, 0)")
         mp.wait_for_timeout(250)
