@@ -32,11 +32,13 @@ KIDS_DIR = DIST / "kids"
 LIB_DIR = DIST / "library"
 CARE_DIR = DIST / "care-sports"
 DOLBOM_DIR = DIST / "care"
+SAFETY_DIR = DIST / "safety"
 D_SCHOOLS = DATA / "schools"
 D_KIDS = DATA / "kids"
 D_LIB = DATA / "library"
 D_CARE = DATA / "care"
 D_DOLBOM = DATA / "dolbom"
+D_SAFETY = DATA / "safety"
 
 SIDO_ORDER = base.SIDO_ORDER
 SIDO_SHORT = base.SIDO_SHORT
@@ -157,6 +159,21 @@ EXTRA_CSS = r"""
 .tt-sub{display:inline-block;background:#F4F7F5;border:1px solid #E1EAE4;border-radius:6px;padding:1px 6px;margin:1px 3px 1px 0;font-weight:700;color:#334155;white-space:nowrap}
 .tt-p{color:var(--muted);font-weight:700;margin-right:2px;font-size:10px}
 .ic-line.si-mini{color:#334155}
+/* 🚸 안전·놀이터 (어린이보호구역·CCTV) */
+.k-sz-elem{background:#1D4ED8;color:#fff}.k-sz-kids{background:#DB2777;color:#fff}.k-sz-day{background:#B45309;color:#fff}.k-sz-spec{background:#7C3AED;color:#fff}.k-sz-etc{background:#64748B;color:#fff}.k-sz-play{background:#15803D;color:#fff}
+.badge.sz{background:#FEF3C7;color:#92400E;border:1px solid #FDE68A}
+.badge.sz.no{background:#F1F5F9;color:#64748B;border-color:#E2E8F0}
+.sz-box{border:1px solid #FDE68A;background:#FFFBEB;border-radius:12px;padding:10px 12px;margin:6px 0 8px}
+.sz-box .sz-h{font-size:12.5px;font-weight:800;color:#92400E;display:flex;align-items:center;gap:5px;flex-wrap:wrap;line-height:1.5}
+.sz-box .sz-d{font-size:11.5px;color:#7C5A2A;font-weight:600;line-height:1.6;margin-top:3px;word-break:keep-all}
+.sz-box a{color:#92400E;font-weight:800;text-decoration:underline;text-underline-offset:2px}
+.toggle.sz-toggle{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#334155}
+.sztbl{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0 14px}
+.sztbl th,.sztbl td{border-bottom:1px solid var(--border);padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums}
+.sztbl th:first-child,.sztbl td:first-child{text-align:left}
+.sztbl thead th{font-size:11.5px;color:var(--muted);font-weight:700}
+.sztbl td b{color:var(--forest-d)}
+.sz-note{font-size:12px;color:#7C5A2A;background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:9px 12px;line-height:1.6;margin:10px 0}
 """
 
 
@@ -256,6 +273,20 @@ SCHOOLS_JS = COMMON_JS + r"""
   var ALLERGY = %ALLERGY%; var MAJOR = %MAJOR%;
   var FAV_TYPE = "schools";
   var ALG_KEY = "aa_allergy_v1";
+  function szBadge(z){ var t='🚸 어린이보호구역'; if(z.cy==='Y') t+=' · CCTV '+(z.cn?z.cn+'대':'설치'); else t+=' · CCTV 없음'; return t; }
+  function renderSafety(it){
+    var box=$('#dSafety'), title=$('#dSafetyTitle'); if(!box||!title) return;
+    box.textContent=''; var z=it.sz;
+    if(!z){ title.style.display='none'; box.style.display='none'; return; }
+    title.style.display='flex'; box.style.display='block';
+    var wrap=el('div','sz-box');
+    wrap.appendChild(el('div','sz-h', szBadge(z)+'  ·  '+z.n+' ('+z.kd+')'));
+    wrap.appendChild(el('div','sz-d', '관할경찰서 '+(z.pol||'미등록')+' · 보호구역 도로폭 '+(z.w?z.w+'m':'-')+' · CCTV '+(z.cy==='Y'?('설치 '+(z.cn?z.cn+'대':'대수 미상')):'미설치')+' · 좌표 '+Number(z.lat).toFixed(5)+', '+Number(z.lng).toFixed(5)));
+    var d2=el('div','sz-d');
+    d2.appendChild(document.createTextNode('스쿨존 주소 '+(z.a||'-')+' · 관리기관 '+(z.org||'-')+' · 기준일 '+(z.ref||'-')+' · '));
+    var a=el('a','', '🚸 어린이보호구역 탭에서 보기 →'); a.href='/safety/'+(CFG.slug||'')+'.html#'+encodeURIComponent(z.i); d2.appendChild(a);
+    wrap.appendChild(d2); box.appendChild(wrap);
+  }
   var ALG = (function(){ try{ var o=JSON.parse(localStorage.getItem(ALG_KEY)||"{}"); return {set:Array.isArray(o.set)?o.set.map(String):[], avoid:!!o.avoid}; }catch(e){ return {set:[], avoid:false}; } })();
   state.avoid = !!ALG.avoid;
   function saveAlg(){ try{ localStorage.setItem(ALG_KEY, JSON.stringify(ALG)); }catch(e){} }
@@ -326,6 +357,7 @@ SCHOOLS_JS = COMMON_JS + r"""
     bd.appendChild(el('span','badge '+(KIND_CLS[it.k]||'k-etc'), it.k));
     if(it.f) bd.appendChild(el('span','badge ghost', it.f));
     if(it.cls && it.cls.n) bd.appendChild(el('span','badge ghost', it.cls.n+'학급'));
+    if(it.sz) bd.appendChild(el('span','badge sz'+(it.sz.cy==='Y'?'':' no'), szBadge(it.sz)));
     var tm=todaysMeals(it), ns=nextSched(it);
     var right=el('span','ac-price'+(tm?'':' unknown'), tm ? ('🍱 '+(tm[0][1]?Math.round(Number(tm[0][1]))+' kcal':MEAL_NM[tm[0][0]])) : (ns?('📅 '+mdDisp(ns[0])):''));
     top.appendChild(bd); top.appendChild(right); main.appendChild(top);
@@ -559,6 +591,8 @@ SCHOOLS_JS = COMMON_JS + r"""
     if(it.c) b.appendChild(el('span','badge ghost', it.c));
     if(it.y) b.appendChild(el('span','badge ghost', it.y));
     if(it.dn) b.appendChild(el('span','badge ghost', it.dn));
+    if(it.sz) b.appendChild(el('span','badge sz'+(it.sz.cy==='Y'?'':' no'), szBadge(it.sz)));
+    renderSafety(it);
     renderDday(it);
     var info=$('#dInfo'); info.textContent='';
     var rows=[['주소', it.a||'-'],['전화', it.t||'미등록'],['홈페이지', it.h||'-'],['설립구분', it.f||'-'],['남녀공학', it.c||'-'],['고교유형', it.y||'-'],['주·야간', it.dn||'-'],['관할 교육지원청', it.o||'-'],['개교기념일', it.an?ymdDisp(it.an):'-'],['설립일', it.ed?ymdDisp(it.ed):'-'],['학교코드', it.i]];
@@ -713,6 +747,113 @@ def _regions_related(slug, sido, ordered_slugs, stats_dict, basepath, fn_count, 
     return f'<section class="related card">{near_html}{sib_html}</section>'
 
 
+# ---------------------------------------------------------------------------
+# 🚸 어린이보호구역(스쿨존) 매칭 헬퍼 — 학교·유치원 카드/상세에 안전 배지 연결
+# ---------------------------------------------------------------------------
+SAFETY_PREF = ["서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "경기", "강원",
+               "충북", "충남", "전북", "전남", "경북", "경남", "제주"]
+SZT_KIND_CLS = {"초등학교": "k-sz-elem", "유치원": "k-sz-kids", "어린이집": "k-sz-day", "특수학교": "k-sz-spec"}
+SAFETY_EXTRA = ROOT / "data" / "safety_extra.json"
+
+
+def _znorm(name: str) -> str:
+    """학교명·스쿨존 대상시설명 비교용 — 공백·기호 제거 + '서울' 등 시도 접두어 제거."""
+    s = re.sub(r"[\s\(\)\[\]·,\-\.]", "", name or "").lower()
+    for p in SAFETY_PREF:
+        if s.startswith(p) and len(s) > len(p) + 3:
+            return s[len(p):]
+    return s
+
+
+def _safety_zones_by_slug() -> dict:
+    doc = _load(SAFETY_EXTRA, {}) or {}
+    out = defaultdict(list)
+    for z in doc.get("zones", []) or []:
+        out[z["slug"]].append(z)
+    return out
+
+
+def _zone_pack(z: dict, d=None, m: str = "") -> dict:
+    rec = {"i": z["i"], "n": z["n"], "kd": z["kd"], "cy": z["cy"], "cn": z.get("cn"),
+           "pol": z.get("pol", ""), "w": z.get("w", ""), "lat": z["lat"], "lng": z["lng"],
+           "a": z.get("a", ""), "org": z.get("org", ""), "ref": z.get("ref", "")}
+    if z.get("zy"):
+        rec["zy"] = z["zy"]
+    if d is not None:
+        rec["d"] = int(round(d))
+    if m:
+        rec["m"] = m
+    return rec
+
+
+class _ZoneMatcher:
+    """같은 시·군·구 스쿨존에서 이름 일치를 먼저, 없으면 150m 이내 좌표 일치로 연결한다."""
+
+    def __init__(self, zones):
+        self.zones = zones
+        self.byname = defaultdict(list)
+        for z in zones:
+            self.byname[_znorm(z["n"])].append(z)
+
+    def _near(self, lat, lng, limit=150.0):
+        out = []
+        if not lat or not lng:
+            return out
+        for z in self.zones:
+            if abs(z["lat"] - lat) > 0.002 or abs(z["lng"] - lng) > 0.002:
+                continue
+            d = base.haversine(lat, lng, z["lat"], z["lng"]) * 1000
+            if d <= limit:
+                out.append((d, z))
+        out.sort(key=lambda x: x[0])
+        return out
+
+    def match_school(self, name, kind_group, lat=None, lng=None):
+        nm = _znorm(name)
+        if kind_group == "초등학교":
+            ok = {"초등학교", "특수학교", "대안학교", "외국인학교", "국제학교", "대안교육기관", "외국인교육기관", "학원"}
+        elif kind_group == "특수학교":
+            ok = {"특수학교", "초등학교"}
+        else:
+            ok = set()
+        cands = [z for z in self.byname.get(nm, []) if (not ok or z["kd"] in ok)]
+        if cands:
+            cands.sort(key=lambda z: (-(z.get("cn") or 0), 0 if z["cy"] == "Y" else 1, z["n"]))
+            z = cands[0]
+            d = base.haversine(lat, lng, z["lat"], z["lng"]) * 1000 if (lat and lng) else None
+            return _zone_pack(z, d, "name")
+        if ok:
+            for d, z in self._near(lat, lng):
+                if z["kd"] in ok:
+                    return _zone_pack(z, d, "coord")
+        return None
+
+    def match_kinder(self, name, lat=None, lng=None):
+        nm = _znorm(name)
+        cands = [z for z in self.byname.get(nm, []) if z["kd"] in ("유치원", "어린이집")]
+        if cands:
+            cands.sort(key=lambda z: (-(z.get("cn") or 0), 0 if z["cy"] == "Y" else 1, z["n"]))
+            z = cands[0]
+            d = base.haversine(lat, lng, z["lat"], z["lng"]) * 1000 if (lat and lng) else None
+            return _zone_pack(z, d, "name")
+        near = self._near(lat, lng)
+        if not near:
+            return None
+        kd = [x for x in near if x[1]["kd"] == "유치원"]
+        if kd:
+            return _zone_pack(kd[0][1], kd[0][0], "coord")
+        base_name = nm.replace("병설유치원", "").replace("부설유치원", "")
+        el = [x for x in near if x[1]["kd"] == "초등학교" and x[1]["n"] and
+              (_znorm(x[1]["n"]) == base_name or _znorm(x[1]["n"]) == nm)]
+        if el:
+            return _zone_pack(el[0][1], el[0][0], "coord")
+        hel = [x for x in near if x[1]["kd"] == "어린이집" and
+               (_znorm(x[1]["n"]) in nm or nm in _znorm(x[1]["n"]))]
+        if hel:
+            return _zone_pack(hel[0][1], hel[0][0], "coord")
+        return None
+
+
 def build_schools(coords, ordered_slugs, today) -> dict:
     schools = _load(ROOT / "data" / "neis_schools.json", []) or []
     meals_all = (_load(ROOT / "data" / "neis_meals.json", {}) or {}).get("schools", {})
@@ -739,6 +880,20 @@ def build_schools(coords, ordered_slugs, today) -> dict:
         if s.get("sido") and s.get("sigungu"):
             by_slug[base.region_slug(s["sido"], s["sigungu"])].append(s)
 
+    # 🚸 어린이보호구역 매칭 — 같은 시·군·구 스쿨존에서 이름 일치 또는 150m 이내 좌표 일치
+    zones_by = _safety_zones_by_slug()
+    sz_map = {}
+    for slug in ordered_slugs:
+        zm = _ZoneMatcher(zones_by.get(slug, []))
+        for x in by_slug.get(slug, []):
+            kg = _kind_group(x.get("kind", ""))
+            if kg not in ("초등학교", "특수학교"):
+                continue
+            v = si_all.get(x["id"]) or {}
+            sz = zm.match_school(x["name"], kg, v.get("la"), v.get("lo"))
+            if sz:
+                sz_map[x["id"]] = sz
+
     stats = {}
     for slug in ordered_slugs:
         arr = by_slug.get(slug, [])
@@ -749,6 +904,7 @@ def build_schools(coords, ordered_slugs, today) -> dict:
                        "withClass": sum(1 for x in arr if (classes_all.get(x["id"]) or {}).get("n")),
                        "withMajor": sum(1 for x in arr if majors_all.get(x["id"])),
                        "withTT": sum(1 for x in arr if (tt_all.get(x["id"]) or {}).get("g")),
+                       "withZone": sum(1 for x in arr if x["id"] in sz_map),
                        "withSI": sum(1 for x in arr if si_all.get(x["id"]))}
 
     js = SCHOOLS_JS.replace("%ALLERGY%", json.dumps(ALLERGY_NAMES, ensure_ascii=False)).replace("%MAJOR%", json.dumps(MAJOR_KW, ensure_ascii=False))
@@ -760,9 +916,13 @@ def build_schools(coords, ordered_slugs, today) -> dict:
         st = stats[slug]
         sido = arr[0]["sido"] if arr else slug.split("-")[0]
         sigungu = arr[0]["sigungu"] if arr else slug.split("-", 1)[1]
-        items = [_school_pack(s, meals_all.get(s["id"]), _compress_schedule(sched_all.get(s["id"], [])),
-                              classes_all.get(s["id"]), majors_all.get(s["id"]), tt_all.get(s["id"]), si_all.get(s["id"]))
-                 for s in sorted(arr, key=lambda x: (_kind_group(x.get("kind", "")) != "초등학교", x["name"]))]
+        items = []
+        for s in sorted(arr, key=lambda x: (_kind_group(x.get("kind", "")) != "초등학교", x["name"])):
+            rec = _school_pack(s, meals_all.get(s["id"]), _compress_schedule(sched_all.get(s["id"], [])),
+                               classes_all.get(s["id"]), majors_all.get(s["id"]), tt_all.get(s["id"]), si_all.get(s["id"]))
+            if s["id"] in sz_map:
+                rec["sz"] = sz_map[s["id"]]
+            items.append(rec)
         payload = {"slug": slug, "sido": sido, "sigungu": sigungu, "count": len(items),
                    "withMeal": st["withMeal"], "withSched": st["withSched"],
                    "mealFrom": meals_meta_from, "mealTo": meals_meta_to, "schedFrom": sched_from, "schedTo": sched_to,
@@ -781,7 +941,8 @@ def build_schools(coords, ordered_slugs, today) -> dict:
             summary = (f"{E(sido)} {E(sigungu)}에는 초·중·고·특수·각종학교가 모두 {st['count']:,}곳 있습니다"
                        f" (초등학교 {kinds.get('초등학교', 0):,} · 중학교 {kinds.get('중학교', 0):,} · 고등학교 {kinds.get('고등학교', 0):,})."
                        + (f" 이 가운데 {st['withMeal']:,}곳은 이번 주 급식 식단을, {st['withSched']:,}곳은 이번 달·다음 달 학사일정을 확인할 수 있습니다." if (st["withMeal"] or st["withSched"]) else "")
-                       + (f" 학급 편성 {st['withClass']:,}곳 · 이번 주 시간표 {st['withTT']:,}곳 · 학교알리미 공시정보(학생·학급·교원·동아리·방과후·급식) {st['withSI']:,}곳도 함께 볼 수 있습니다." if (st["withClass"] or st["withTT"] or st["withSI"]) else ""))
+                       + (f" 학급 편성 {st['withClass']:,}곳 · 이번 주 시간표 {st['withTT']:,}곳 · 학교알리미 공시정보(학생·학급·교원·동아리·방과후·급식) {st['withSI']:,}곳도 함께 볼 수 있습니다." if (st["withClass"] or st["withTT"] or st["withSI"]) else "")
+                       + (f" 어린이보호구역(스쿨존)과 연결된 학교는 {st['withZone']:,}곳으로, 카드와 상세 화면에서 🚸 안전 배지와 CCTV 설치 대수·관할경찰서·도로폭을 바로 볼 수 있습니다." if st["withZone"] else ""))
         else:
             summary = f"{E(sido)} {E(sigungu)}에는 등록된 학교가 없습니다. 다른 지역을 선택해 주세요."
         h1 = f"{sigungu} 학교·급식·학사일정"
@@ -801,6 +962,7 @@ def build_schools(coords, ordered_slugs, today) -> dict:
   <div class="kpi"><div class="num">{kinds.get('초등학교', 0):,} · {kinds.get('중학교', 0):,} · {kinds.get('고등학교', 0):,}</div><div class="lbl">초 · 중 · 고 (특수·기타 {kinds.get('특수학교', 0) + kinds.get('기타', 0):,})</div></div>
   <div class="kpi"><div class="num">{st['withMeal']:,}</div><div class="lbl">급식 식단 ({_md(meals_meta_from)}~{_md(meals_meta_to)})</div></div>
   <div class="kpi"><div class="num">{st['withSched']:,}</div><div class="lbl">학사일정 ({_md(sched_from)}~{_md(sched_to)})</div></div>
+  <div class="kpi"><div class="num">{st['withZone']:,}</div><div class="lbl">🚸 어린이보호구역 연결</div></div>
 </div>
 <section class="controls card" aria-label="학교 검색과 필터">
   <div class="csearch"><span class="bs-ic">{base.SEARCH_ICON}</span>
@@ -850,8 +1012,10 @@ def build_schools(coords, ordered_slugs, today) -> dict:
       <li><b>D-day 배지</b>: 학사일정의 시험(📝)·방학·개학(🏖️)·행사(🎉) 일정에 오늘 기준 <b>D-N</b> 배지가 붙습니다. 오늘이 그 기간이면 <b>D-day</b>로 표시됩니다.</li>
       <li><b>학급·학생·교원·시간표</b>: 나이스(NEIS) 학급정보(classInfo)의 학년별 학급 수, 학과정보(schoolMajorinfo)의 계열·학과, 이번 주 시간표(학년별 대표 학급 기준)를 보여 줍니다.</li>
       <li><b>학교알리미 공시정보</b>: 학교알리미 OpenAPI의 학년별·학급별 학생수, 직위별 교원, 동아리, 방과후학교, 급식 실시 현황, 수업일수·수업시수, 성별 학생수를 함께 보여 줍니다. 공시 시점에 따라 실제와 다를 수 있습니다.</li>
+      <li><b>🚸 어린이보호구역(스쿨존)</b>: 전국어린이보호구역표준데이터에서 같은 시·군·구의 스쿨존을 이름으로 맞추고, 이름이 다르면 학교 좌표 반경 150m 이내 여부로 연결했습니다. 카드·상세 화면의 <b>🚸 어린이보호구역 · CCTV N대</b> 배지와 관할경찰서·보호구역 도로폭·좌표를 확인하세요.</li>
     </ul>
   </details>
+  <div class="tab-cta"><a href="/safety/{slug}.html">🚸 {E(sigungu)} 어린이보호구역·CCTV 전체 보기</a></div>
 </section>
 {base.ad_slot("Google AdSense 광고 영역 (학교 하단)")}
 {related}
@@ -874,6 +1038,8 @@ def build_schools(coords, ordered_slugs, today) -> dict:
     <div id="dTT" style="display:none"></div>
     <div class="dlg-section-t" id="dSITitle" style="display:none">학교알리미 공시정보 (동아리·방과후·급식·수업)</div>
     <div id="dSI" style="display:none"></div>
+    <div class="dlg-section-t" id="dSafetyTitle" style="display:none">🚸 어린이보호구역 · CCTV 안전 정보</div>
+    <div id="dSafety" style="display:none"></div>
     <div class="dlg-section-t">기본 정보</div>
     <table class="tbl" id="dInfo"></table>
     <div class="dlg-actions">
@@ -1115,6 +1281,20 @@ KIDS_JS = COMMON_JS + r"""
   var $ = function(s){ return document.querySelector(s); };
   var EST_CLS={ "공립":"k-elem", "사립":"k-kids", "국립":"k-spec" };
   var FAV_TYPE = "kids";
+  function szBadge(z){ var t='🚸 어린이보호구역'; if(z.cy==='Y') t+=' · CCTV '+(z.cn?z.cn+'대':'설치'); else t+=' · CCTV 없음'; return t; }
+  function renderSafety(it){
+    var box=$('#dSafety'), title=$('#dSafetyTitle'); if(!box||!title) return;
+    box.textContent=''; var z=it.sz;
+    if(!z){ title.style.display='none'; box.style.display='none'; return; }
+    title.style.display='flex'; box.style.display='block';
+    var wrap=el('div','sz-box');
+    wrap.appendChild(el('div','sz-h', szBadge(z)+'  ·  '+z.n+' ('+z.kd+')'));
+    wrap.appendChild(el('div','sz-d', '관할경찰서 '+(z.pol||'미등록')+' · 보호구역 도로폭 '+(z.w?z.w+'m':'-')+' · CCTV '+(z.cy==='Y'?('설치 '+(z.cn?z.cn+'대':'대수 미상')):'미설치')+' · 좌표 '+Number(z.lat).toFixed(5)+', '+Number(z.lng).toFixed(5)));
+    var d2=el('div','sz-d');
+    d2.appendChild(document.createTextNode('스쿨존 주소 '+(z.a||'-')+' · 관리기관 '+(z.org||'-')+' · 기준일 '+(z.ref||'-')+' · '));
+    var a=el('a','', '🚸 어린이보호구역 탭에서 보기 →'); a.href='/safety/'+(CFG.slug||'')+'.html#'+encodeURIComponent(z.i); d2.appendChild(a);
+    wrap.appendChild(d2); box.appendChild(wrap);
+  }
   function favSnap(it){ return { k:FAV_TYPE, id:it.i, name:it.n, cat:it.est||estGroup(it), type:"", meta:"학급 "+clTotal(it)+"개 · 정원 "+Number(it.prm||0).toLocaleString('ko-KR')+"명 · 원아 "+ppTotal(it).toLocaleString('ko-KR')+"명 · 충원율 "+fillRate(it)+"%", addr:it.a||"", phone:it.t||"", href:location.pathname+"#"+encodeURIComponent(it.i), label:(CFG.sido||"")+" "+(CFG.sigungu||"") }; }
   function toggleFav(it){ if(window.AStore) AStore.toggleFav(favSnap(it)); }
   var listEl=$("#list"), moreEl=$("#more"), emptyEl=$("#empty"), skelEl=$("#skeleton"), countEl=$("#resultCount"), qEl=$("#q"), sortEl=$("#sort"), resetEl=$("#resetBtn"), afEl=$("#activeFilters");
@@ -1146,6 +1326,7 @@ KIDS_JS = COMMON_JS + r"""
     var ft=flags(it);
     if(ft.indexOf('bus')>=0) bd.appendChild(el('span','badge ghost','통학차량'));
     if(ft.indexOf('aft')>=0) bd.appendChild(el('span','badge ghost','방과후'));
+    if(it.sz) bd.appendChild(el('span','badge sz'+(it.sz.cy==='Y'?'':' no'), szBadge(it.sz)));
     top.appendChild(bd);
     top.appendChild(el('span','ac-price', '정원 '+Number(it.prm||0).toLocaleString('ko-KR')+' · 원아 '+ppTotal(it).toLocaleString('ko-KR')));
     main.appendChild(top);
@@ -1187,6 +1368,8 @@ KIDS_JS = COMMON_JS + r"""
   function openDetail(it){
     cur=it; var dlg=$('#detail'); $('#dName').textContent=it.n;
     var b=$('#dBadges'); b.textContent=''; b.appendChild(el('span','badge '+(EST_CLS[estGroup(it)]||'k-etc'), it.est||'유치원')); if(it.est&&it.est.indexOf('병설')>=0) b.appendChild(el('span','badge ghost','병설')); if(it.est&&it.est.indexOf('단설')>=0) b.appendChild(el('span','badge ghost','단설'));
+    if(it.sz) b.appendChild(el('span','badge sz'+(it.sz.cy==='Y'?'':' no'), szBadge(it.sz)));
+    renderSafety(it);
     var rows=[['설립유형', it.est||'-'],['운영시간', it.o||'-'],['주소', it.a||'-'],['전화', it.t||'미등록'],['홈페이지', it.h||'-'],['관할 교육청', it.of||'-'],['교육지원청', it.so||'-'],['개원일', it.od?ymdDisp(it.od):'-'],['설립일', it.ed?ymdDisp(it.ed):'-'],['원장', it.rp||'-'],['공시차수', it.pb||'-']];
     var info=$('#dInfo'); info.textContent=''; rows.forEach(function(r){ var tr=document.createElement('tr'); tr.appendChild(el('th','',r[0])); tr.appendChild(el('td','',r[1])); info.appendChild(tr); });
     var lab=['만3세','만4세','만5세','혼합','특수'], tb=$('#dClass'); tb.textContent='';
@@ -1236,14 +1419,23 @@ def build_kids(coords, ordered_slugs, today) -> dict:
     for r in rows:
         if r.get("slug") in coords:
             by_slug[r["slug"]].append(r)
+    zones_by = _safety_zones_by_slug()
     stats = {s: {"count": len(by_slug.get(s, []))} for s in ordered_slugs}
     for slug in ordered_slugs:
         arr = by_slug.get(slug, [])
         sido, sigungu = slug.split("-", 1)
-        items = [{"i": r["id"], "n": r["name"], "est": r["est"], "a": r["addr"], "t": r["tel"], "h": r["home"], "o": r["opertime"],
-                  "ed": r["edate"], "od": r["odate"], "cl": r["cl"], "pp": r["pp"], "rec": r["rec"], "prm": r["prm"],
-                  "lat": r["lat"], "lng": r["lng"], "pb": r["pbnt"], "bu": r["bus"], "af": r["aft"], "tc": r["tch"], "ml": r["meal"],
-                  "of": r["office"], "so": r["suboffice"], "rp": r["rppn"]} for r in arr]
+        zm = _ZoneMatcher(zones_by.get(slug, []))
+        items = []
+        for r in arr:
+            rec = {"i": r["id"], "n": r["name"], "est": r["est"], "a": r["addr"], "t": r["tel"], "h": r["home"], "o": r["opertime"],
+                   "ed": r["edate"], "od": r["odate"], "cl": r["cl"], "pp": r["pp"], "rec": r["rec"], "prm": r["prm"],
+                   "lat": r["lat"], "lng": r["lng"], "pb": r["pbnt"], "bu": r["bus"], "af": r["aft"], "tc": r["tch"], "ml": r["meal"],
+                   "of": r["office"], "so": r["suboffice"], "rp": r["rppn"]}
+            sz = zm.match_kinder(r["name"], r.get("lat"), r.get("lng"))
+            if sz:
+                rec["sz"] = sz
+            items.append(rec)
+        stats[slug]["withZone"] = sum(1 for x in items if x.get("sz"))
         payload = {"slug": slug, "sido": sido, "sigungu": sigungu, "count": len(items), "updated": today, "items": items}
         (D_KIDS / f"{slug}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
@@ -1261,8 +1453,9 @@ def build_kids(coords, ordered_slugs, today) -> dict:
             est_btns.append(f'<button type="button" class="fbtn" data-est="국립">국립 <small>{est.get("국립", 0):,}</small></button>')
         related = _regions_related(slug, sido, ordered_slugs, stats, "/kids/", lambda d: f'{d["count"]:,}곳', coords)
         h1 = f"{sigungu} 유치원 현황"
-        summary = (f"{E(sido)} {E(sigungu)}에는 유치원이 {len(arr):,}곳 있습니다 (공립 {est.get('공립', 0):,} · 사립 {est.get('사립', 0):,} · 국립 {est.get('국립', 0):,}). "
-                   f"인가정원은 {prm:,}명, 원아는 {pp:,}명이며, 통학차량 운행 {bus:,}곳 · 방과후 과정 운영 {aft:,}곳입니다." if arr else
+        summary = ((f"{E(sido)} {E(sigungu)}에는 유치원이 {len(arr):,}곳 있습니다 (공립 {est.get('공립', 0):,} · 사립 {est.get('사립', 0):,} · 국립 {est.get('국립', 0):,}). "
+                    f"인가정원은 {prm:,}명, 원아는 {pp:,}명이며, 통학차량 운행 {bus:,}곳 · 방과후 과정 운영 {aft:,}곳입니다."
+                    + (f" 어린이보호구역(스쿨존)과 연결된 유치원은 {stats[slug].get('withZone', 0):,}곳으로, 카드에서 🚸 안전 배지와 CCTV 설치 대수를 바로 볼 수 있습니다." if stats[slug].get("withZone") else "")) if arr else
                    f"{E(sido)} {E(sigungu)}에는 등록된 유치원이 없습니다. 다른 지역을 선택해 주세요.")
         title = f"{h1} (유치원 {len(arr):,}곳) | {BRAND}"
         desc = f"{sido} {sigungu} 유치원 {len(arr):,}곳의 설립유형·정원·원아 수·통학차량·방과후 과정·급식 운영 현황을 비교하세요. 유치원알리미 공시정보 기준."
@@ -1311,8 +1504,10 @@ def build_kids(coords, ordered_slugs, today) -> dict:
       <li><b>공립(단설)</b>은 공립유치원 단독 시설, <b>공립(병설)</b>은 초등학교에 함께 있는 공립유치원입니다.</li>
       <li><b>방과후 과정</b>은 정규 교육과정 이후 돌봄·교육을 제공하는 과정의 학급 수와 원아 수입니다.</li>
       <li>공시 차수(예: 20262)는 해당 학년도 공시 시점이며 유치원 사정에 따라 달라질 수 있습니다.</li>
+      <li><b>🚸 어린이보호구역(스쿨존)</b>: 전국어린이보호구역표준데이터에서 같은 시·군·구의 스쿨존을 이름으로 맞추고, 이름이 다르면 유치원 좌표 반경 150m 이내 여부(사립·병설유치원 포함)로 연결했습니다.</li>
     </ul>
   </details>
+  <div class="tab-cta"><a href="/safety/{slug}.html">🚸 {E(sigungu)} 어린이보호구역·CCTV 전체 보기</a></div>
 </section>
 {related}
 <p class="note" style="margin-top:22px;">* 유치원 기본현황·학급·원아·통학차량·방과후·교직원·급식 정보는 유치원알리미 공시정보 공개 API 기준입니다. 실제 모집·운영은 유치원에 직접 확인해 주세요.</p>
@@ -1326,6 +1521,8 @@ def build_kids(coords, ordered_slugs, today) -> dict:
     <table class="tbl" id="dClass"></table>
     <div class="dlg-section-t">운영 현황</div>
     <table class="tbl" id="dExtra"></table>
+    <div class="dlg-section-t" id="dSafetyTitle" style="display:none">🚸 어린이보호구역 · CCTV 안전 정보</div>
+    <div id="dSafety" style="display:none"></div>
     <div class="dlg-section-t">기본 정보</div>
     <table class="tbl" id="dInfo"></table>
     <div class="dlg-actions">
@@ -2334,6 +2531,348 @@ def build_dolbom(coords, ordered_slugs, today) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# 🚸 /safety/ — 안전·놀이터 (어린이보호구역·스쿨존·CCTV)
+# ---------------------------------------------------------------------------
+SAFETY_KINDS = [("초등학교", "초등학교"), ("유치원", "유치원"), ("어린이집", "어린이집"),
+                ("특수학교", "특수학교"), ("기타", "학원·대안·기타")]
+SAFETY_KIND_ORDER = {"초등학교": 0, "유치원": 1, "어린이집": 2, "특수학교": 3, "기타": 4, "놀이시설": 5}
+SAFETY_PLAY_NOTE = "어린이놀이시설(놀이터) 데이터는 행정안전부 오픈API 활용신청 승인 후 이 탭에 함께 표시됩니다."
+
+
+def _safety_kind(kd: str) -> str:
+    return kd if kd in ("초등학교", "유치원", "어린이집", "특수학교") else "기타"
+
+
+SAFETY_JS = COMMON_JS + r"""
+(function(){
+  var CFG = window.__SAFETY__ || {};
+  var ITEMS=[], VIEW=[], shown=0, PAGE=30, cur=null;
+  var state={ q:"", kind:"ALL", cctvOnly:false, sort:"name" };
+  var $ = function(s){ return document.querySelector(s); };
+  var KIND_CLS={ "초등학교":"k-sz-elem", "유치원":"k-sz-kids", "어린이집":"k-sz-day", "특수학교":"k-sz-spec", "기타":"k-sz-etc", "놀이시설":"k-sz-play" };
+  var FAV_TYPE = "safety";
+  function num(v){ return Number(v||0); }
+  function kindKey(it){ if(it.k==="p") return "놀이시설"; var kd=it.kd||"기타"; return (kd==="초등학교"||kd==="유치원"||kd==="어린이집"||kd==="특수학교")?kd:"기타"; }
+  function kindNm(it){ return it.k==="p" ? "놀이시설" : (it.kd||"기타"); }
+  function cctvTxt(it){ if(it.k==="p") return ""; if(it.cy==="Y") return it.cn ? ("📹 CCTV "+num(it.cn)+"대") : "📹 CCTV 설치"; return "📹 CCTV 없음"; }
+  function cctvLine(it){ if(it.k==="p") return "어린이놀이시설"; if(it.cy==="Y") return "CCTV "+(it.cn?(num(it.cn)+"대 설치"):"설치(대수 미상)"); return "CCTV 미설치"; }
+  function line(it){ if(it.k==="p") return "놀이시설"+(it.ino?(" · "+it.ino):""); return [it.pol||"관할경찰서 미등록", it.w?("보호구역 도로폭 "+it.w+"m"):"", cctvLine(it)].filter(Boolean).join(" · "); }
+  function hay(it){ return (it.n+" "+(it.a||"")+" "+(it.jb||"")+" "+(it.kd||"")+" "+(it.pol||"")+" "+(it.org||"")).toLowerCase(); }
+  function favSnap(it){ return { k:FAV_TYPE, id:it.i, name:it.n, cat:kindNm(it), type:(it.k==="p"?"어린이놀이시설":"어린이보호구역"), meta:line(it), addr:it.a||"", phone:"", href:location.pathname+"#"+encodeURIComponent(it.i), label:(CFG.sido||"")+" "+(CFG.sigungu||"") }; }
+  function toggleFav(it){ if(window.AStore) AStore.toggleFav(favSnap(it)); }
+  var listEl=$("#list"), moreEl=$("#more"), emptyEl=$("#empty"), skelEl=$("#skeleton"), countEl=$("#resultCount"), qEl=$("#q"), sortEl=$("#sort"), resetEl=$("#resetBtn"), cctvEl=$("#cctvOnly"), afEl=$("#activeFilters");
+  function coords(){var G=window.AGeo; if(G){ var c=G.coords(); if(c) return {lat:c.lat, lng:c.lng}; } if(CFG.lat&&CFG.lng) return {lat:CFG.lat, lng:CFG.lng}; return null; }
+  function dist(it, c){ if(!c||!it.lat||!it.lng) return 1e9; var R=6371, r=Math.PI/180, dp=(it.lat-c.lat)*r, dl=(it.lng-c.lng)*r, a=Math.sin(dp/2)*Math.sin(dp/2)+Math.cos(c.lat*r)*Math.cos(it.lat*r)*Math.sin(dl/2)*Math.sin(dl/2); return 2*R*Math.asin(Math.sqrt(a)); }
+  function match(it){
+    if(state.kind!=="ALL"){ if(state.kind==="놀이시설"){ if(it.k!=="p") return false; } else if(it.k==="p" || kindKey(it)!==state.kind) return false; }
+    if(state.cctvOnly && !(it.k==="z" && it.cy==="Y")) return false;
+    if(state.q){ var ks=state.q.toLowerCase().split(/\s+/).filter(Boolean); for(var i=0;i<ks.length;i++) if(it._hay.indexOf(ks[i])<0) return false; }
+    return true;
+  }
+  function sortList(arr){ var s=state.sort, c=coords(); return arr.sort(function(x,y){
+    if(s==="dist"){ var d=dist(x,c)-dist(y,c); if(Math.abs(d)>1) return d; }
+    if(s==="cctv"){ var cx=(x.k==="z"&&x.cy==="Y")?(num(x.cn)||1):0, cy=(y.k==="z"&&y.cy==="Y")?(num(y.cn)||1):0; if(cy!==cx) return cy-cx; }
+    return x.n.localeCompare(y.n,'ko'); }); }
+  function card(it){
+    var art=el('article','ac-card'); art.setAttribute('data-id', it.i);
+    var main=el('button','ac-main'); main.type='button'; main.setAttribute('aria-label', it.n+' 상세 보기');
+    var top=el('div','ac-top'), bd=el('div','ac-badges');
+    bd.appendChild(el('span','badge '+(KIND_CLS[kindKey(it)]||'k-sz-etc'), (it.k==="p"?'🧸 ':'🚸 ')+kindNm(it)));
+    if(it.k==="z") bd.appendChild(el('span','badge '+(it.cy==="Y"?'sz':'ghost'), cctvTxt(it)));
+    top.appendChild(bd);
+    var c=coords(); if(c&&it.lat&&it.lng){ var dd=dist(it,c); if(dd<1e8) top.appendChild(el('span','ac-price dist', dd<1? (Math.round(dd*1000)+'m') : (dd.toFixed(1)+'km'))); }
+    main.appendChild(top);
+    main.appendChild(el('div','ac-name', it.n));
+    main.appendChild(el('div','ac-meta', kindNm(it)+(it.k==="z"&&it.pol?(' · '+it.pol):'')));
+    main.appendChild(el('div','ic-line', line(it)));
+    main.appendChild(el('div','ac-addr', it.a||''));
+    main.addEventListener('click', function(){ openDetail(it); });
+    art.appendChild(main);
+    var acts=el('div','ac-acts');
+    var favB=el('button','act-btn fav'); favB.type='button'; favB.setAttribute('data-fav-toggle', it.i); favB.setAttribute('data-fav-type', FAV_TYPE); favB.setAttribute('aria-pressed','false'); favB.textContent='☆ 찜';
+    favB.addEventListener('click', function(e){ e.stopPropagation(); toggleFav(it); });
+    acts.appendChild(favB);
+    var go=el('button','act-btn go','상세 →'); go.type='button'; go.addEventListener('click', function(){ openDetail(it); }); acts.appendChild(go);
+    art.appendChild(acts);
+    return art;
+  }
+  function render(reset){ if(reset){ listEl.textContent=''; shown=0; }
+    var frag=document.createDocumentFragment(), end=Math.min(shown+PAGE, VIEW.length);
+    for(var i=shown;i<end;i++) frag.appendChild(card(VIEW[i]));
+    listEl.appendChild(frag); shown=end;
+    if(window.AStore) AStore.syncFavButtons(listEl);
+    if(shown<VIEW.length){ moreEl.style.display='block'; moreEl.textContent='더 보기 ('+(VIEW.length-shown).toLocaleString('ko-KR')+'곳 남음)'; } else moreEl.style.display='none';
+    emptyEl.style.display=VIEW.length?'none':'flex'; }
+  function chipStates(){ document.querySelectorAll('.fbtn').forEach(function(b){ var on=b.getAttribute('data-kind')===state.kind; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on?'true':'false'); });
+    if(cctvEl) cctvEl.checked=state.cctvOnly;
+    if(sortEl.value!==state.sort) sortEl.value=state.sort; resetEl.hidden=!(state.q||state.kind!=='ALL'||state.cctvOnly); }
+  function syncUrl(){ var p=new URLSearchParams(); if(state.q)p.set('q',state.q); if(state.kind!=='ALL')p.set('kind',state.kind); if(state.cctvOnly)p.set('cctv','1'); if(state.sort!=='name')p.set('sort',state.sort);
+    var qs=p.toString(); try{ history.replaceState(null,'', location.pathname+(qs?'?'+qs:'')+(location.hash||'')); }catch(e){} }
+  function apply(reset){ VIEW=sortList(ITEMS.filter(match)); if(reset!==false) render(true); countEl.textContent=VIEW.length.toLocaleString('ko-KR'); chipStates(); syncUrl();
+    if(afEl) afEl.textContent = ((state.q||state.kind!=='ALL'||state.cctvOnly) ? ('전체 '+ITEMS.length.toLocaleString('ko-KR')+'곳 중 '+VIEW.length.toLocaleString('ko-KR')+'곳 표시') : '전국어린이보호구역표준데이터 기준 · CCTV 설치대수는 지자체 신고값'); }
+  function loadFromUrl(){ var p=new URLSearchParams(location.search); if(p.get('q')){ state.q=p.get('q'); qEl.value=state.q; } if(p.get('kind')) state.kind=p.get('kind'); if(p.get('cctv')==='1') state.cctvOnly=true; if(p.get('sort')) state.sort=p.get('sort'); }
+  function openDetail(it){
+    cur=it; var dlg=$('#detail'); $('#dName').textContent=it.n;
+    var b=$('#dBadges'); b.textContent=''; b.appendChild(el('span','badge '+(KIND_CLS[kindKey(it)]||'k-sz-etc'), (it.k==="p"?'🧸 ':'🚸 ')+kindNm(it)));
+    if(it.k==="z") b.appendChild(el('span','badge '+(it.cy==="Y"?'sz':'ghost'), cctvTxt(it)));
+    var lat=it.lat?Number(it.lat).toFixed(6):'-', lng=it.lng?Number(it.lng).toFixed(6):'-';
+    var rows;
+    if(it.k==="p"){ rows=[["시설종류","어린이놀이시설"],["주소",it.a||"-"],["위도·경도",lat+", "+lng],["실내·실외",it.ino||"-"],["데이터 기준일",it.ref||"-"]]; }
+    else { rows=[["시설종류", it.kd||"-"],["대상시설명", it.n],["도로명주소", it.a||"-"],["지번주소", it.jb||"-"],["위도·경도", lat+", "+lng],["관할경찰서", it.pol||"미등록"],["관리기관", it.org||"-"],["CCTV 설치여부", it.cy==="Y"?"설치":"미설치"],["CCTV 설치대수", it.cy==="Y" ? (it.cn ? num(it.cn)+"대" : "대수 미상") : "0대"],["보호구역 도로폭", it.w ? it.w+"m" : "-"],["어린이보호구역 지정여부", it.zy==="Y"?"지정":(it.zy==="N"?"미지정":"표준데이터 참조")],["데이터 기준일", it.ref||"-"]]; }
+    var info=$('#dInfo'); info.textContent=''; rows.forEach(function(r){ var tr=document.createElement('tr'); tr.appendChild(el('th','',r[0])); tr.appendChild(el('td','',String(r[1]))); info.appendChild(tr); });
+    var qq=encodeURIComponent((it.n+' '+(it.a||'')).trim()); $('#dMapN').href='https://map.naver.com/p/search/'+qq; $('#dMapK').href='https://map.kakao.com/link/search/'+qq;
+    var dfav=$('#dFav'); if(dfav){ dfav.setAttribute('data-fav-toggle', it.i); dfav.setAttribute('data-fav-type', FAV_TYPE); dfav.setAttribute('data-fav-off','☆ 찜하기'); if(window.AStore) AStore.syncFavButtons(dlg); }
+    if(dlg.showModal){ if(!dlg.open) dlg.showModal(); } else dlg.setAttribute('open','');
+    try{ history.replaceState(null,'', location.pathname+location.search+'#'+encodeURIComponent(it.i)); }catch(e){}
+  }
+  function closeDetail(){ var dlg=$('#detail'); if(dlg.open) dlg.close(); try{ history.replaceState(null,'', location.pathname+location.search); }catch(e){} }
+  function openByHash(){ var h=decodeURIComponent((location.hash||'').slice(1)); if(!h) return false; for(var i=0;i<ITEMS.length;i++) if(String(ITEMS[i].i)===h){ openDetail(ITEMS[i]); return true; } return false; }
+  window.AOpenDetailById=function(id){ for(var i=0;i<ITEMS.length;i++) if(String(ITEMS[i].i)===String(id)){ openDetail(ITEMS[i]); return true; } return false; };
+  function wire(){
+    qEl.addEventListener('input', function(){ state.q=qEl.value.trim(); apply(); });
+    sortEl.addEventListener('change', function(){ state.sort=sortEl.value; apply(); });
+    if(cctvEl) cctvEl.addEventListener('change', function(){ state.cctvOnly=cctvEl.checked; apply(); });
+    document.querySelectorAll('.fbtn').forEach(function(btn){ btn.addEventListener('click', function(){ state.kind=btn.getAttribute('data-kind'); apply(); }); });
+    resetEl.addEventListener('click', function(){ state.q=''; state.kind='ALL'; state.cctvOnly=false; state.sort='name'; qEl.value=''; apply(); });
+    moreEl.addEventListener('click', function(){ render(false); });
+    $('#dClose').addEventListener('click', closeDetail);
+    $('#dFav').addEventListener('click', function(){ if(cur) toggleFav(cur); });
+    var dlg=$('#detail'); dlg.addEventListener('click', function(e){ if(e.target===dlg) closeDetail(); });
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape'&&dlg.open) closeDetail(); });
+    window.addEventListener('hashchange', openByHash);
+    window.addEventListener('ageo', function(){ if(state.sort==='dist') apply(); });
+    bindClear();
+  }
+  function init(){ wire(); fetch('/data/safety/'+encodeURIComponent(CFG.slug)+'.json').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(d){ ITEMS=d.items||[]; ITEMS.forEach(function(it){ it._hay=hay(it); }); if(skelEl) skelEl.style.display='none'; loadFromUrl(); apply(); openByHash(); }).catch(function(err){ if(skelEl) skelEl.style.display='none'; var le=$('#loading'); if(le){ le.style.display='block'; le.textContent='어린이보호구역 목록을 불러오지 못했습니다. ('+err.message+')'; } }); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+"""
+
+
+def build_safety(coords, ordered_slugs, today) -> dict:
+    doc = _load(SAFETY_EXTRA, {}) or {}
+    raw_zones = doc.get("zones", []) or []
+    raw_plays = doc.get("playgrounds", []) or []
+    meta = _load(ROOT / "data" / "safety_meta.json", {}) or {}
+    for d in (SAFETY_DIR, D_SAFETY):
+        if d.exists():
+            shutil.rmtree(d)
+        d.mkdir(parents=True)
+
+    by_slug = defaultdict(list)
+    for z in raw_zones:
+        slug = z.get("slug")
+        if slug not in coords:
+            continue
+        by_slug[slug].append({"k": "z", "i": z["i"], "n": z["n"], "kd": z["kd"], "a": z.get("a", ""), "jb": z.get("jb", ""),
+                              "lat": z["lat"], "lng": z["lng"], "org": z.get("org", ""), "pol": z.get("pol", ""),
+                              "cy": z.get("cy", "N"), "cn": z.get("cn"), "w": z.get("w", ""), "zy": z.get("zy", ""),
+                              "ref": z.get("ref", "")})
+    for p in raw_plays:
+        slug = p.get("slug")
+        if slug not in coords:
+            continue
+        by_slug[slug].append({"k": "p", "i": p["i"], "n": p["n"], "kd": "놀이시설", "a": p.get("a", ""),
+                              "lat": p.get("lat"), "lng": p.get("lng"), "ino": p.get("ino", ""), "ref": p.get("ref", "")})
+
+    stats = {}
+    for slug in ordered_slugs:
+        arr = by_slug.get(slug, [])
+        zz = [x for x in arr if x["k"] == "z"]
+        cc = Counter(_safety_kind(x["kd"]) for x in zz)
+        cctv_zones = sum(1 for x in zz if x["cy"] == "Y")
+        cctv_n = sum((x.get("cn") or 0) for x in zz if x["cy"] == "Y")
+        stats[slug] = {"slug": slug, "count": len(arr), "z": len(zz), "p": len(arr) - len(zz),
+                       "cctv": cctv_zones, "cn": cctv_n, "elem": cc.get("초등학교", 0), "kids": cc.get("유치원", 0),
+                       "day": cc.get("어린이집", 0), "spec": cc.get("특수학교", 0), "etc": cc.get("기타", 0)}
+
+    for slug in ordered_slugs:
+        arr = by_slug.get(slug, [])
+        st = stats[slug]
+        sido, sigungu = slug.split("-", 1)
+        arr_sorted = sorted(arr, key=lambda x: (SAFETY_KIND_ORDER.get(_safety_kind(x["kd"]) if x["k"] == "z" else "놀이시설", 9), x["n"]))
+        payload = {"slug": slug, "sido": sido, "sigungu": sigungu, "count": len(arr), "z": st["z"], "p": st["p"],
+                   "cctv": st["cctv"], "cn": st["cn"], "lat": coords[slug]["lat"], "lng": coords[slug]["lng"],
+                   "updated": today, "playgrounds": bool(raw_plays), "items": arr_sorted}
+        (D_SAFETY / f"{slug}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+        kind_btns = [f'<button type="button" class="fbtn active" data-kind="ALL" aria-pressed="true">전체 <small>{len(arr):,}</small></button>']
+        for kd, nm in SAFETY_KINDS:
+            cnt = {"초등학교": st["elem"], "유치원": st["kids"], "어린이집": st["day"], "특수학교": st["spec"], "기타": st["etc"]}[kd]
+            if cnt:
+                kind_btns.append(f'<button type="button" class="fbtn" data-kind="{E(kd)}" aria-pressed="false">{E(nm)} <small>{cnt:,}</small></button>')
+        if st["p"]:
+            kind_btns.append(f'<button type="button" class="fbtn" data-kind="놀이시설" aria-pressed="false">놀이시설 <small>{st["p"]:,}</small></button>')
+        rate = (st["cctv"] / st["z"] * 100) if st["z"] else 0
+        kpis = f'<div class="kpi"><div class="num">{st["z"]:,}</div><div class="lbl">🚸 어린이보호구역</div></div>'
+        kpis += f'<div class="kpi"><div class="num">{st["cctv"]:,}</div><div class="lbl">CCTV 설치 구역 ({rate:.0f}%)</div></div>'
+        kpis += f'<div class="kpi"><div class="num">{st["cn"]:,}</div><div class="lbl">CCTV 설치 대수</div></div>'
+        kpis += f'<div class="kpi"><div class="num">{st["elem"]:,} · {st["kids"]:,} · {st["day"]:,}</div><div class="lbl">초등학교 · 유치원 · 어린이집</div></div>'
+        if st["p"]:
+            kpis += f'<div class="kpi"><div class="num">{st["p"]:,}</div><div class="lbl">어린이놀이시설</div></div>'
+        related = _regions_related(slug, sido, ordered_slugs, stats, "/safety/", lambda d: f'{d["count"]:,}곳', coords)
+        h1 = f"{sigungu} 어린이보호구역·스쿨존"
+        summary = ((f"{E(sido)} {E(sigungu)}에는 어린이보호구역(스쿨존)이 {st['z']:,}곳 있습니다. 이 가운데 {st['cctv']:,}곳( {rate:.0f}% )에 CCTV가 설치되어 있으며 모두 {st['cn']:,}대입니다. "
+                    f"대상시설은 초등학교 {st['elem']:,} · 유치원 {st['kids']:,} · 어린이집 {st['day']:,} · 특수학교 {st['spec']:,}곳이며, 시설별로 관할경찰서·보호구역 도로폭·위경도를 함께 볼 수 있습니다."
+                    + (f" 어린이놀이시설 {st['p']:,}곳도 함께 표시합니다." if st["p"] else "")) if st["z"] else
+                   f"{E(sido)} {E(sigungu)}에는 등록된 어린이보호구역이 없습니다. 다른 지역을 선택해 주세요.")
+        title = f"{h1} (어린이보호구역 {st['z']:,}곳 · CCTV {st['cctv']:,}곳) | {BRAND}"
+        desc = (f"{sido} {sigungu} 어린이보호구역 {st['z']:,}곳의 CCTV 설치 여부·대수, 관할경찰서, 보호구역 도로폭, 위치 좌표."
+                f" 초등학교·유치원·어린이집 스쿨존을 내 위치 기준 가까운 순으로 확인하세요.")
+        cfg = json.dumps({"slug": slug, "sido": sido, "sigungu": sigungu, "lat": coords[slug]["lat"], "lng": coords[slug]["lng"]}, ensure_ascii=False)
+        crumbs = [("홈", "/"), ("안전·놀이터", "/safety/"), (sigungu, "")]
+        play_note = "" if raw_plays else f'<p class="sz-note">🧸 {SAFETY_PLAY_NOTE}</p>'
+        body = (
+            base.top_html(crumbs, active="safety", tab="safety", loc_region=slug, today=today, loc_base="/safety/", loc_text="어린이보호구역 보기")
+            + f"""
+<header class="region-head">
+  <h1>{E(h1)} <span class="h1-sub">🚸 스쿨존 {st['z']:,}곳 · CCTV 설치 {st['cctv']:,}곳 · {st['cn']:,}대</span></h1>
+  <p class="summary">{summary}</p>
+</header>
+<div class="kpis">
+  {kpis}
+</div>
+<section class="controls card" aria-label="어린이보호구역 검색과 필터">
+  <div class="csearch"><span class="bs-ic">{base.SEARCH_ICON}</span>
+    <input id="q" type="search" placeholder="시설명·주소·경찰서 검색 (예: 초등학교, 유치원, 목포경찰서)" autocomplete="off" aria-label="어린이보호구역 시설명·주소 검색">
+    <button type="button" class="bs-clear" data-clear="q" aria-label="검색어 지우기">×</button></div>
+  <div class="ctl-row">
+    <select id="sort" aria-label="정렬"><option value="name">이름순</option><option value="dist">📍 내 위치 가까운 순</option><option value="cctv">CCTV 많은 순</option></select>
+    <label class="toggle sz-toggle"><input type="checkbox" id="cctvOnly"> 📹 CCTV 설치 구역만</label>
+    <button type="button" class="creset" id="resetBtn" hidden>필터 초기화</button>
+  </div>
+  <div class="chiprow" role="group" aria-label="시설종류 필터"><span class="chip-l">시설종류</span>
+    {"".join(kind_btns)}
+  </div>
+</section>
+<div class="result-bar"><span>어린이보호구역 <strong id="resultCount">{len(arr):,}</strong>곳</span><span class="note" id="activeFilters">전국어린이보호구역표준데이터 기준 · CCTV 설치대수는 지자체 신고값</span></div>
+<div class="loading" id="loading" style="display:none"></div>
+<div class="list" id="skeleton" aria-hidden="true">{base.skeleton_cards(6)}</div>
+<div class="list" id="list"></div>
+<div class="empty" id="empty" style="display:none"><strong>조건에 맞는 어린이보호구역이 없습니다.</strong>검색어나 시설종류 필터를 바꿔 보세요.</div>
+<button type="button" class="more-btn" id="more" style="display:none"></button>
+{play_note}
+<section class="card" aria-label="어린이보호구역 안내">
+  <h2 style="margin-top:0">어린이보호구역(스쿨존) 읽는 법</h2>
+  <details class="guide"><summary>CCTV·도로폭·관할경찰서 안내 <span>펼쳐 보기</span></summary>
+    <ul>
+      <li><b>어린이보호구역(스쿨존)</b>은 지방자치단체가 산업통상·어린이 보호를 위해 지정한 구역으로, 전국어린이보호구역표준데이터(지자체 제출, 기준일 반기 갱신)를 기준으로 합니다.</li>
+      <li><b>CCTV 설치여부·설치대수</b>는 지자체가 신고한 값입니다. 설치여부가 'Y'여도 설치대수가 비어 있는 경우가 있어 '설치(대수 미상)'로 표시합니다.</li>
+      <li><b>보호구역 도로폭</b>은 보호구역으로 지정·관리되는 도로의 폭(미터)이며, '6~15'처럼 범위로 제공되는 구역도 있습니다.</li>
+      <li><b>관할경찰서·관리기관</b> 정보와 위경도 좌표를 함께 제공하므로, 상세 화면에서 네이버 지도·카카오맵으로 위치를 바로 확인할 수 있습니다.</li>
+      <li>학교·유치원 탭의 카드에 <b>🚸 어린이보호구역 · CCTV N대</b> 배지가 붙으면 그 학교·유치원과 연결된 스쿨존이 있다는 뜻입니다.</li>
+    </ul>
+  </details>
+  <div class="tab-cta"><a href="/schools/{slug}.html">🏫 {E(sigungu)} 학교·급식 보기</a><a href="/kids/{slug}.html">🌱 {E(sigungu)} 유치원 보기</a></div>
+</section>
+{related}
+<p class="note" style="margin-top:22px;">* 전국어린이보호구역표준데이터(공공데이터포털 · 지방자치단체 제공) 기준입니다. 보호구역 지정·해제와 CCTV 설치는 지자체 사정에 따라 달라질 수 있으니, 실제 운영은 관할 지자체·경찰서에 확인해 주세요.</p>
+<dialog class="detail" id="detail" aria-labelledby="dName">
+  <div class="dlg-inner">
+    <div class="dlg-bar"><button type="button" class="dlg-close" id="dClose" aria-label="닫기">✕</button></div>
+    <div class="dlg-badges" id="dBadges"></div>
+    <h2 class="dlg-name" id="dName"></h2>
+    <div class="dlg-tools"><button type="button" class="act-btn fav" id="dFav" aria-pressed="false">☆ 찜하기</button></div>
+    <div class="dlg-section-t">기본 정보</div>
+    <table class="tbl" id="dInfo"></table>
+    <div class="dlg-actions">
+      <a class="btn ghost" id="dMapN" target="_blank" rel="noopener">🟢 네이버 지도</a>
+      <a class="btn ghost" id="dMapK" target="_blank" rel="noopener">🟡 카카오맵</a>
+    </div>
+    <p class="dlg-note">* 전국어린이보호구역표준데이터 기준입니다. CCTV 설치대수·도로폭은 지자체 신고값입니다.</p>
+  </div>
+</dialog>
+<script>window.__SAFETY__ = {cfg};</script>
+<script>{SAFETY_JS}</script>
+"""
+            + base.footer_html(today, active="safety")
+        )
+        ld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "홈", "item": f"{SITE}/"},
+            {"@type": "ListItem", "position": 2, "name": "안전·놀이터", "item": f"{SITE}/safety/"},
+            {"@type": "ListItem", "position": 3, "name": sigungu, "item": f"{SITE}/safety/{slug}.html"}]}
+        (SAFETY_DIR / f"{slug}.html").write_text(base.page_shell(title, desc, f"{SITE}/safety/{slug}.html", body, json_ld=ld), encoding="utf-8")
+
+    reg_rows = []
+    for slug in ordered_slugs:
+        st = stats[slug]
+        c = coords[slug]
+        sido, sigungu = slug.split("-", 1)
+        reg_rows.append({"slug": slug, "sido": sido, "sigungu": sigungu, "n": st["count"], "z": st["z"], "p": st["p"],
+                         "cctv": st["cctv"], "cn": st["cn"], "elem": st["elem"], "kids": st["kids"], "day": st["day"],
+                         "spec": st["spec"], "etc": st["etc"], "lat": c["lat"], "lng": c["lng"]})
+    total_z = sum(r["z"] for r in reg_rows)
+    total_cctv = sum(r["cctv"] for r in reg_rows)
+    total_cn = sum(r["cn"] for r in reg_rows)
+    total_p = sum(r["p"] for r in reg_rows)
+    kinds_all = {k: sum(r[k] for r in reg_rows) for k in ("elem", "kids", "day", "spec", "etc")}
+    (DATA / "safety_index.json").write_text(json.dumps({"v": 1, "generated": today, "total": sum(r["n"] for r in reg_rows),
+                                                        "zones": total_z, "cctv": total_cctv, "cctv_n": total_cn, "playgrounds": total_p,
+                                                        "by_kind": kinds_all, "regions": reg_rows}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    counts = {r["slug"]: r["n"] for r in reg_rows}
+    rate_all = (total_cctv / total_z * 100) if total_z else 0
+    # 시·도별 CCTV 보유 현황
+    sido_rows = []
+    by_sido = defaultdict(lambda: {"z": 0, "cctv": 0, "cn": 0})
+    for r in reg_rows:
+        b = by_sido[r["sido"]]
+        b["z"] += r["z"]
+        b["cctv"] += r["cctv"]
+        b["cn"] += r["cn"]
+    for sido in sorted(by_sido, key=lambda x: (SIDO_ORDER.index(x) if x in SIDO_ORDER else 99, x)):
+        b = by_sido[sido]
+        if not b["z"]:
+            continue
+        sido_rows.append(f'<tr><td><b>{E(sido)}</b></td><td>{b["z"]:,}</td><td>{b["cctv"]:,}</td><td>{b["cctv"] / b["z"] * 100:.0f}%</td><td>{b["cn"]:,}대</td></tr>')
+    cctv_table = ('<section><div class="sec-head"><h2>시·도별 스쿨존·CCTV 보유 현황</h2><span class="sub">전국어린이보호구역표준데이터 · 지자체 신고값</span></div>'
+                  '<div style="overflow-x:auto"><table class="sztbl"><thead><tr><th>시·도</th><th>어린이보호구역</th><th>CCTV 설치 구역</th><th>설치율</th><th>CCTV 대수</th></tr></thead>'
+                  f'<tbody>{"".join(sido_rows)}</tbody></table></div></section>')
+    play_note = ("" if total_p else f'<p class="sz-note">🧸 <b>어린이놀이시설(놀이터)</b> — {SAFETY_PLAY_NOTE} '
+                 f'활용신청: <a href="https://www.data.go.kr/data/15124519/openapi.do" target="_blank" rel="noopener">행정안전부_전국어린이놀이시설정보서비스</a>'
+                 f' · 표준데이터: <a href="https://www.data.go.kr/data/15139210/standard.do" target="_blank" rel="noopener">전국어린이놀이시설표준데이터</a></p>')
+    hero = (f'<p class="eyebrow">전국 어린이보호구역(스쿨존) 아카이브 · 공공데이터포털 표준데이터</p>'
+            f'<h1>우리 동네 어린이보호구역,<br>CCTV·도로폭·관할경찰서 한눈에</h1>'
+            f'<p class="lead">전국 <b class="num">{total_z:,}곳</b> 어린이보호구역(스쿨존)의 CCTV 설치 여부와 대수, 관할경찰서, 보호구역 도로폭, 위경도를 시·군·구별로 정리했습니다. '
+            f'CCTV가 설치된 구역은 <b class="num">{total_cctv:,}곳</b>({rate_all:.0f}%), CCTV는 모두 <b class="num">{total_cn:,}대</b>입니다. '
+            f'학교·유치원 탭의 카드에서도 연결된 스쿨존의 <b>🚸 어린이보호구역 · CCTV N대</b> 배지를 바로 볼 수 있습니다.</p>'
+            f'<div class="quick-stats num" aria-label="전국 어린이보호구역 통계">'
+            f'<span>어린이보호구역 <b>{total_z:,}</b>곳</span><span>CCTV 설치 <b>{total_cctv:,}</b>곳 ({rate_all:.0f}%)</span>'
+            f'<span>CCTV <b>{total_cn:,}</b>대</span><span>초등학교 <b>{kinds_all["elem"]:,}</b> · 유치원 <b>{kinds_all["kids"]:,}</b> · 어린이집 <b>{kinds_all["day"]:,}</b></span>'
+            f'<span>특수학교 <b>{kinds_all["spec"]:,}</b>곳</span></div>'
+            f'<div class="tab-cta"><a href="/safety/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 어린이보호구역 보기</a>'
+            f'<a href="/schools/">🏫 학교·급식·학사 탭</a><a href="/kids/">🌱 유치원 탭</a><a href="/care/">🧸 돌봄·아동센터 탭</a></div>')
+    faq = [
+        ("어린이보호구역(스쿨존) 데이터는 어디서 가져오나요?",
+         "<p>공공데이터포털의 <b>전국어린이보호구역표준데이터</b>(지방자치단체 제공)를 받아 정리했습니다. 대상시설명·시설종류·도로명주소·위경도·관할경찰서·CCTV 설치여부·설치대수·보호구역 도로폭·기준일자를 담고 있습니다.</p>"),
+        ("학교 카드의 🚸 어린이보호구역 배지는 어떻게 붙나요?",
+         "<p>같은 시·군·구 안에서 학교(또는 유치원) 이름과 스쿨존 대상시설명이 같으면 먼저 연결하고, 이름이 다르면 학교 좌표에서 <b>반경 150m 이내</b>의 스쿨존을 찾아 연결합니다. 배지에는 CCTV 설치 대수가 함께 표시되고, 상세 화면에서 관할경찰서·도로폭·좌표를 볼 수 있습니다.</p>"),
+        ("CCTV 대수가 비어 있는 구역이 있는 이유는?",
+         "<p>지자체가 CCTV 설치여부를 'Y'로 신고했지만 설치대수는 입력하지 않은 구역이 있습니다. 이 경우 <b>설치(대수 미상)</b>으로 표시합니다.</p>"),
+        ("어린이놀이시설(놀이터)은 왜 안 보이나요?",
+         (f"<p><b>어린이놀이시설 {total_p:,}곳</b>이 이 탭에 함께 표시됩니다. 놀이시설명·주소·좌표를 확인할 수 있습니다.</p>" if total_p else
+          "<p>행정안전부의 <b>전국어린이놀이시설정보서비스</b> 오픈API는 활용신청 승인이 있어야 호출할 수 있어 아직 표시되지 않습니다. 활용신청이 승인되면 이 탭에 어린이놀이시설(놀이터)도 함께 붙습니다.</p>")),
+    ]
+    sources = [
+        "<strong>어린이보호구역(스쿨존):</strong> 전국어린이보호구역표준데이터 (공공데이터포털, data.go.kr/data/15012891/standard.do) — " + f"{total_z:,}곳 (중복 정리)",
+        "<strong>CCTV:</strong> 지자체 신고값 — 설치 구역 " + f"{total_cctv:,}곳 ({rate_all:.0f}%) · {total_cn:,}대",
+        "<strong>어린이놀이시설:</strong> " + (f"행정안전부_전국어린이놀이시설정보서비스 — {total_p:,}곳" if total_p else "행정안전부_전국어린이놀이시설정보서비스 · 활용신청 승인 후 표시"),
+        "데이터 기준일: " + E(today) + " · 문의: " + E(base.CONTACT_EMAIL),
+    ]
+    html_text = _index_page(
+        tab_key="safety", tab_name="안전·놀이터", basepath="/safety/", label="어린이보호구역",
+        hero_html=hero, body_extra=cctv_table + play_note + base.ad_slot("Google AdSense 광고 영역 (안전·놀이터 메인)"),
+        counts=counts, ordered_slugs=ordered_slugs, coords=coords,
+        fn_count=lambda s: f'{counts.get(s, 0):,}곳', today=today, faq=faq, sources=sources,
+        index_path="/data/safety_index.json",
+        title=f"안전·놀이터 | {BRAND}",
+        desc=f"전국 어린이보호구역(스쿨존) {total_z:,}곳의 CCTV 설치 여부·대수, 관할경찰서, 보호구역 도로폭, 위치 좌표를 시·군·구별로. 학교·유치원 카드의 🚸 안전 배지와 연동.",
+    )
+    (SAFETY_DIR / "index.html").write_text(html_text, encoding="utf-8")
+    return {"stats": stats, "reg_rows": reg_rows, "totals": {"z": total_z, "cctv": total_cctv, "cn": total_cn, "p": total_p}}
+
+
+# ---------------------------------------------------------------------------
 # 통합 검색 허브 (data/search_hub.json)
 # ---------------------------------------------------------------------------
 def build_hub(ordered_slugs, coords, today, academy_counts) -> dict:
@@ -2450,7 +2989,7 @@ def build_hub(ordered_slugs, coords, today, academy_counts) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# 홈 5탭 카드
+# 홈 탭 카드
 # ---------------------------------------------------------------------------
 def tab_cards_html(counts: dict) -> str:
     cards = [
@@ -2462,13 +3001,15 @@ def tab_cards_html(counts: dict) -> str:
          f"전국 유치원 {counts.get('kids', 0):,}곳", "정원·원아·통학차량·방과후 과정"),
         ("library", "/library/", "📚", "도서관·열람실",
          f"전국 도서관 {counts.get('library', 0):,}곳", "운영시간·휴관일·열람석·장서"),
+        ("safety", "/safety/", "🚸", "안전·놀이터",
+         f"전국 어린이보호구역 {counts.get('safety', 0):,}곳", "스쿨존 CCTV·관할경찰서·도로폭·좌표"),
     ]
     out = []
     for key, href, icon, name, num, desc in cards:
         out.append(f'<a class="tabcard" href="{href}"><span class="tc-t"><span aria-hidden="true">{icon}</span>{E(name)}</span>'
                    f'<span class="tc-n num">{E(num)}</span><span class="tc-d">{E(desc)}</span></a>')
-    return ('<section aria-label="다른 탭 바로가기"><div class="sec-head"><h2>우리동네 교육·돌봄 5탭</h2>'
-            '<span class="sub">학원 말고도 돌봄·아동센터·학교·유치원·도서관까지 한 사이트에서 · '
+    return ('<section aria-label="다른 탭 바로가기"><div class="sec-head"><h2>우리동네 교육·돌봄·안전 한눈에</h2>'
+            '<span class="sub">학원 말고도 돌봄·아동센터·학교·유치원·도서관·어린이보호구역까지 한 사이트에서 · '
             f'⚽ <a href="/care-sports/">체육시설 {counts.get("care", 0):,}곳</a>은 따로 보기</span></div>'
             f'<div class="tabgrid">{"".join(out)}</div></section>')
 
@@ -2476,9 +3017,9 @@ def tab_cards_html(counts: dict) -> str:
 def compute_counts() -> dict:
     out = {}
     for key, fn in (("schools", "schools_index.json"), ("kids", "kids_index.json"), ("library", "library_index.json"),
-                    ("care", "care_index.json"), ("dolbom", "dolbom_index.json")):
+                    ("care", "care_index.json"), ("dolbom", "dolbom_index.json"), ("safety", "safety_index.json")):
         d = _load(DATA / fn, {}) or {}
-        out[key] = d.get("total", 0) if key != "kids" else d.get("total", 0)
+        out[key] = d.get("total", 0)
     return out
 
 
@@ -2486,15 +3027,16 @@ def compute_counts() -> dict:
 # build_all
 # ---------------------------------------------------------------------------
 def build_all(coords, ordered_slugs, today, academy_counts) -> list[str]:
-    print("5탭 확장 빌드: /care(돌봄) /schools /kids /library /care-sports(체육) ...")
+    print("통합 탭 빌드: /care(돌봄) /schools /kids /library /care-sports(체육) /safety(안전·놀이터) ...")
     build_schools(coords, ordered_slugs, today)
     build_kids(coords, ordered_slugs, today)
     build_library(coords, ordered_slugs, today)
     build_dolbom(coords, ordered_slugs, today)
     build_care(coords, ordered_slugs, today)
+    build_safety(coords, ordered_slugs, today)
     build_hub(ordered_slugs, coords, today, academy_counts)
     urls = []
-    for path in ("/care/", "/schools/", "/kids/", "/library/", "/care-sports/"):
+    for path in ("/care/", "/schools/", "/kids/", "/library/", "/care-sports/", "/safety/"):
         urls.append(f"{SITE}{path}")
         for slug in ordered_slugs:
             urls.append(f"{SITE}{path}{slug}.html")

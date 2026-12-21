@@ -93,13 +93,14 @@ POPULAR_Q = ["목포 수학", "강남구 영어", "옥암동", "피아노", "독
 CSS_VERSION = ""
 JS_VERSION = ""
 
-# 5탭 통합 플랫폼 구성 — key, 경로, 아이콘, 탭 이름, 하단바 짧은 이름
+# 통합 플랫폼 탭 구성 — key, 경로, 아이콘, 탭 이름, 하단바 짧은 이름(빈 값이면 모바일 하단 5탭에서 제외)
 TABS = [
     ("academy", "/", "🎓", "학원·교습비", "학원"),
     ("dolbom", "/care/", "🧸", "돌봄·아동센터", "돌봄"),
     ("schools", "/schools/", "🏫", "학교·급식·학사", "학교"),
     ("kids", "/kids/", "🌱", "유치원", "유치원"),
     ("library", "/library/", "📚", "도서관·열람실", "도서관"),
+    ("safety", "/safety/", "🚸", "안전·놀이터", ""),
 ]
 TAB_BY_KEY = {t[0]: t for t in TABS}
 
@@ -109,7 +110,7 @@ def ptabs_html(active: str = "academy") -> str:
     for key, href, icon, label, _short in TABS:
         on = ' class="ptab on" aria-current="page"' if key == active else ' class="ptab"'
         out.append(f'<a{on} href="{href}"><span class="pti" aria-hidden="true">{icon}</span>{E(label)}</a>')
-    return '<nav class="ptabs" aria-label="우리동네좋은학원 5탭 이동">' + "".join(out) + '</nav>'
+    return '<nav class="ptabs" aria-label="우리동네좋은학원 통합 탭 이동">' + "".join(out) + '</nav>'
 
 def E(s) -> str:
     return html.escape(str(s), quote=True)
@@ -634,6 +635,7 @@ table.fee th{background:transparent;width:auto;color:var(--muted);font-weight:60
 .ftype.ft-library{background:#0369A1}
 .ftype.ft-care{background:#15803D}
 .ftype.ft-dolbom{background:#C2410C}
+.ftype.ft-safety{background:#B45309}
 /* 토스트 */
 .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,14px);background:#17211C;color:#fff;font-size:13px;font-weight:700;padding:10px 18px;border-radius:999px;box-shadow:0 16px 34px -12px rgba(15,23,42,.6);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:400;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -789,6 +791,8 @@ def mnav_html(active: str = "academy") -> str:
     """모바일 하단 고정 5탭: 학원·교습비 · 돌봄·아동센터 · 학교·급식·학사 · 유치원 · 도서관·열람실."""
     lis = []
     for key, href, icon, label, short in TABS:
+        if not short:
+            continue
         on = ' class="on" aria-current="page"' if key == active else ""
         lis.append(f'<a href="{href}"{on}><span class="mni" aria-hidden="true">{icon}</span><span>{E(short)}</span></a>')
     return '<nav class="mnav" aria-label="5탭 이동(모바일)">' + "".join(lis) + '</nav>'
@@ -1785,13 +1789,14 @@ def main():
   <li>지역: 전국 <strong>{total_regions}개 시·군·구</strong> · {len(sido_stats)}개 시·도</li>
   <li>기준일: {today} 수집 · 데이터 ⓒ 공공데이터포털 및 각 시·도교육청</li>
 </ul>
-<h2 style="font-size:18px;margin:22px 0 8px;">5탭 통합 구성</h2>
+<h2 style="font-size:18px;margin:22px 0 8px;">통합 탭 구성</h2>
 <ul>
   <li><strong>🎓 학원·교습비</strong> (<a href="/">/</a>) — 전국 학원·교습소 교습비 아카이브</li>
   <li><strong>🧸 돌봄·아동센터</strong> (<a href="/care/">/care/</a>) — 전국 지역아동센터·초등돌봄교실(학교알리미)·공동육아나눔터·아이돌봄서비스 제공기관·틈새돌봄·청소년수련시설 (공공데이터포털 · 학교알리미)</li>
   <li><strong>🏫 학교·급식·학사</strong> (<a href="/schools/">/schools/</a>) — 전국 초·중·고·특수학교 기본정보, 이번 주 급식 식단(알레르기 표시), 이번 달·다음 달 학사일정 (교육부 나이스 NEIS)</li>
   <li><strong>🌱 유치원</strong> (<a href="/kids/">/kids/</a>) — 전국 유치원 설립유형·정원·원아·통학차량·방과후 과정·교직원·급식 운영 (유치원알리미 공시정보)</li>
   <li><strong>📚 도서관·열람실</strong> (<a href="/library/">/library/</a>) — 전국 공공·작은·어린이도서관 운영시간·휴관일·열람석·장서·대출 규정 (전국도서관표준데이터)</li>
+  <li><strong>🚸 안전·놀이터</strong> (<a href="/safety/">/safety/</a>) — 전국 어린이보호구역(스쿨존) 14,162곳의 CCTV 설치 여부·대수·관할경찰서·도로폭·좌표. 학교·유치원 카드와 상세 화면에 <b>🚸 어린이보호구역 · CCTV N대</b> 배지로 표시 (전국어린이보호구역표준데이터)</li>
   <li><strong>⚽ 체육시설</strong> (<a href="/care-sports/">/care-sports/</a>) — 전국 체육시설(정상운영) 117,958곳. 돌봄 시설은 위 🧸 돌봄·아동센터 탭에서 유형별로 봅니다.</li>
 </ul>
 <h2 style="font-size:18px;margin:22px 0 8px;">편리한 기능</h2>
@@ -1800,7 +1805,7 @@ def main():
   <li><strong>과목·동네·학년 스마트 필터</strong> — 유아·초등, 중·고등, 영어·수학, 예체능, 코딩, <b>독서실 제외</b> 필터와 동네(읍·면·동) 칩으로 빠르게 좁혀 볼 수 있습니다.</li>
   <li><strong>분야별 교습비 시세 차트</strong> — 시·군·구 페이지 상단에서 분류별 학원 수와 교습비 중위값을 막대로 비교합니다.</li>
   <li><strong>학원 나란히 비교(최대 4곳)</strong> — 카드의 ⚖️ 비교를 눌러 분류·과정 수·최저/중위/최고 교습비·정원·동네·전화·출처를 표로 비교합니다.</li>
-  <li><strong>★ 찜한 곳 모아보기 (5탭 통합)</strong> — 학원·돌봄·아동센터·학교·유치원·도서관·체육시설의 카드와 상세 화면에서 <b>★ 찜</b>을 누르면 상단 ★ 찜에 구분 배지와 함께 한곳에 모입니다. 학원은 상담 메모도 남기고 브라우저에 저장해 다시 볼 수 있습니다.</li>
+  <li><strong>★ 찜한 곳 모아보기 (탭 통합)</strong> — 학원·돌봄·아동센터·학교·유치원·도서관·체육시설·어린이보호구역의 카드와 상세 화면에서 <b>★ 찜</b>을 누르면 상단 ★ 찜에 구분 배지와 함께 한곳에 모입니다. 학원은 상담 메모도 남기고 브라우저에 저장해 다시 볼 수 있습니다.</li>
   <li><strong>상세 모달</strong> — 과정별 교습비 표, 교습비 해석 안내, 네이버 지도·카카오맵·전화 걸기·링크 복사, 학원 상담 전 체크리스트 5가지를 제공합니다.</li>
 </ul>
 <h2 style="font-size:18px;margin:22px 0 8px;">데이터 출처</h2>

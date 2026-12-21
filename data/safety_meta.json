@@ -1,0 +1,41 @@
+{
+ "fetched_at": "2026-12-21 14:58:27",
+ "zones": 14162,
+ "zones_cctv_installed": 11369,
+ "zones_cctv_total": 31171,
+ "playgrounds": 0,
+ "by_kind": {
+  "초등학교": 6767,
+  "유치원": 4175,
+  "어린이집": 2932,
+  "특수학교": 177,
+  "학원": 75,
+  "대안학교": 14,
+  "외국인학교": 11,
+  "국제학교": 9,
+  "외국인교육기관": 1,
+  "대안교육기관": 1
+ },
+ "sources": [
+  {
+   "title": "전국어린이보호구역표준데이터",
+   "url": "https://www.data.go.kr/data/15012891/standard.do",
+   "pk": "15012891",
+   "rows": 14162
+  },
+  {
+   "title": "행정안전부_전국어린이놀이시설정보서비스",
+   "url": "https://www.data.go.kr/data/15124519/openapi.do",
+   "pk": "15124519",
+   "endpoint": "https://apis.data.go.kr/1741000/pfc3/getPfctInfo3",
+   "status": {
+    "ok": false,
+    "url": "https://apis.data.go.kr/1741000/pfc3/getPfctInfo3",
+    "apply_url": "https://www.data.go.kr/data/15124519/openapi.do",
+    "standard_url": "https://www.data.go.kr/data/15139210/standard.do",
+    "message": "SERVICE_KEY_IS_NOT_REGISTERED_ERROR — 등록되지 않은 서비스키",
+    "code": "30"
+   }
+  }
+ ]
+}

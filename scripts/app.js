@@ -1,7 +1,7 @@
 /* 우리동네좋은학원 공용 앱 모듈 — 5탭 통합 ★ 찜·상담 메모, ⚖️ 나란히 비교함(최대 4곳), 하단 비교 바, 모달, 토스트.
    모든 페이지에서 같은 localStorage 키를 쓴다.
      aa_fav_v2  = { ["type:id"]: { it: snapshot, note: string, ts: number } }
-       type = academy | dolbom | schools | kids | library | care  (다른 탭의 같은 id/이름과 충돌하지 않게 type+id 키)
+       type = academy | dolbom | schools | kids | library | care | safety  (다른 탭의 같은 id/이름과 충돌하지 않게 type+id 키)
        이전 학원 전용 키 aa_fav_v1 은 처음 읽을 때 aa_fav_v2 의 academy:* 로 자동 이전한다.
      aa_cmp_v1  = [ snapshot, ... ]  (학원 나란히 비교, 최대 4곳)
    snapshot = {id,name,cat,type,k,course,dong,addr,phone,cap,tmin,tmax,t,tsrc,status,realm,med,slug,label,meta,href} */
@@ -14,9 +14,10 @@
     schools: { label: '학교', icon: '🏫' },
     kids: { label: '유치원', icon: '🌱' },
     library: { label: '도서관', icon: '📚' },
-    care: { label: '체육시설', icon: '⚽' }
+    care: { label: '체육시설', icon: '⚽' },
+    safety: { label: '어린이보호구역', icon: '🚸' }
   };
-  const FAV_TYPE_ORDER = ['academy', 'dolbom', 'schools', 'kids', 'library', 'care'];
+  const FAV_TYPE_ORDER = ['academy', 'dolbom', 'schools', 'kids', 'library', 'care', 'safety'];
   const favType = t => FAV_TYPES[t] ? t : 'academy';
   const favKey = (type, id) => favType(type) + ':' + String(id == null ? '' : id);
   function pageType() {
@@ -26,6 +27,7 @@
     if (p.indexOf('/library/') === 0) return 'library';
     if (p.indexOf('/care/') === 0) return 'dolbom';
     if (p.indexOf('/care-sports/') === 0) return 'care';
+    if (p.indexOf('/safety/') === 0) return 'safety';
     return 'academy';
   }
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

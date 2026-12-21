@@ -34,7 +34,7 @@ def manifest() -> dict:
 
 def test_build_present_and_within_pages_limit():
     files = [p for p in DIST.rglob("*") if p.is_file()]
-    assert 2500 <= len(files) <= 3200, f"dist 파일 {len(files)}개"
+    assert 2500 <= len(files) <= 3600, f"dist 파일 {len(files)}개"
     assert len(files) < 20000
     for name in ["index.html", "about.html", "privacy.html", "404.html", "sitemap.xml", "robots.txt",
                  "manifest.webmanifest", "css/site.css", "js/search.js", "js/app.js", "og-card.png",
@@ -138,9 +138,9 @@ def test_static_pages_and_sitemap():
         assert k in about, k
     sitemap = (DIST / "sitemap.xml").read_text(encoding="utf-8")
     locs = re.findall(r"<loc>(.*?)</loc>", sitemap)
-    assert len(locs) == 1418  # 홈·about·privacy + 학원 지역 235 + 탭 5개 + 탭별 지역 5×235
+    assert len(locs) == 1654  # 홈·about·privacy + 학원 지역 235 + 탭 6개 + 탭별 지역 6×235
     assert sum("/region/" in u for u in locs) == 235
-    for path in ("/care/", "/schools/", "/kids/", "/library/", "/care-sports/"):
+    for path in ("/care/", "/schools/", "/kids/", "/library/", "/care-sports/", "/safety/"):
         assert sum(path in u for u in locs) == 236, path
     robots = (DIST / "robots.txt").read_text(encoding="utf-8")
     assert "Sitemap: https://" in robots
@@ -357,3 +357,50 @@ def test_dolbom_tab_contract():
     cs = (DIST / "care-sports" / "index.html").read_text(encoding="utf-8")
     assert "체육" in cs and "/care/" in cs
     assert list((DIST / "care-sports").glob("*.html")) and len(list((DIST / "care-sports").glob("*.html"))) == 236
+
+
+def test_safety_tab_contract():
+    """🚸 안전·놀이터(/safety/) — 전국 어린이보호구역(스쿨존·CCTV) + 학교·유치원 안전 배지."""
+    si = json.loads((DIST / "data" / "safety_index.json").read_text(encoding="utf-8"))
+    assert si["zones"] == 14162 and si["total"] == 14162
+    assert si["cctv"] == 11369 and si["cctv_n"] == 31171
+    assert si["by_kind"]["elem"] == 6767 and si["by_kind"]["kids"] == 4175 and si["by_kind"]["day"] == 2932
+    assert len(si["regions"]) == 235 and sum(r["z"] for r in si["regions"]) == 14162
+    mokpo = next(r for r in si["regions"] if r["slug"] == "전라남도-목포시")
+    assert mokpo["z"] == 96 and mokpo["cctv"] == 50 and mokpo["cn"] == 184
+    payload = json.loads((DIST / "data" / "safety" / "전라남도-목포시.json").read_text(encoding="utf-8"))
+    assert payload["count"] == len(payload["items"]) == 96
+    z0 = payload["items"][0]
+    assert {"k", "i", "n", "kd", "a", "lat", "lng", "pol", "cy", "cn", "w", "ref"} <= set(z0)
+    assert any(x["cy"] == "Y" and x["cn"] for x in payload["items"])
+    # 학교·유치원 카드 연동 데이터(같은 시·군·구 스쿨존, 이름 또는 150m 이내 좌표)
+    sc = json.loads((DIST / "data" / "schools" / "전라남도-목포시.json").read_text(encoding="utf-8"))
+    schools_sz = [x for x in sc["items"] if x.get("sz")]
+    assert len(schools_sz) >= 25
+    assert {"i", "n", "kd", "cy", "cn", "pol", "w", "lat", "lng", "a", "ref"} <= set(schools_sz[0]["sz"])
+    assert any(x["sz"].get("cn") for x in schools_sz)
+    kd = json.loads((DIST / "data" / "kids" / "전라남도-목포시.json").read_text(encoding="utf-8"))
+    kids_sz = [x for x in kd["items"] if x.get("sz")]
+    assert len(kids_sz) >= 25
+    # 안전·놀이터 탭 페이지 마크업
+    idx = (DIST / "safety" / "index.html").read_text(encoding="utf-8")
+    for k in ["안전·놀이터", "/data/safety_index.json", "어린이보호구역", "CCTV", "시·도별 스쿨존·CCTV 보유 현황", "15124519/openapi.do", 'href="/safety/"']:
+        assert k in idx, k
+    page = (DIST / "safety" / "전라남도-목포시.html").read_text(encoding="utf-8")
+    for k in ['id="detail"', 'id="dInfo"', 'var FAV_TYPE = "safety"', 'data-loc-base="/safety/"', "/data/safety/",
+              'class="fbtn', 'data-kind="초등학교"', '📍 내 위치 가까운 순', 'id="cctvOnly"', "CCTV 설치 구역만", "/schools/전라남도-목포시.html"]:
+        assert k in page, k
+    # 학교·유치원 페이지 안전 배지·상세 모달 연동
+    for tab in ("schools", "kids"):
+        pg = (DIST / tab / "전라남도-목포시.html").read_text(encoding="utf-8")
+        for k in ['id="dSafety"', 'id="dSafetyTitle"', "szBadge", "어린이보호구역", "/safety/", "/safety/전라남도-목포시.html"]:
+            assert k in pg, (tab, k)
+    # 상단 탭에 안전·놀이터 추가(모바일 하단 5탭은 유지)
+    home = (DIST / "index.html").read_text(encoding="utf-8")
+    assert 'href="/safety/"' in home and "안전·놀이터" in home
+    mnav = home[home.find('class="mnav"'):]
+    mnav = mnav[:mnav.find("</nav>")]
+    assert mnav.count("<a ") == 5 and "/safety/" not in mnav
+    for t in ("schools", "kids", "care", "library", "care-sports"):
+        tp = (DIST / t / "index.html").read_text(encoding="utf-8")
+        assert 'class="ptabs"' in tp and 'href="/safety/"' in tp and "안전·놀이터" in tp, t

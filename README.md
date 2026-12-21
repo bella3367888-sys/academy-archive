@@ -15,19 +15,26 @@
 | 📚 도서관·열람실 | `/library/` · `/library/{slug}.html` | 공공데이터포털 표준데이터 `tn_pubr_public_lbrry_api` | 전국 도서관 3,627곳 |
 | 🧸 돌봄·아동센터 | `/care/` · `/care/{slug}.html` | `tn_pubr_public_local_child_center_api`(중복 정리) + 학교알리미 `schoolinfo` 방과후(59) 초등돌봄교실 + 한국건강가정진흥원 전국 공동육아나눔터·아이돌봄서비스 제공기관 + 교육부 틈새돌봄(거점형) + `tn_pubr_public_teen_training_fclt_api`(중복 정리) | 돌봄·아동센터 9,628 (지역아동센터 2,488 · 초등돌봄교실 5,990 · 공동육아나눔터 430 · 아이돌봄서비스 232 · 틈새돌봄 164 · 청소년수련시설 324) |
 | ⚽ 체육시설 (구 탭·호환 유지) | `/care-sports/` · `/care-sports/{slug}.html` | 서울올림픽기념국민체육진흥공단 전국체육시설 정보(정상운영) + 지역아동센터·청소년수련시설(기존 데이터 유지) | 체육시설 117,958 · 지역아동센터 2,568 · 청소년수련시설 325 |
+| 🚸 안전·놀이터 | `/safety/` · `/safety/{slug}.html` | 공공데이터포털 표준데이터「전국어린이보호구역표준데이터」(data.go.kr 15012891) + (활용신청 후) 행정안전부 어린이놀이시설정보서비스 | 어린이보호구역 14,162곳(초등학교 6,767 · 유치원 4,175 · 어린이집 2,932 · 특수학교 177 · 기타 111) · CCTV 설치 11,369곳(80%) · CCTV 31,171대 |
 
-- 공통: 상단 `ptabs`(5탭) · 모바일 하단 5탭 · 50px 큰 검색창(통합 검색 `AHub`: `data/search_hub.json`) ·
+- 공통: 상단 `ptabs`(6탭) · 모바일 하단 5탭 · 50px 큰 검색창(통합 검색 `AHub`: `data/search_hub.json`) ·
   `AGeo` 내 위치 기준 가까운 순(`data/regions_geo.json` — 235개 시군구 중심 좌표) · 시·군·구 235개 정적 페이지 + 지역 JSON lazy fetch.
 - 통합 검색: `search.js` 의 `ASearch`(학원 인덱스 `data/search_index.json`) + `AHub`(학교·유치원·도서관·체육돌봄 인덱스 `data/search_hub.json`).
-- 파일 수: 약 2,855개 (Cloudflare Pages 무료 한도 20,000개 이내), dist 약 201MB.
-- 상단 탭 바: 🎓 학원·교습비 · 🧸 돌봄·아동센터 · 🏫 학교·급식·학사 · 🌱 유치원 · 📚 도서관·열람실 (5탭). 체육시설은 `/care-sports/` URL 로 호환 유지하며 돌봄 탭·홈에서 연결.
+- 파일 수: 약 3,327개 (Cloudflare Pages 무료 한도 20,000개 이내), dist 약 218MB.
+- 상단 탭 바: 🎓 학원·교습비 · 🧸 돌봄·아동센터 · 🏫 학교·급식·학사 · 🌱 유치원 · 📚 도서관·열람실 · 🚸 안전·놀이터 (6탭). 체육시설은 `/care-sports/` URL 로 호환 유지하며 돌봄 탭·홈에서 연결.
 
 ### 🧸 돌봄·아동센터 전용 탭 (2026-12-21 신규)
 - `/care/` 전용 탭: 유형 칩(`전체` · `지역아동센터` · `초등돌봄교실` · `공동육아나눔터` · `아이돌봄서비스` · `틈새돌봄` · `청소년수련시설`) + 시·군·구 235개 지역 + 내 위치 가까운 순 + ★ 찜(`dolbom:…`) + 상세 모달(전화·주소·지도·운영시간·정원/인원).
 - 데이터: `python3 scripts/fetch_care_dolbom.py` → `data/dolbom_extra.json`(공동육아나눔터 430 · 아이돌봄서비스 232 · 틈새돌봄 164) + 기존 `child_centers.json`(중복 80건 정리 2,488) · `schoolinfo.json` 초등돌봄교실(5,990교) · `teen_facilities.json`(중복 1건 정리 324).
 - 지역아동센터 표준데이터 원본에 일부 시군구(예: 목포시)가 빠져 있어 해당 지역은 0곳으로 표시될 수 있습니다(원본 결측).
 
-### 5탭 수집 스크립트
+### 🚸 안전·놀이터 탭 (2026-12-21 신규)
+- `/safety/` 전용 탭(상단 6번째 탭 · 홈 탭 카드): 시설종류 칩(`초등학교`·`유치원`·`어린이집`·`특수학교`·`기타`) + `📹 CCTV 설치 구역만` + 정렬(이름순·내 위치 가까운 순·CCTV 많은 순) + ★ 찜(`safety:…`) + 상세 모달(CCTV 설치여부·대수, 관할경찰서, 보호구역 도로폭, 위경도, 관리기관, 기준일) + 시·도별 스쿨존·CCTV 보유 현황 표.
+- **학교·유치원 연동 배지**: 같은 시·군·구 스쿨존을 이름 일치 → 없으면 좌표 반경 150m 이내로 매칭해 학교(`/schools/`)·유치원(`/kids/`) 카드와 상세 모달에 `🚸 어린이보호구역 · CCTV N대` 배지 + 관할경찰서·도로폭·좌표를 표시합니다. 목포시는 학교 34곳(73곳 중)·유치원 37곳(46곳 중)이 연결됩니다.
+- 데이터: `python3 scripts/fetch_safety.py` → `data/safety_extra.json` (전국 스쿨존 14,162곳, 중복 정리) + `data/safety_meta.json`. data.go.kr 표준데이터 배포 API(`/download/columList.json`→`/download/standard.json`)로 로그인 없이 수집.
+- **어린이놀이시설(놀이터)**: 표준데이터 페이지(15139210)에는 파일 다운로드가 없고(행 0), 행정안전부_전국어린이놀이시설정보서비스(15124519, `https://apis.data.go.kr/1741000/pfc3/getPfctInfo3`)는 활용신청이 필요해 현재 키로는 403(`SERVICE_KEY_IS_NOT_REGISTERED_ERROR`)입니다. 활용신청 승인([data.go.kr/data/15124519/openapi.do](https://www.data.go.kr/data/15124519/openapi.do), 자동승인) 후 `python3 scripts/fetch_safety.py --force` 를 다시 돌리면 놀이시설도 같은 탭에 `놀이시설` 칩으로 붙습니다.
+
+### 통합 탭 수집 스크립트
 ```bash
 python3 scripts/fetch_schools.py        # NEIS 학교기본정보 (전국) → data/neis_schools.json
 python3 scripts/fetch_schedule.py       # NEIS 학사일정 (SCHED_SCOPE=nation 전국 / priority 전남·광주)
@@ -39,7 +46,8 @@ python3 scripts/fetch_schoolinfo.py     # 학교알리미 OpenAPI 공시정보 (
 python3 scripts/fetch_kids.py           # 유치원알리미 공시정보 (전국 261개 시군구) → data/kinder.json
 python3 scripts/fetch_library.py        # 도서관·지역아동센터·청소년수련시설·전국체육시설 → data/*.json
 python3 scripts/fetch_care_dolbom.py    # 전국 공동육아나눔터·아이돌봄서비스 제공기관·틈새돌봄 파일데이터 → data/dolbom_extra.json
-python3 scripts/build_academy_site.py   # dist/ 5탭 전체 빌드 (build_extra.py 가 4개 탭 생성)
+python3 scripts/fetch_safety.py         # 전국 어린이보호구역(스쿨존·CCTV) 표준데이터(+ 놀이시설 API 시도) → data/safety_extra.json
+python3 scripts/build_academy_site.py   # dist/ 통합 탭 전체 빌드 (build_extra.py 가 5개 탭 + 학원 생성)
 ```
 
 ## 데이터(학원 탭)
@@ -98,7 +106,7 @@ scripts/
   build_dataset.py          NEIS + 파일데이터 병합 → data/academies.json(.gz)
   build_academy_site.py     정적 사이트 빌드 → dist/
   search.js                 AGeo(현재 위치)·ASearch(통합 검색) 공용 모듈 (dist/js/search.js)
-  app.js                    AStore(5탭 통합 ★ 찜·상담 메모·⚖️ 비교함·모달·토스트) 공용 모듈 (dist/js/app.js)
+  app.js                    AStore(통합 탭 ★ 찜·상담 메모·⚖️ 비교함·모달·토스트) 공용 모듈 (dist/js/app.js)
   make_brand_assets.py      PWA 아이콘·파비콘·OG 카드 생성 (Pillow)
   verify_site.py            Playwright 실브라우저 검증·스크린샷 (로컬/라이브, 100+ 항목)
   deploy_pages.py           Cloudflare Pages Direct Upload 배포
