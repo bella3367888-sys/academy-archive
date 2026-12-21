@@ -721,6 +721,49 @@ body.has-tray .toast{bottom:106px}
  .cq a.sug,#qd a.sug,#gsd a.sug{font-size:12px}
 }
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* 커스텀 셀렉트 피커(APicker) — 네이티브 select 숨김 + 흰색 바텀시트(모바일)/모달(데스크톱) */
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
+select.apick-native,.apick-native{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;border:0!important;opacity:0!important;pointer-events:none!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+.ctl-row select.apick-native{padding:0!important}
+.apick-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;border:1.5px solid var(--border);border-radius:12px;background:#fff;padding:5px 10px 5px 7px;font-family:inherit;font-size:13.5px;font-weight:800;color:var(--ink);cursor:pointer;box-shadow:0 1px 2px rgba(23,33,28,.04);transition:border-color .15s,box-shadow .15s,background .15s;text-align:left;line-height:1.3}
+.apick-btn:hover:not(:disabled){border-color:var(--forest);background:var(--forest-soft)}
+.apick-btn:focus-visible{outline:none;border-color:var(--forest);box-shadow:0 0 0 3px rgba(31,93,69,.16)}
+.apick-btn:disabled{opacity:.55;cursor:not-allowed}
+.apick-ic{flex:0 0 auto;width:30px;height:30px;border-radius:9px;background:var(--forest-soft);border:1px solid var(--forest-line);display:inline-flex;align-items:center;justify-content:center;font-size:15px;line-height:1;margin-left:0}
+.apick-tx{display:flex;flex-direction:column;gap:0;min-width:0;flex:1}
+.apick-lab{display:block;font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.01em;line-height:1.35}
+.apick-val{display:block;font-size:13.5px;font-weight:800;color:var(--ink);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.apick-arrow{flex:0 0 auto;font-size:11px;font-weight:800;color:var(--forest-d);line-height:1;margin:0 2px 0 1px}
+.apick-modal{z-index:330}
+.apick-modal .apick-panel{width:min(460px,100%);max-height:min(86vh,680px);border-radius:20px;overflow:hidden;animation:apick-pop .18s ease-out}
+.apick-grip{display:none;width:42px;height:4px;border-radius:999px;background:#CFD8D2;margin:8px auto 0;flex:0 0 auto}
+.apick-head{background:linear-gradient(180deg,var(--forest-soft),#fff);padding-top:12px;padding-bottom:12px}
+.apick-head h3{margin:0;font-size:16px;font-weight:800;letter-spacing:-.01em}
+.apick-note{margin:0;padding:10px 18px 4px;font-size:12px;font-weight:600;color:var(--muted);line-height:1.55;background:#fff;flex:0 0 auto}
+.apick-list{flex:1 1 auto;min-height:120px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#F3F0E8;padding:10px 12px 14px;display:flex;flex-direction:column;gap:7px}
+.apick-item{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;border:1.5px solid var(--border);border-radius:13px;background:#fff;padding:9px 11px;text-align:left;font-family:inherit;cursor:pointer;color:var(--ink);box-shadow:0 1px 2px rgba(23,33,28,.03);flex:0 0 auto;transition:border-color .12s,background .12s}
+.apick-item:hover{border-color:var(--forest);background:#F8FCF9}
+.apick-item:focus-visible{outline:none;border-color:var(--forest);box-shadow:0 0 0 3px rgba(31,93,69,.16)}
+.apick-item.on{border:2px solid var(--forest);background:var(--forest-soft)}
+.apick-item:disabled{opacity:.45;cursor:not-allowed}
+.apick-item-ic{flex:0 0 auto;width:36px;height:36px;border-radius:11px;background:var(--forest-soft);border:1px solid var(--forest-line);display:inline-flex;align-items:center;justify-content:center;font-size:17px;line-height:1}
+.apick-item.on .apick-item-ic{background:#fff}
+.apick-item-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.apick-item-name{font-size:15px;font-weight:800;line-height:1.35;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.apick-item-sub{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.4}
+.apick-check{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--forest);color:#fff;font-size:12px;font-weight:800;display:none;align-items:center;justify-content:center}
+.apick-item.on .apick-check{display:inline-flex}
+@keyframes apick-pop{from{opacity:.5;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes apick-up{from{transform:translateY(26px)}to{transform:none}}
+@media(max-width:640px){
+ .apick-modal{padding:0;align-items:flex-end}
+ .apick-modal .apick-panel{width:100%;max-height:88vh;border-radius:20px 20px 0 0;animation:apick-up .2s ease-out}
+ .apick-grip{display:block}
+ .apick-btn{min-height:46px}
+ .apick-val{max-width:158px}
+ .apick-item{min-height:60px}
+ .apick-list{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+}
 """
 
 # ---------------------------------------------------------------------------
@@ -783,7 +826,7 @@ def head_html(title: str, desc: str, canonical: str, json_ld: str = "", robots: 
 <meta property="og:type" content="website"><meta property="og:site_name" content="{BRAND_NAME}">
 <meta property="og:image" content="{ogimg}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/png"><meta property="og:image:alt" content="{E(OG_IMAGE_ALT)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{E(title)}"><meta name="twitter:description" content="{E(desc)}"><meta name="twitter:image" content="{ogimg}"><meta name="twitter:image:alt" content="{E(OG_IMAGE_ALT)}">
-{font}{ads}{json_ld}<link rel="stylesheet" href="/css/site.css?v={CSS_VERSION}"><script src="/js/search.js?v={JS_VERSION}"></script><script src="/js/app.js?v={JS_VERSION}"></script><script src="/js/instant.js?v={JS_VERSION}"></script></head><body>"""
+{font}{ads}{json_ld}<link rel="stylesheet" href="/css/site.css?v={CSS_VERSION}"><script src="/js/search.js?v={JS_VERSION}"></script><script src="/js/app.js?v={JS_VERSION}"></script><script src="/js/instant.js?v={JS_VERSION}"></script><script src="/js/picker.js?v={JS_VERSION}"></script></head><body>"""
 
 
 def top_html(crumbs: list[tuple[str, str]], active: str = "academy", loc_region: str = "", today: str = "",
@@ -1538,10 +1581,12 @@ def main():
     search_js = (ROOT / "scripts" / "search.js").read_text(encoding="utf-8")
     app_js = (ROOT / "scripts" / "app.js").read_text(encoding="utf-8")
     instant_js = (ROOT / "scripts" / "instant.js").read_text(encoding="utf-8")
+    picker_js = (ROOT / "scripts" / "picker.js").read_text(encoding="utf-8")
     (JS_DIR / "search.js").write_text(search_js, encoding="utf-8")
     (JS_DIR / "app.js").write_text(app_js, encoding="utf-8")
     (JS_DIR / "instant.js").write_text(instant_js, encoding="utf-8")
-    JS_VERSION = hashlib.sha256((search_js + app_js + instant_js).encode()).hexdigest()[:10]
+    (JS_DIR / "picker.js").write_text(picker_js, encoding="utf-8")
+    JS_VERSION = hashlib.sha256((search_js + app_js + instant_js + picker_js).encode()).hexdigest()[:10]
 
     items = load_data()
     coords = load_coords()

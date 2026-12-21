@@ -37,7 +37,7 @@ def test_build_present_and_within_pages_limit():
     assert 2500 <= len(files) <= 3600, f"dist 파일 {len(files)}개"
     assert len(files) < 20000
     for name in ["index.html", "about.html", "privacy.html", "404.html", "sitemap.xml", "robots.txt",
-                 "manifest.webmanifest", "css/site.css", "js/search.js", "js/app.js", "og-card.png",
+                 "manifest.webmanifest", "css/site.css", "js/search.js", "js/app.js", "js/picker.js", "og-card.png",
                  "icon-192.png", "icon-512.png", "favicon.ico", "brand/jeonnampost-h.png"]:
         assert (DIST / name).exists(), name
 
@@ -437,3 +437,47 @@ def test_instant_list_on_location_hubs_and_home():
     for tab in ("kids", "library"):
         page = (DIST / tab / "전라남도-목포시.html").read_text(encoding="utf-8")
         assert 'value="dist"' in page, tab
+
+
+def test_custom_select_bottom_sheet_picker_contract():
+    """모든 기본 <select> → 커스텀 흰색 바텀시트/모달 피커(APicker) 교체 계약.
+
+    - 사이트 모든 HTML 페이지가 /js/picker.js 를 싣고, 페이지 안의 <select> 는 #sort 하나뿐이다(전수).
+    - 피커는 네이티브 select 를 시각적으로 숨기고(apick-native) 값·change 이벤트 호환을 유지하며
+      깔끔한 버튼(.apick-btn) + 흰색 바텀시트(모바일 하단 밀착)/모달(데스크톱)을 연다.
+    - 늦게 주입되는 select(AInstant 즉시 목록)도 MutationObserver 로 자동 교체한다.
+    """
+    js = (DIST / "js" / "picker.js").read_text(encoding="utf-8")
+    for k in ["APicker", "apick-native", "apick-btn", "apickSheet", "MutationObserver", "aria-haspopup",
+              "aria-modal", "data-apick-idx", "정렬 방식 고르기", "change", "Object.defineProperty"]:
+        assert k in js, k
+    # 전 HTML 페이지: 피커 스크립트 로드 + 남은 <select 는 #sort 하나뿐(전부 피커가 교체)
+    pages = list(DIST.rglob("*.html"))
+    assert len(pages) >= 1650
+    no_js, extra_sel = [], []
+    for p in pages:
+        t = p.read_text(encoding="utf-8")
+        if "/js/picker.js?v=" not in t:
+            no_js.append(str(p.relative_to(DIST)))
+        for m in re.finditer(r"<select\b[^>]*>", t):
+            if not m.group(0).startswith('<select id="sort" aria-label="정렬">'):
+                extra_sel.append((str(p.relative_to(DIST)), m.group(0)[:80]))
+    assert not no_js, no_js[:10]
+    assert not extra_sel, extra_sel[:10]
+    # 탭별 지역 페이지: 모두 #sort 가 있고(피커가 교체), 다른 select 없음
+    for tab in ["region", "schools", "kids", "library", "care", "care-sports", "safety"]:
+        page = (DIST / tab / "전라남도-목포시.html").read_text(encoding="utf-8")
+        assert page.count("<select") == 1 and '<select id="sort"' in page, tab
+        assert "/js/picker.js?v=" in page, tab
+    # 탭 허브(index)는 select 자체가 없다(AInstant 즉시 목록이 들어오면 피커가 자동 교체)
+    for tab in ["", "schools", "kids", "library", "care", "care-sports", "safety"]:
+        idx = (DIST / tab / "index.html").read_text(encoding="utf-8")
+        assert "<select" not in idx and "/js/picker.js?v=" in idx, tab
+    # CSS: 네이티브 select 숨김 · 버튼 · 흰색 시트/모달 · 모바일 하단 밀착 · 선택 체크
+    css = (DIST / "css" / "site.css").read_text(encoding="utf-8")
+    for k in ["select.apick-native", "clip-path:inset(50%)", ".apick-btn", ".apick-modal .apick-panel",
+              ".apick-item.on", ".apick-check", "@keyframes apick-up", "align-items:flex-end"]:
+        assert k in css, k
+    assert re.search(r"@media\(max-width:640px\)\{[^@]*\.apick-modal\{[^}]*align-items:flex-end", css), "모바일 하단 밀착"
+    assert re.search(r"@media\(max-width:640px\)\{[^@]*\.apick-modal \.apick-panel\{[^}]*border-radius:20px 20px 0 0", css), "모바일 바텀시트 라운드"
+

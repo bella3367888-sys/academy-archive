@@ -95,6 +95,44 @@ def run(base: str, tag: str, out_dir: Path):
         ov = page.evaluate("({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth})")
         return ov["sw"] <= ov["cw"] + 1, ov
 
+    def picker_cover(page):
+        """페이지의 모든 select 가 커스텀 피커로 시각적으로 숨겨졌는지(기본 드롭다운 0개)."""
+        return page.evaluate("""() => {
+          const ss = Array.from(document.querySelectorAll('select'));
+          const bad = ss.filter(s => { const c = getComputedStyle(s); return !s.classList.contains('apick-native') || c.opacity !== '0' || c.pointerEvents !== 'none' || c.width !== '1px' || c.height !== '1px' || s.tabIndex !== -1; });
+          return { select: ss.length, btn: document.querySelectorAll('.apick-btn').length, bad: bad.length };
+        }""")
+
+    def sheet_info(page):
+        return page.evaluate("""() => {
+          const sh = document.getElementById('apickSheet'); if (!sh) return null;
+          const pn = sh.querySelector('.apick-panel'); if (!pn) return null;
+          const r = pn.getBoundingClientRect(), cs = getComputedStyle(pn), csh = getComputedStyle(sh);
+          const on = sh.querySelector('.apick-item.on .apick-item-name');
+          return { vis: !sh.hidden && csh.display !== 'none' && csh.visibility !== 'hidden' && r.width > 0 && r.height > 0,
+                   title: (document.getElementById('apickTitle') || {}).textContent || '',
+                   items: sh.querySelectorAll('.apick-item').length, left: Math.round(r.left), right: Math.round(r.right),
+                   top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight, vw: innerWidth,
+                   bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, on: on ? on.textContent : '' };
+        }""")
+
+    def mobile_sheet(pg, label, expect_n, shot_name=None, expect_on=None):
+        """모바일 390: 정렬 버튼 → 흰색 바텀시트 하단 밀착 확인 + 스크린샷."""
+        pg.locator(".apick-btn").first.scroll_into_view_if_needed()
+        pg.wait_for_timeout(200)
+        pg.locator(".apick-btn").first.click()
+        pg.wait_for_timeout(380)
+        info = sheet_info(pg)
+        ok = (bool(info) and info["vis"] and info["title"] == "정렬 방식 고르기" and info["items"] == expect_n
+              and info["left"] <= 1 and info["right"] >= info["vw"] - 1 and abs(info["bottom"] - info["vh"]) <= 2
+              and info["bg"] == "rgb(255, 255, 255)" and (expect_on is None or expect_on in info["on"]))
+        check(f"모바일 {label} 정렬 바텀시트 열림 — 흰색·하단 밀착·현재값 체크", ok, info)
+        ok2, ov = overflow_ok(pg)
+        check(f"모바일 {label} 바텀시트 가로 오버플로 없음", ok2, ov)
+        if shot_name:
+            shot(pg, shot_name)
+        return info
+
     with sync_playwright() as p:
         browser = p.chromium.launch(**launch_kwargs())
         errs, failed = [], []
@@ -273,7 +311,28 @@ def run(base: str, tag: str, out_dir: Path):
         page.wait_for_timeout(400)
         first_asc = page.locator(".ac-card .ac-price").first.inner_text()
         check("정렬(교습비 높은순/낮은순)", "원" in first_desc and "원" in first_asc and first_desc != first_asc, f"{first_desc} vs {first_asc}")
-        # 교습비 공개만
+        # 커스텀 정렬 피커(APicker) — 네이티브 select 숨김 + 깔끔한 버튼 + 흰색 모달
+        cv = picker_cover(page)
+        pbtn = page.locator(".apick-btn").first.inner_text().replace("\n", " ")
+        check("학원 정렬: 네이티브 select 숨김 + 커스텀 버튼(APicker)", cv["select"] == 1 and cv["btn"] == 1 and cv["bad"] == 0 and "정렬" in pbtn and "교습비 낮은순" in pbtn, f"{cv} · {pbtn}")
+        page.locator(".apick-btn").first.click()
+        page.wait_for_timeout(380)
+        dinfo = sheet_info(page)
+        check("데스크톱 정렬 모달(APicker) 열림 — 흰색 모달 가운데", bool(dinfo) and dinfo["vis"] and dinfo["title"] == "정렬 방식 고르기" and dinfo["items"] == 4
+              and abs((dinfo["left"] + dinfo["right"]) / 2 - dinfo["vw"] / 2) <= 2 and dinfo["bottom"] < dinfo["vh"] - 60
+              and dinfo["right"] - dinfo["left"] <= 480 and dinfo["bg"] == "rgb(255, 255, 255)", dinfo)
+        shot(page, "60-desktop-sort-modal")
+        page.locator("#apickSheet .apick-item", has_text="이름순").first.click()
+        page.wait_for_timeout(450)
+        pk2 = page.evaluate("""() => ({open: !document.getElementById('apickSheet').hidden, val: document.getElementById('sort').value, btn: document.querySelector('.apick-btn').innerText.replace(/\\n/g,' '), first: (document.querySelector('#list .ac-card .ac-name')||{}).textContent||''})""")
+        check("모달에서 '이름순' 선택 → 값·버튼·목록 반영 후 닫힘", (not pk2["open"]) and pk2["val"] == "name" and "이름순" in pk2["btn"] and pk2["first"].strip() != "", pk2)
+        page.locator(".apick-btn").first.click()
+        page.wait_for_timeout(300)
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(200)
+        check("정렬 모달 Esc 닫기", (not page.locator("#apickSheet").is_visible()) and page.evaluate("!document.body.classList.contains('modal-open')"))
+        page.select_option("#sort", "price_asc")
+        page.wait_for_timeout(400)
         page.check("#feeOnly")
         page.wait_for_timeout(400)
         rc_fee = page.locator("#resultCount").inner_text().replace(",", "")
@@ -857,6 +916,24 @@ def run(base: str, tag: str, out_dir: Path):
         sp.wait_for_load_state("networkidle")
         sp.wait_for_timeout(500)
         check("상단 탭 🚸 안전·놀이터 이동", "/safety/" in sp.url and "어린이보호구역" in sp.locator("h1").inner_text(), sp.url[-40:])
+        # 모든 탭 페이지 유형 전수: 기본 select 0개(전부 apick-native 로 숨김 + 버튼) · 옵션 수 · 모달 열림
+        cover_bad = []
+        for path, nopt, lab in [("/region/", 4, "학원"), ("/schools/", 3, "학교"), ("/kids/", 5, "유치원"), ("/library/", 4, "도서관"),
+                                ("/care/", 2, "돌봄"), ("/care-sports/", 2, "체육·돌봄"), ("/safety/", 3, "안전")]:
+            sp.goto(base + path + q("전라남도-목포시") + ".html", wait_until="networkidle")
+            sp.wait_for_timeout(800 if path != "/region/" else 600)
+            cvx = picker_cover(sp)
+            if not (cvx["select"] == cvx["btn"] == 1 and cvx["bad"] == 0):
+                cover_bad.append((lab, cvx))
+                continue
+            sp.locator(".apick-btn").first.click()
+            sp.wait_for_timeout(320)
+            ix = sheet_info(sp)
+            sp.keyboard.press("Escape")
+            sp.wait_for_timeout(180)
+            if not (ix and ix["vis"] and ix["items"] == nopt and ix["title"] == "정렬 방식 고르기" and not sp.locator("#apickSheet").is_visible()):
+                cover_bad.append((lab, "sheet", ix))
+        check("7개 페이지 유형 전수: 기본 select 0개 · 정렬 모달 옵션 수 일치", not cover_bad, cover_bad[:4])
         sctx.close()
 
         # ======================= 정적 페이지·자산·매니페스트 =======================
@@ -961,6 +1038,16 @@ def run(base: str, tag: str, out_dir: Path):
         mp.locator(".controls").scroll_into_view_if_needed()
         mp.wait_for_timeout(200)
         shot(mp, "17-mokpo-mobile-controls")
+        # 모바일 커스텀 정렬 바텀시트(390) — 버튼 → 흰색 바텀시트 하단 밀착 → 선택 → 반영·닫힘
+        mcv = picker_cover(mp)
+        check("모바일 학원: 네이티브 select 숨김 + 커스텀 버튼", mcv["select"] == 1 and mcv["btn"] == 1 and mcv["bad"] == 0, mcv)
+        mobile_sheet(mp, "학원", 4, "61-mobile-sheet-academy", expect_on="교습비 낮은순")
+        mp.locator("#apickSheet .apick-item", has_text="교습비 높은순").first.click()
+        mp.wait_for_timeout(500)
+        mph = mp.evaluate("""() => ({open: !document.getElementById('apickSheet').hidden, val: document.getElementById('sort').value, btn: document.querySelector('.apick-btn').innerText.replace(/\\n/g,' '), body: document.body.className, first: (document.querySelector('#list .ac-card .ac-price')||{}).textContent||''})""")
+        check("모바일 바텀시트 '교습비 높은순' 선택 → 반영·닫힘", (not mph["open"]) and mph["val"] == "price_desc" and "교습비 높은순" in mph["btn"] and "modal-open" not in mph["body"] and "원" in mph["first"], mph)
+        mp.select_option("#sort", "price_asc")
+        mp.wait_for_timeout(400)
         # 모바일 하단 5탭 → 학교 탭 이동 확인 후 복귀
         mp.locator('.mnav a[href="/schools/"]').click()
         mp.wait_for_load_state("networkidle")
@@ -1022,10 +1109,32 @@ def run(base: str, tag: str, out_dir: Path):
         mcards.nth(0).evaluate("e => e.scrollIntoView({block:'center'})")
         mp.wait_for_timeout(200)
         shot(mp, "23-mokpo-mobile-cards")
+        # AInstant 즉시 목록(학교 허브)에 주입된 select 도 커스텀 피커로 자동 교체되는지
+        mp.goto(base + "/schools/", wait_until="networkidle")
+        mp.wait_for_timeout(1500)
+        try:
+            mp.wait_for_selector("#instantList .apick-btn", timeout=10000)
+        except Exception:
+            pass
+        inst_ok = mp.evaluate("""() => { const s=document.querySelector('#instantList select'); const b=document.querySelector('#instantList .apick-btn'); if(!s||!b) return null; const c=getComputedStyle(s); return {cls:s.className, w:c.width, op:c.opacity, pe:c.pointerEvents, val:s.value, btn:b.innerText.replace(/\\n/g,' ')}; }""")
+        check("허브 즉시 목록(AInstant)에 주입된 select → 커스텀 피커 자동 교체", bool(inst_ok) and "apick-native" in inst_ok["cls"] and inst_ok["w"] == "1px" and inst_ok["op"] == "0" and inst_ok["pe"] == "none" and "이름순" in inst_ok["btn"], inst_ok)
+        if inst_ok:
+            mobile_sheet(mp, "학교 허브 즉시 목록", 3, "62-mobile-sheet-schools-instant", expect_on="이름순")
+            mp.locator("#apickSheet .apick-item", has_text="오늘 급식 있는 학교 먼저").first.click()
+            mp.wait_for_timeout(500)
+            hi = mp.evaluate("""() => { const s=document.querySelector('#instantList select'); const b=document.querySelector('#instantList .apick-btn'); return {open: !document.getElementById('apickSheet').hidden, val: s.value, btn: b.innerText.replace(/\\n/g,' ')}; }""")
+            check("허브 즉시 목록 바텀시트 '오늘 급식 있는 학교 먼저' → 즉시 목록 정렬 반영", (not hi["open"]) and hi["val"] == "meal" and "급식" in hi["btn"], hi)
         # 모바일: 학교 카드 찜 추가 → 헤더 합계 2 · 찜 모달 2종
         mp.goto(base + "/schools/" + q("전라남도-목포시") + ".html", wait_until="networkidle")
         mp.wait_for_timeout(900)
         mp.wait_for_function("() => document.querySelectorAll('#list .ac-card').length > 0 && getComputedStyle(document.getElementById('skeleton')).display === 'none'", timeout=15000)
+        mobile_sheet(mp, "학교", 3, "63-mobile-sheet-schools", expect_on="이름순")
+        mp.locator("#apickSheet .apick-item", has_text="학사일정 많은 순").first.click()
+        mp.wait_for_timeout(450)
+        sch_i = mp.evaluate("() => ({open: !document.getElementById('apickSheet').hidden, val: document.getElementById('sort').value, btn: document.querySelector('.apick-btn').innerText.replace(/\\n/g,' ')})")
+        check("모바일 학교 바텀시트 '학사일정 많은 순' 선택 → 반영·닫힘", (not sch_i["open"]) and sch_i["val"] == "sched" and "학사일정" in sch_i["btn"], sch_i)
+        mp.select_option("#sort", "name")
+        mp.wait_for_timeout(300)
         mp.locator("#algToggle").click()
         mp.wait_for_timeout(250)
         check("모바일 알레르기 체크 패널", mp.locator("#algPanel").is_visible() and mp.locator("#algChips .alg-chip").count() == 19, mp.locator("#algChips .alg-chip").count())
@@ -1076,6 +1185,9 @@ def run(base: str, tag: str, out_dir: Path):
         mp.wait_for_timeout(200)
         ok, ov = overflow_ok(mp)
         check("모바일 돌봄 상세 닫은 뒤 오버플로 없음", ok, ov)
+        mobile_sheet(mp, "돌봄·아동센터", 2, "64-mobile-sheet-care", expect_on="이름순")
+        mp.keyboard.press("Escape")
+        mp.wait_for_timeout(180)
         # 모바일 🚸 안전·놀이터(/safety/) — 390px
         mp.goto(base + "/safety/" + q("전라남도-목포시") + ".html", wait_until="networkidle")
         mp.wait_for_timeout(900)
@@ -1097,6 +1209,23 @@ def run(base: str, tag: str, out_dir: Path):
         mp.wait_for_timeout(200)
         ok, ov = overflow_ok(mp)
         check("모바일 안전·놀이터 상세 닫은 뒤 오버플로 없음", ok, ov)
+        mobile_sheet(mp, "안전·놀이터", 3, "65-mobile-sheet-safety", expect_on="이름순")
+        mp.locator("#apickSheet .apick-item", has_text="CCTV 많은 순").first.click()
+        mp.wait_for_timeout(450)
+        sh_i = mp.evaluate("() => ({open: !document.getElementById('apickSheet').hidden, val: document.getElementById('sort').value, btn: document.querySelector('.apick-btn').innerText.replace(/\\n/g,' ')})")
+        check("모바일 안전 바텀시트 'CCTV 많은 순' 선택 → 반영·닫힘", (not sh_i["open"]) and sh_i["val"] == "cctv" and "CCTV" in sh_i["btn"], sh_i)
+        # 모바일 유치원·도서관 — 정렬 바텀시트(390) + '내 위치 가까운 순' 선택
+        for tpath, tlabel, tn, tshot in [("/kids/", "유치원", 5, "66-mobile-sheet-kids"), ("/library/", "도서관", 4, "67-mobile-sheet-library")]:
+            mp.goto(base + tpath + q("전라남도-목포시") + ".html", wait_until="networkidle")
+            mp.wait_for_timeout(900)
+            wait_cards(mp)
+            mobile_sheet(mp, tlabel, tn, tshot, expect_on="이름순")
+            mp.locator("#apickSheet .apick-item", has_text="내 위치 가까운 순").first.click()
+            mp.wait_for_timeout(500)
+            ki = mp.evaluate("() => ({open: !document.getElementById('apickSheet').hidden, val: document.getElementById('sort').value, btn: document.querySelector('.apick-btn').innerText.replace(/\\n/g,' ')})")
+            check(f"모바일 {tlabel} 바텀시트 '📍 내 위치 가까운 순' 선택 → 거리순 반영", (not ki["open"]) and ki["val"] == "dist" and "가까운 순" in ki["btn"], ki)
+            ok, ov = overflow_ok(mp)
+            check(f"모바일 {tlabel} 가로 오버플로 없음", ok, ov)
         # 모바일 홈 전체
         mp.goto(base + "/", wait_until="networkidle")
         mp.wait_for_timeout(1200)

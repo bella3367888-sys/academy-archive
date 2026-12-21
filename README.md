@@ -159,3 +159,11 @@ Cloudflare Pages 프로젝트 `academy-archive` (production branch `main`, https
 - **유치원 카드**: `만3·4·5세`가 모두 0인 학급(혼합·특수만 있는 원)을 `혼합 N명`·`특수 N명`으로 표시. 유치원·도서관 카드에도 `📍 1.2km` 거리 배지를 붙임.
 - **돌봄·체육**: 0곳인 유형은 KPI·유형 칩에서 숨기고, 요약 문장에 `원본 공공데이터에 이 지역이 등재되지 않아 0곳으로 표시됩니다` 안내를 붙임.
 - **표·모달 디테일**: 비교 모달 `운영 상태 · 개원` 구분 표기, 비교함이 떠 있을 때 토스트를 비교함 위로 올림, 모바일 비교 모달 컬럼을 232px 이상으로 넓혀 가로 스크롤 가독성 개선, `about.html`·`privacy.html`에 `h1` 추가, 매니페스트 이름에 안전 탭 반영.
+
+## 커스텀 셀렉트 피커 (APicker · 2026-12-21)
+- 사이트 전체(학원·학교·유치원·도서관·돌봄·체육·안전 모든 페이지)의 `<select id="sort">` 를 **안드로이드 기본 select 드롭다운 없이** 깔끔한 버튼 + 흰색 바텀시트(모바일 ≤640px 하단 밀착) / 모달(데스크톱 가운데) 피커로 교체한다(`scripts/picker.js` · `window.APicker`).
+- 기존 `<select>` 는 DOM 에 그대로 두고 `apick-native` 로 시각적으로만 숨긴다(1px·opacity 0·pointer-events none·tabindex -1·aria-hidden). 값(`sortEl.value`)·`change` 이벤트·Playwright `select_option` 호환 유지, 프로그램적으로 값을 바꿔도 버튼 글씨가 즉시 따라 바뀐다(`value` 세터 후킹 + change 리스너).
+- 버튼: 아이콘 + 작은 라벨(`정렬`) + 현재 값 + `▾`. 누르면 흰색 시트가 열려 항목별 아이콘·설명·현재 선택 ✓ 를 보여 주고, 고르면 값 반영·`change` 발생·시트 자동 닫힘. Esc·배경 탭·✕ 닫기, ↑↓/Home/End 키 이동, Tab 포커스 트랩.
+- 정렬 옵션별 아이콘·설명 매핑: `price_asc/price_desc`(💰) `name`(🔤) `cap`(👥) `dist`(📍) `meal`(🍚) `sched`(📅) `pp`(🧒) `fill`(📊) `seat`(🪑) `book`(📚) `cctv`(📹).
+- `AInstant` 즉시 목록처럼 나중에 DOM 에 주입되는 select 도 `MutationObserver` 로 자동 교체한다(허브·홈의 즉시 목록 포함).
+- 검증: `scripts/verify_site.py` — 데스크톱 모달(가운데·흰색)·Esc·선택 반영, 모바일 390 바텀시트(하단 밀착·전체 너비) 스크린샷 `screenshots/*/…-mobile-sheet-*.png`, 7개 페이지 유형 전수(기본 select 0개·옵션 수 일치). `pytest` 계약 테스트 `test_custom_select_bottom_sheet_picker_contract`.
