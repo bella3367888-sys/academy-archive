@@ -1,11 +1,31 @@
-/* 우리동네좋은학원 공용 앱 모듈 — ★ 찜·상담 메모, ⚖️ 나란히 비교함(최대 4곳), 하단 비교 바, 모달, 토스트.
+/* 우리동네좋은학원 공용 앱 모듈 — 5탭 통합 ★ 찜·상담 메모, ⚖️ 나란히 비교함(최대 4곳), 하단 비교 바, 모달, 토스트.
    모든 페이지에서 같은 localStorage 키를 쓴다.
-     aa_fav_v1  = { [id]: { it: snapshot, note: string, ts: number } }
-     aa_cmp_v1  = [ snapshot, ... ]  (최대 4곳)
-   snapshot = {id,name,cat,type,course,dong,addr,phone,cap,tmin,tmax,t,tsrc,status,realm,med,slug,label} */
+     aa_fav_v2  = { ["type:id"]: { it: snapshot, note: string, ts: number } }
+       type = academy | schools | kids | library | care  (다른 탭의 같은 id/이름과 충돌하지 않게 type+id 키)
+       이전 학원 전용 키 aa_fav_v1 은 처음 읽을 때 aa_fav_v2 의 academy:* 로 자동 이전한다.
+     aa_cmp_v1  = [ snapshot, ... ]  (학원 나란히 비교, 최대 4곳)
+   snapshot = {id,name,cat,type,k,course,dong,addr,phone,cap,tmin,tmax,t,tsrc,status,realm,med,slug,label,meta,href} */
 (function () {
   if (window.AStore) return;
-  const FAV_KEY = 'aa_fav_v1', CMP_KEY = 'aa_cmp_v1', MAX_CMP = 4;
+  const FAV_KEY = 'aa_fav_v2', FAV_LEGACY_KEY = 'aa_fav_v1', CMP_KEY = 'aa_cmp_v1', MAX_CMP = 4;
+  const FAV_TYPES = {
+    academy: { label: '학원', icon: '🎓' },
+    schools: { label: '학교', icon: '🏫' },
+    kids: { label: '유치원', icon: '🧸' },
+    library: { label: '도서관', icon: '📚' },
+    care: { label: '체육·돌봄', icon: '⚽' }
+  };
+  const FAV_TYPE_ORDER = ['academy', 'schools', 'kids', 'library', 'care'];
+  const favType = t => FAV_TYPES[t] ? t : 'academy';
+  const favKey = (type, id) => favType(type) + ':' + String(id == null ? '' : id);
+  function pageType() {
+    const p = location.pathname || '';
+    if (p.indexOf('/schools/') === 0) return 'schools';
+    if (p.indexOf('/kids/') === 0) return 'kids';
+    if (p.indexOf('/library/') === 0) return 'library';
+    if (p.indexOf('/care-sports/') === 0) return 'care';
+    return 'academy';
+  }
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const won = n => Number(n || 0).toLocaleString('ko-KR') + '원';
   const CAT_CLASS = { '예체능': 'cat-art', '입시·보습': 'cat-study', '외국어·국제화': 'cat-lang', '영어·수학': 'cat-math', '직업·자격': 'cat-job', '코딩·컴퓨터': 'cat-it', '기타': 'cat-etc' };
@@ -27,15 +47,22 @@
   }
   function norm(it) {
     const t = Array.isArray(it.t) ? it.t.map(x => [String(x[0] || ''), Number(x[1]) || 0]) : [];
+    const id = String(it.id == null ? '' : it.id), slug = String(it.slug || '');
+    const href = String(it.href || (slug && id ? '/region/' + slug + '.html#' + encodeURIComponent(id) : ''));
     return {
-      id: String(it.id == null ? '' : it.id), name: String(it.name || ''), cat: String(it.cat || ''), type: String(it.type || ''),
+      id: id, name: String(it.name || ''), cat: String(it.cat || ''), type: String(it.type || ''), k: favType(it.k || 'academy'),
       course: String(it.course || ''), dong: String(it.dong || ''), addr: String(it.addr || ''), phone: String(it.phone || ''),
       cap: Number(it.cap) || 0, tmin: Number(it.tmin) || 0, tmax: Number(it.tmax) || 0, t: t,
       tsrc: String(it.tsrc || ''), status: String(it.status || ''), realm: String(it.realm || ''),
-      med: Number(it.med) || medianOf(t), slug: String(it.slug || ''), label: String(it.label || '')
+      med: Number(it.med) || medianOf(t), slug: slug, label: String(it.label || ''), meta: String(it.meta || ''), href: href
     };
   }
   function mapQ(it) { return encodeURIComponent((it.name + ' ' + (it.addr || it.label || '')).trim()); }
+  function favHref(it) {
+    if (it.href) return it.href;
+    if (it.slug && it.id) return '/region/' + encodeURIComponent(it.slug) + '.html#' + encodeURIComponent(it.id);
+    return '#';
+  }
   function mapsHtml(it) {
     const q = mapQ(it);
     return '<a class="mbtn" target="_blank" rel="noopener" href="https://map.naver.com/p/search/' + q + '">네이버지도</a>' +
@@ -51,40 +78,77 @@
 
   /* ---------------- 상태 ---------------- */
   let FAV = null, CMP = null;
-  function loadFav() { if (!FAV) FAV = readJSON(FAV_KEY, {}); if (typeof FAV !== 'object' || Array.isArray(FAV)) FAV = {}; return FAV; }
+  function loadFav() {
+    if (FAV) return FAV;
+    let f = readJSON(FAV_KEY, null);
+    if (!f || typeof f !== 'object' || Array.isArray(f)) {
+      f = {};
+      const legacy = readJSON(FAV_LEGACY_KEY, null);
+      if (legacy && typeof legacy === 'object' && !Array.isArray(legacy)) {
+        Object.keys(legacy).forEach(function (id) {
+          const e = legacy[id]; if (!e || !e.it) return;
+          const s = norm(Object.assign({}, e.it, { k: 'academy', id: e.it.id || id }));
+          if (!s.id) return;
+          f[favKey('academy', s.id)] = { it: s, note: String(e.note || ''), ts: Number(e.ts) || Date.now() };
+        });
+        FAV = f; writeJSON(FAV_KEY, FAV);
+        return FAV;
+      }
+    }
+    FAV = f;
+    return FAV;
+  }
   function loadCmp() { if (!CMP) CMP = readJSON(CMP_KEY, []); if (!Array.isArray(CMP)) CMP = []; return CMP; }
   function saveFav() { writeJSON(FAV_KEY, FAV); }
   function saveCmp() { writeJSON(CMP_KEY, CMP); }
   function dispatch(type) {
     for (const f of listeners.slice()) { try { f(type || 'change'); } catch (e) { } }
     try { window.dispatchEvent(new CustomEvent('astore', { detail: { type: type || 'change' } })); } catch (e) { }
+    updateBadges(); syncFavButtons();
+    if (favModal && !favModal.hidden) renderFavModal();
   }
 
-  function isFav(id) { return !!loadFav()[String(id)]; }
-  function getNote(id) { const f = loadFav()[String(id)]; return f ? (f.note || '') : ''; }
-  function toggleFav(it) {
-    const s = norm(it), f = loadFav();
-    if (f[s.id]) { delete f[s.id]; saveFav(); dispatch('fav'); toast('찜에서 뺐어요'); return false; }
-    f[s.id] = { it: s, note: '', ts: Date.now() };
-    saveFav(); dispatch('fav'); toast('★ 찜한 학원에 담았어요'); return true;
+  function isFav(id, type) { return !!loadFav()[favKey(type || 'academy', id)]; }
+  function getNote(id, type) { const f = loadFav()[favKey(type || 'academy', id)]; return f ? (f.note || '') : ''; }
+  function toggleFav(it, type) {
+    const s = norm(it), k = favKey(type || s.k || 'academy', s.id), f = loadFav();
+    if (f[k]) { delete f[k]; saveFav(); dispatch('fav'); toast('찜에서 뺐어요'); return false; }
+    f[k] = { it: s, note: '', ts: Date.now() };
+    saveFav(); dispatch('fav');
+    toast(s.k === 'academy' ? '★ 찜한 학원에 담았어요' : '★ 찜에 담았어요 (' + FAV_TYPES[s.k].label + ')'); return true;
   }
-  function setNote(id, note) {
-    const f = loadFav(), k = String(id);
+  function setNote(id, note, type) {
+    const f = loadFav(), k = favKey(type || 'academy', id);
     if (f[k]) { f[k].note = String(note || ''); saveFav(); dispatch('note'); return true; }
-    if (String(note || '').trim()) return false;
     return false;
   }
-  function saveNoteAndFav(it, note) {
-    const s = norm(it), f = loadFav(), k = s.id;
+  function saveNoteAndFav(it, note, type) {
+    const s = norm(it), f = loadFav(), k = favKey(type || s.k || 'academy', s.id);
     if (!f[k]) f[k] = { it: s, note: '', ts: Date.now() };
     f[k].note = String(note || '');
     saveFav(); dispatch('note'); return true;
   }
-  function removeFav(id) { const f = loadFav(); if (f[String(id)]) { delete f[String(id)]; saveFav(); dispatch('fav'); } }
+  function removeFav(keyOrId, type) {
+    const f = loadFav(), k = String(keyOrId == null ? '' : keyOrId);
+    let hit = f[k] ? k : (f[favKey(type || 'academy', k)] ? favKey(type || 'academy', k) : '');
+    if (!hit && k.indexOf(':') < 0) { const alt = Object.keys(f).find(x => x.slice(x.indexOf(':') + 1) === k); if (alt) hit = alt; }
+    if (hit) { delete f[hit]; saveFav(); dispatch('fav'); }
+  }
   function favList() {
     const f = loadFav();
-    return Object.keys(f).map(k => ({ id: k, it: f[k].it, note: f[k].note || '', ts: f[k].ts || 0 }))
-      .sort((a, b) => b.ts - a.ts);
+    return Object.keys(f).map(k => {
+      const e = f[k] || {}; const it = norm(e.it || {});
+      const t = k.indexOf(':') > 0 ? favType(k.slice(0, k.indexOf(':'))) : favType(it.k);
+      return { key: k, id: it.id, type: t, it: it, note: e.note || '', ts: e.ts || 0 };
+    }).sort((a, b) => b.ts - a.ts);
+  }
+  function syncFavButtons(root) {
+    (root || document).querySelectorAll('[data-fav-toggle]').forEach(function (b) {
+      const type = b.getAttribute('data-fav-type') || 'academy';
+      const on = isFav(b.getAttribute('data-fav-toggle'), type);
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.textContent = on ? (b.getAttribute('data-fav-on') || '★ 찜됨') : (b.getAttribute('data-fav-off') || '☆ 찜');
+    });
   }
 
   function isCmp(id) { return loadCmp().some(x => String(x.id) === String(id)); }
@@ -154,13 +218,13 @@
     updateBadges();
   }
   function updateBadges() {
-    const favN = Object.keys(loadFav()).length, cmpN = loadCmp().length;
+    const favN = favList().length, cmpN = loadCmp().length;
     document.querySelectorAll('[data-fav-count]').forEach(el => { el.textContent = favN; el.hidden = favN === 0; });
     document.querySelectorAll('[data-cmp-count]').forEach(el => { el.textContent = cmpN; el.hidden = cmpN === 0; });
   }
 
   /* ---------------- 모달 공통 ---------------- */
-  let cmpModal = null, favModal = null;
+  let cmpModal = null, favModal = null, favFilter = 'ALL';
   function ensureModals() {
     if (!cmpModal) {
       cmpModal = document.createElement('div');
@@ -184,12 +248,14 @@
     if (!favModal) {
       favModal = document.createElement('div');
       favModal.className = 'cmodal'; favModal.id = 'favModal'; favModal.hidden = true;
-      favModal.innerHTML = '<div class="cmodal-bg" data-close></div><div class="cmodal-panel" role="dialog" aria-modal="true" aria-label="찜한 학원과 상담 메모">' +
-        '<div class="cmodal-head"><h3>★ 찜한 학원 <span class="cmodal-n" id="favModalN"></span></h3><button type="button" class="cmodal-x" data-close aria-label="닫기">✕</button></div>' +
+      favModal.innerHTML = '<div class="cmodal-bg" data-close></div><div class="cmodal-panel" role="dialog" aria-modal="true" aria-label="찜한 곳 모아보기 (학원·학교·유치원·도서관·체육·돌봄)">' +
+        '<div class="cmodal-head"><h3>★ 찜한 곳 <span class="cmodal-n" id="favModalN"></span></h3><button type="button" class="cmodal-x" data-close aria-label="닫기">✕</button></div>' +
         '<div class="cmodal-body" id="favModalBody"></div></div>';
       document.body.appendChild(favModal);
       favModal.addEventListener('click', e => {
         if (e.target.closest('[data-close]')) { closeModals(); return; }
+        const fl = e.target.closest('[data-fav-filter]');
+        if (fl) { favFilter = fl.getAttribute('data-fav-filter') || 'ALL'; renderFavModal(); return; }
         const rm = e.target.closest('[data-fav-remove]');
         if (rm) { removeFav(rm.getAttribute('data-fav-remove')); renderFavModal(); return; }
         const cp = e.target.closest('[data-fav-cmp]');
@@ -199,9 +265,15 @@
           return;
         }
         const od = e.target.closest('[data-open-detail]');
-        if (od && window.AOpenDetailById) {
-          const ok = window.AOpenDetailById(od.getAttribute('data-open-detail'));
-          if (ok !== false) { e.preventDefault(); closeModals(); }
+        if (od) {
+          const key = od.getAttribute('data-open-detail') || '';
+          const ci = key.indexOf(':');
+          const t = ci > 0 ? key.slice(0, ci) : 'academy';
+          const id = ci > 0 ? key.slice(ci + 1) : key;
+          if (window.AOpenDetailById && t === pageType()) {
+            const ok = window.AOpenDetailById(id);
+            if (ok !== false) { e.preventDefault(); closeModals(); }
+          }
         }
       });
       favModal.addEventListener('input', e => {
@@ -265,41 +337,58 @@
     const x = cmpModal.querySelector('.cmodal-x'); if (x) try { x.focus(); } catch (e) { }
   }
 
-  /* ---------------- 찜한 학원 모달 ---------------- */
+  /* ---------------- 찜한 곳 모아보기 모달 (5탭 통합) ---------------- */
+  function favItemHtml(f) {
+    const it = f.it, type = favType(f.type), meta = FAV_TYPES[type], key = f.key, isAc = type === 'academy';
+    const href = favHref(it);
+    const cmpOn = isAc && isCmp(it.id);
+    const line = isAc
+      ? [it.course, it.dong, it.cap ? '정원 ' + it.cap + '명' : '', priceRange(it)].filter(Boolean).map(esc).join(' · ')
+      : [it.meta, it.addr].filter(Boolean).map(esc).join(' · ');
+    const badges = '<span class="ftype ft-' + type + '"><span aria-hidden="true">' + meta.icon + '</span>' + meta.label + '</span>' +
+      (isAc
+        ? '<span class="badge ' + catClass(it.cat) + '">' + esc(it.cat) + '</span><span class="badge ghost">' + esc(it.type) + '</span>'
+        : (it.cat ? '<span class="badge ghost">' + esc(it.cat) + '</span>' : '') + (it.type && it.type !== it.cat ? '<span class="badge ghost">' + esc(it.type) + '</span>' : '')) +
+      (it.label ? '<span class="tag">' + esc(it.label) + '</span>' : '');
+    return '<div class="favitem" data-fid="' + esc(key) + '" data-ftype="' + type + '">' +
+      '<div class="fav-top"><div class="fav-badges">' + badges + '</div>' +
+      '<button type="button" class="fav-del" data-fav-remove="' + esc(key) + '">✕ 빼기</button></div>' +
+      '<a class="fav-name" href="' + esc(href) + '" data-open-detail="' + esc(key) + '">' + esc(it.name) + '</a>' +
+      '<div class="fav-meta">' + line + '</div>' +
+      (isAc ? '<textarea class="fav-note" data-note="' + esc(key) + '" rows="2" aria-label="' + esc(it.name) + ' 상담 메모" placeholder="상담 메모 (예: 레벨테스트 12/27 4시 · 셔틀 노선 확인)">' + esc(f.note) + '</textarea>' : '') +
+      '<div class="fav-acts">' + telHtml(it) + mapsHtml(it) +
+      '<a class="mbtn" href="' + esc(href) + '" data-open-detail="' + esc(key) + '">상세 보기</a>' +
+      (isAc ? '<button type="button" class="mbtn' + (cmpOn ? ' on' : '') + '" data-fav-cmp="' + esc(key) + '">' + (cmpOn ? '✓ 비교 중' : '⚖️ 비교 담기') + '</button>' : '') + '</div>' +
+      '</div>';
+  }
   function renderFavModal() {
     ensureModals();
     const list = favList();
     favModal.querySelector('#favModalN').textContent = list.length ? list.length + '곳' : '';
     const body = favModal.querySelector('#favModalBody');
     if (!list.length) {
-      body.innerHTML = '<div class="empty"><span class="empty-ic">★</span><b>아직 찜한 학원이 없어요</b><small>목록이나 상세 화면에서 ★ 찜을 누르면 여기에 모여요.<br>학원별 상담 메모도 함께 저장됩니다.</small></div>';
+      body.innerHTML = '<div class="empty"><span class="empty-ic">★</span><b>아직 찜한 곳이 없어요</b><small>목록이나 상세 화면에서 ★ 찜을 누르면 여기에 모여요.<br>학원·학교·유치원·도서관·체육·돌봄을 한곳에서 모아 볼 수 있어요.</small></div>';
       return;
     }
-    const cards = list.map(f => {
-      const it = f.it;
-      const href = '/region/' + esc(it.slug) + '.html#' + encodeURIComponent(it.id);
-      const cmpOn = isCmp(it.id);
-      return '<div class="favitem" data-fid="' + esc(it.id) + '">' +
-        '<div class="fav-top"><div class="fav-badges"><span class="badge ' + catClass(it.cat) + '">' + esc(it.cat) + '</span>' +
-        '<span class="badge ghost">' + esc(it.type) + '</span>' + (it.label ? '<span class="tag">' + esc(it.label) + '</span>' : '') + '</div>' +
-        '<button type="button" class="fav-del" data-fav-remove="' + esc(it.id) + '">✕ 빼기</button></div>' +
-        '<a class="fav-name" href="' + href + '" data-open-detail="' + esc(it.id) + '">' + esc(it.name) + '</a>' +
-        '<div class="fav-meta">' + [it.course, it.dong, it.cap ? '정원 ' + it.cap + '명' : '', priceRange(it)].filter(Boolean).map(esc).join(' · ') + '</div>' +
-        '<textarea class="fav-note" data-note="' + esc(it.id) + '" rows="2" aria-label="' + esc(it.name) + ' 상담 메모" placeholder="상담 메모 (예: 레벨테스트 12/27 4시 · 셔틀 노선 확인)">' + esc(f.note) + '</textarea>' +
-        '<div class="fav-acts">' + telHtml(it) + mapsHtml(it) +
-        '<a class="mbtn" href="' + href + '" data-open-detail="' + esc(it.id) + '">상세 보기</a>' +
-        '<button type="button" class="mbtn' + (cmpOn ? ' on' : '') + '" data-fav-cmp="' + esc(it.id) + '">' + (cmpOn ? '✓ 비교 중' : '⚖️ 비교 담기') + '</button></div>' +
-        '</div>';
-    }).join('');
-    body.innerHTML = '<p class="cmodal-sub">찜한 학원과 상담 메모는 이 브라우저에만 저장됩니다. (최대 4곳까지 나란히 비교 가능)</p><div class="favlist">' + cards + '</div>';
+    const counts = {}; FAV_TYPE_ORDER.forEach(t => { counts[t] = 0; });
+    list.forEach(f => { const t = favType(f.type); counts[t] = (counts[t] || 0) + 1; });
+    const present = FAV_TYPE_ORDER.filter(t => counts[t] > 0);
+    if (favFilter !== 'ALL' && !counts[favFilter]) favFilter = 'ALL';
+    const chips = '<div class="fav-chips" role="tablist" aria-label="찜 구분">' +
+      '<button type="button" class="fav-chip' + (favFilter === 'ALL' ? ' on' : '') + '" data-fav-filter="ALL" role="tab" aria-selected="' + (favFilter === 'ALL' ? 'true' : 'false') + '">전체 <small>' + list.length + '</small></button>' +
+      present.map(t => '<button type="button" class="fav-chip' + (favFilter === t ? ' on' : '') + '" data-fav-filter="' + t + '" role="tab" aria-selected="' + (favFilter === t ? 'true' : 'false') + '"><span aria-hidden="true">' + FAV_TYPES[t].icon + '</span>' + FAV_TYPES[t].label + ' <small>' + counts[t] + '</small></button>').join('') +
+      '</div>';
+    const shown = favFilter === 'ALL' ? list : list.filter(f => favType(f.type) === favFilter);
+    const cards = shown.map(favItemHtml).join('');
+    body.innerHTML = '<p class="cmodal-sub">찜한 곳은 이 브라우저에만 저장됩니다. 학원은 상담 메모와 ⚖️ 나란히 비교(최대 4곳)를 함께 쓸 수 있어요.</p>' + chips + '<div class="favlist">' + cards + '</div>';
   }
   function openFavModal() {
-    ensureModals(); renderFavModal();
+    ensureModals(); favFilter = 'ALL'; renderFavModal();
     favModal.hidden = false; document.body.classList.add('modal-open');
     const x = favModal.querySelector('.cmodal-x'); if (x) try { x.focus(); } catch (e) { }
   }
 
-  function refreshUI() { renderTray(); updateBadges(); if (favModal && !favModal.hidden) renderFavModal(); if (cmpModal && !cmpModal.hidden) renderCompareModal(); }
+  function refreshUI() { renderTray(); updateBadges(); syncFavButtons(); if (favModal && !favModal.hidden) renderFavModal(); if (cmpModal && !cmpModal.hidden) renderCompareModal(); }
 
   function init() {
     ensureModals(); ensureTray(); renderTray();
@@ -316,7 +405,7 @@
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && anyModalOpen()) closeModals(); });
     window.addEventListener('storage', e => {
-      if (e.key === FAV_KEY) { FAV = null; refreshUI(); }
+      if (e.key === FAV_KEY || e.key === FAV_LEGACY_KEY) { FAV = null; refreshUI(); }
       if (e.key === CMP_KEY) { CMP = null; renderCmpAfterStorage(); }
     });
   }
@@ -324,7 +413,7 @@
 
   window.AStore = {
     norm: norm, isFav: isFav, toggleFav: toggleFav, getNote: getNote, setNote: setNote, saveNoteAndFav: saveNoteAndFav,
-    removeFav: removeFav, favList: favList,
+    removeFav: removeFav, favList: favList, syncFavButtons: syncFavButtons, favKey: favKey, pageType: pageType, FAV_TYPES: FAV_TYPES,
     isCmp: isCmp, toggleCmp: toggleCmp, removeCmp: removeCmp, clearCmp: clearCmp, cmpList: () => loadCmp().slice(), MAX_CMP: MAX_CMP,
     openFavModal: openFavModal, openCompareModal: openCompareModal, closeModals: closeModals,
     toast: toast, copy: copy, mapsHtml: mapsHtml, telHtml: telHtml, priceRange: priceRange, medianOf: medianOf, catClass: catClass,

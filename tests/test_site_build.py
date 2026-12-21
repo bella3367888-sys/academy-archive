@@ -234,6 +234,35 @@ def test_kids_library_care_data_contract():
     assert len(ki["regions"]) == 235 and len(li["regions"]) == 235 and len(ci["regions"]) == 235
 
 
+def test_five_tab_favorites_contract():
+    app = (DIST / "js" / "app.js").read_text(encoding="utf-8")
+    css = (DIST / "css" / "site.css").read_text(encoding="utf-8")
+    # 5탭 통합 찜 저장소: type+id 키(aa_fav_v2), 이전 학원 전용 키 이전, 구분 칩/배지
+    for k in ["aa_fav_v2", "aa_fav_v1", "academy", "schools", "kids", "library", "care",
+              "data-fav-filter", "ftype ft-", "syncFavButtons"]:
+        assert k in app, k
+    for k in [".fav-chips", ".ftype.ft-schools", ".ftype.ft-kids", ".ftype.ft-library", ".ftype.ft-care", ".ac-badges"]:
+        assert k in css, k
+    # 카드 오른쪽 상단 고정: ac-price flex-shrink:0
+    assert re.search(r"\.ac-price\{[^}]*flex-shrink:0", css), "ac-price flex-shrink:0"
+    assert "flex:0 0 auto" in css.split(".ac-price{")[1].split("}")[0]
+    # 4개 탭 지역 페이지: 카드·상세 모달 ★ 찜 버튼과 타입별 저장
+    for tab, typ in [("schools", "schools"), ("kids", "kids"), ("library", "library"), ("care-sports", "care")]:
+        page = (DIST / tab / "전라남도-목포시.html").read_text(encoding="utf-8")
+        assert 'id="dFav"' in page and "☆ 찜하기" in page, tab
+        assert f'var FAV_TYPE = "{typ}"' in page, tab
+        assert "data-fav-type" in page and "AStore.toggleFav(favSnap(it))" in page, tab
+        assert "AOpenDetailById=function" in page, tab
+        assert "act-btn fav" in page and "AStore.syncFavButtons(listEl)" in page, tab
+        assert "dlg-tools" in page, tab
+    # 체육·돌봄 거리 배지 전용 클래스
+    care = (DIST / "care-sports" / "전라남도-목포시.html").read_text(encoding="utf-8")
+    assert "ac-price dist" in care
+    # 학원 페이지: 카드 배지 래퍼·상세 찜 유지
+    reg = (DIST / "region" / "전라남도-목포시.html").read_text(encoding="utf-8")
+    assert 'el("div", "ac-badges")' in reg and 'id="dFav"' in reg
+
+
 def test_search_hub_contract():
     hub = json.loads((DIST / "data" / "search_hub.json").read_text(encoding="utf-8"))
     assert hub["totals"] == {"a": 138459, "s": 12533, "k": 8111, "l": 3627, "c": 120850}

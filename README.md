@@ -58,7 +58,12 @@ python3 scripts/build_academy_site.py   # dist/ 5탭 전체 빌드 (build_extra.
   - 분류 필터 · 교습비/이름/정원 정렬 · 교습비 공개만 · 더 보기 · 스켈레톤 로딩
 - **⚖️ 학원 나란히 비교(최대 4곳)**: 카드·상세 모달의 `⚖️ 비교` → 하단 비교 바 → 비교 모달
   (분류·과정 수·교습비 최저/중위/최고·정원·동네·주소·전화·출처·네이버/카카오 지도). `localStorage` 유지.
-- **★ 찜한 학원 & 상담 메모**: 카드·상세 모달에서 `★ 찜`, 학원별 상담 메모 저장, 상단 `★ 찜`·모바일 찜 탭에서 모아보기.
+- **★ 찜한 곳 모아보기 (5탭 통합)**: 학원·학교·유치원·도서관·체육·돌봄 **모든 탭의 카드·상세 모달**에서 `★ 찜`.
+  항목은 `type + id` 키(`academy:…`·`schools:…`·`kids:…`·`library:…`·`care:…`)로 `localStorage`(`aa_fav_v2`)에 저장되어
+  다른 탭의 같은 이름·번호와 충돌하지 않는다(기존 학원 전용 `aa_fav_v1` 은 첫 로드 때 자동 이전).
+  상단 `★ 찜`(모바일 헤더 포함, 전체 합계 배지)을 열면 5종 찜을 **탭 구분 배지·구분 칩**과 함께 모아 보여 주고
+  상세 열기(같은 페이지면 모달 즉시 열림, 다른 탭이면 해당 페이지 `#id` 딥링크)·전화·지도·빼기를 바로 할 수 있다.
+  학원은 상담 메모·⚖️ 비교 담기를 함께 쓴다.
 - **상세 모달**: 과정별 교습비 표, **교습비 해석 안내**(독서실 일일권·직업과정 총액·월 환산),
   네이버 지도·카카오맵·전화 걸기(`tel:`)·링크 공유/복사, **학원 상담 전 체크리스트 5가지**.
 - **모바일 하단 고정 5탭**(홈·검색·내 주변·비교·찜) + 스켈레톤 + 대비·여백 개선 + 푸터 본지 `전남포스트` 링크·`champ8@naver.com`.
@@ -73,7 +78,7 @@ scripts/
   build_dataset.py          NEIS + 파일데이터 병합 → data/academies.json(.gz)
   build_academy_site.py     정적 사이트 빌드 → dist/
   search.js                 AGeo(현재 위치)·ASearch(통합 검색) 공용 모듈 (dist/js/search.js)
-  app.js                    AStore(★ 찜·상담 메모·⚖️ 비교함·모달·토스트) 공용 모듈 (dist/js/app.js)
+  app.js                    AStore(5탭 통합 ★ 찜·상담 메모·⚖️ 비교함·모달·토스트) 공용 모듈 (dist/js/app.js)
   make_brand_assets.py      PWA 아이콘·파비콘·OG 카드 생성 (Pillow)
   verify_site.py            Playwright 실브라우저 검증·스크린샷 (로컬/라이브, 100+ 항목)
   deploy_pages.py           Cloudflare Pages Direct Upload 배포

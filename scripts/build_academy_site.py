@@ -491,8 +491,9 @@ footer .ft-jp:hover{border-color:var(--forest-line);background:var(--forest-soft
 .ac-card:hover{border-color:#8CC3A5;box-shadow:0 14px 28px -24px rgba(31,93,69,.7)}
 .ac-main{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;padding:13px 15px 9px;cursor:pointer;border-radius:15px 15px 0 0;min-width:0}
 .ac-main:hover .ac-name{color:var(--forest-d)}
-.ac-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
-.ac-price{margin-left:auto;font-weight:800;color:var(--forest-d);font-size:14px;white-space:nowrap}
+.ac-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;flex-wrap:nowrap;margin-bottom:5px}
+.ac-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;flex:1 1 auto}
+.ac-price{margin-left:auto;flex:0 0 auto;flex-shrink:0;align-self:flex-start;font-weight:800;color:var(--forest-d);font-size:14px;white-space:nowrap;line-height:1.6}
 .ac-price.unknown{color:var(--soft);font-weight:600;font-size:12.5px}
 .ac-name{font-size:16px;font-weight:800;letter-spacing:-.01em;line-height:1.35;word-break:keep-all;transition:color .12s}
 .ac-meta{font-size:12.5px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -620,6 +621,18 @@ table.fee th{background:transparent;width:auto;color:var(--muted);font-weight:60
 .fav-note{width:100%;border:1px solid var(--border);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;background:#FAF9F5;color:var(--ink);resize:vertical;min-height:44px}
 .fav-note:focus{outline:none;border-color:var(--forest);background:#fff;box-shadow:0 0 0 3px rgba(31,93,69,.12)}
 .fav-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:8px}
+/* 찜 모달 5탭 구분 칩·배지 */
+.fav-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.fav-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);background:#fff;color:#334155;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer;line-height:1.4;min-height:32px;white-space:nowrap}
+.fav-chip:hover{border-color:var(--forest);color:var(--forest-d);background:var(--forest-soft)}
+.fav-chip.on{background:var(--forest);border-color:var(--forest);color:#fff}
+.fav-chip small{font-weight:700;opacity:.8}
+.ftype{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;line-height:1.6;white-space:nowrap;color:#fff;border:1px solid transparent}
+.ftype.ft-academy{background:#1F5D45}
+.ftype.ft-schools{background:#1D4ED8}
+.ftype.ft-kids{background:#DB2777}
+.ftype.ft-library{background:#0369A1}
+.ftype.ft-care{background:#15803D}
 /* 토스트 */
 .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,14px);background:#17211C;color:#fff;font-size:13px;font-weight:700;padding:10px 18px;border-radius:999px;box-shadow:0 16px 34px -12px rgba(15,23,42,.6);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:400;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -870,10 +883,11 @@ REGION_JS = r"""
     art.className = "ac-card"; art.setAttribute("data-id", it[I.id]);
     var main = document.createElement("button");
     main.type = "button"; main.className = "ac-main"; main.setAttribute("aria-label", it[I.name] + " 상세 보기");
-    var top = el("div", "ac-top");
-    top.appendChild(el("span", "badge " + catClass(it[I.cat]), it[I.cat]));
-    top.appendChild(el("span", "badge ghost", it[I.type]));
-    if (flagsOf(it).indexOf("rd") >= 0) top.appendChild(el("span", "badge ghost", "독서실"));
+    var top = el("div", "ac-top"), bd = el("div", "ac-badges");
+    bd.appendChild(el("span", "badge " + catClass(it[I.cat]), it[I.cat]));
+    bd.appendChild(el("span", "badge ghost", it[I.type]));
+    if (flagsOf(it).indexOf("rd") >= 0) bd.appendChild(el("span", "badge ghost", "독서실"));
+    top.appendChild(bd);
     top.appendChild(el("span", "ac-price" + (it[I.tmin] ? "" : " unknown"), it[I.tmin] ? priceText(it) : "교습비 미공개"));
     main.appendChild(top);
     main.appendChild(el("div", "ac-name", it[I.name]));
@@ -1784,7 +1798,7 @@ def main():
   <li><strong>과목·동네·학년 스마트 필터</strong> — 유아·초등, 중·고등, 영어·수학, 예체능, 코딩, <b>독서실 제외</b> 필터와 동네(읍·면·동) 칩으로 빠르게 좁혀 볼 수 있습니다.</li>
   <li><strong>분야별 교습비 시세 차트</strong> — 시·군·구 페이지 상단에서 분류별 학원 수와 교습비 중위값을 막대로 비교합니다.</li>
   <li><strong>학원 나란히 비교(최대 4곳)</strong> — 카드의 ⚖️ 비교를 눌러 분류·과정 수·최저/중위/최고 교습비·정원·동네·전화·출처를 표로 비교합니다.</li>
-  <li><strong>★ 찜한 학원과 상담 메모</strong> — 학원별 상담 메모를 남기고 브라우저에 저장해 다시 볼 수 있습니다.</li>
+  <li><strong>★ 찜한 곳 모아보기 (5탭 통합)</strong> — 학원·학교·유치원·도서관·체육·돌봄의 카드와 상세 화면에서 <b>★ 찜</b>을 누르면 상단 ★ 찜에 구분 배지와 함께 한곳에 모입니다. 학원은 상담 메모도 남기고 브라우저에 저장해 다시 볼 수 있습니다.</li>
   <li><strong>상세 모달</strong> — 과정별 교습비 표, 교습비 해석 안내, 네이버 지도·카카오맵·전화 걸기·링크 복사, 학원 상담 전 체크리스트 5가지를 제공합니다.</li>
 </ul>
 <h2 style="font-size:18px;margin:22px 0 8px;">데이터 출처</h2>
@@ -1810,7 +1824,7 @@ def main():
     privacy_body = f"""
 <p><strong>{BRAND_NAME}</strong>(이하 '사이트')는 회원가입이나 로그인 없이 이용할 수 있으며, 이용자가 직접 입력한 개인정보를 수집하지 않습니다.</p>
 <ul>
-  <li>검색어, ★ 찜한 학원, 상담 메모, ⚖️ 비교함, 현재 위치 좌표 등 입력·선택 내용은 이용자 브라우저(localStorage) 안에서만 처리되며 사이트 서버로 전송·저장되지 않습니다. 브라우저 데이터를 지우면 함께 삭제됩니다.</li>
+  <li>검색어, ★ 찜한 학원·학교·유치원·도서관·체육·돌봄, 상담 메모, ⚖️ 비교함, 현재 위치 좌표 등 입력·선택 내용은 이용자 브라우저(localStorage) 안에서만 처리되며 사이트 서버로 전송·저장되지 않습니다. 브라우저 데이터를 지우면 함께 삭제됩니다.</li>
   <li>현재 위치 기능은 이용자가 '📍 내 위치 기준'을 눌렀을 때만 브라우저 위치 권한을 요청하며, 가까운 시·군·구를 찾는 데에만 사용합니다.</li>
   <li>본 사이트는 Google AdSense 광고를 게재할 수 있으며, 이 과정에서 Google 등 광고 사업자가 쿠키를 사용할 수 있습니다.</li>
   <li>브라우저 설정에서 쿠키 저장을 거부하거나 삭제할 수 있습니다.</li>

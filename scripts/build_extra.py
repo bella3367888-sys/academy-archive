@@ -193,6 +193,9 @@ SCHOOLS_JS = COMMON_JS + r"""
   var KIND_CLS = {"초등학교":"k-elem","중학교":"k-mid","고등학교":"k-high","특수학교":"k-spec","기타":"k-etc"};
   var MEAL_NM = {"1":"조식","2":"중식","3":"석식"};
   var ALLERGY = %ALLERGY%; var MAJOR = %MAJOR%;
+  var FAV_TYPE = "schools";
+  function favSnap(it){ return { k:FAV_TYPE, id:it.i, name:it.n, cat:it.k||"학교", type:it.f||"", meta:[it.c, it.y, it.o].filter(Boolean).join(" · "), addr:it.a||"", phone:it.t||"", href:location.pathname+"#"+encodeURIComponent(it.i), label:(CFG.sido||"")+" "+(CFG.sigungu||"") }; }
+  function toggleFav(it){ if(window.AStore) AStore.toggleFav(favSnap(it)); }
   var listEl=$("#list"), moreEl=$("#more"), emptyEl=$("#empty"), skelEl=$("#skeleton"), countEl=$("#resultCount"), qEl=$("#q"), sortEl=$("#sort"), mealEl=$("#mealOnly"), resetEl=$("#resetBtn"), afEl=$("#activeFilters");
   function today(){ return CFG.today; }
   function todaysMeals(it){ var arr=(it.m||{})[today()]; return (arr&&arr.length)?arr:null; }
@@ -216,12 +219,12 @@ SCHOOLS_JS = COMMON_JS + r"""
   function card(it){
     var art=el('article','ac-card'); art.setAttribute('data-id', it.i);
     var main=el('button','ac-main'); main.type='button'; main.setAttribute('aria-label', it.n+' 상세 보기');
-    var top=el('div','ac-top');
-    top.appendChild(el('span','badge '+(KIND_CLS[it.k]||'k-etc'), it.k));
-    if(it.f) top.appendChild(el('span','badge ghost', it.f));
+    var top=el('div','ac-top'), bd=el('div','ac-badges');
+    bd.appendChild(el('span','badge '+(KIND_CLS[it.k]||'k-etc'), it.k));
+    if(it.f) bd.appendChild(el('span','badge ghost', it.f));
     var tm=todaysMeals(it), ns=nextSched(it);
     var right=el('span','ac-price'+(tm?'':' unknown'), tm ? ('🍱 '+(tm[0][1]?Math.round(Number(tm[0][1]))+' kcal':MEAL_NM[tm[0][0]])) : (ns?('📅 '+mdDisp(ns[0])):''));
-    top.appendChild(right); main.appendChild(top);
+    top.appendChild(bd); top.appendChild(right); main.appendChild(top);
     main.appendChild(el('div','ac-name', it.n));
     var meta=[]; if(it.c) meta.push(it.c); if(it.y) meta.push(it.y); if(it.o) meta.push(it.o);
     main.appendChild(el('div','ac-meta', meta.join(' · ')||it.a));
@@ -230,9 +233,12 @@ SCHOOLS_JS = COMMON_JS + r"""
     if(ns){ main.appendChild(el('div','ic-line', '📅 '+mdDisp(ns[0])+(ns[1]!==ns[0]?'~'+mdDisp(ns[1]):'')+' · '+ns[2])); }
     main.addEventListener('click', function(){ openDetail(it); });
     art.appendChild(main);
-    var acts=el('div','ac-acts'), go=el('button','act-btn go','상세 →'); go.type='button';
+    var acts=el('div','ac-acts');
+    var favB=el('button','act-btn fav'); favB.type='button'; favB.setAttribute('data-fav-toggle', it.i); favB.setAttribute('data-fav-type', FAV_TYPE); favB.setAttribute('aria-pressed','false'); favB.textContent='☆ 찜';
+    favB.addEventListener('click', function(e){ e.stopPropagation(); toggleFav(it); });
+    var go=el('button','act-btn go','상세 →'); go.type='button';
     go.addEventListener('click', function(){ openDetail(it); });
-    acts.appendChild(go); art.appendChild(acts);
+    acts.appendChild(favB); acts.appendChild(go); art.appendChild(acts);
     return art;
   }
   function render(reset){
@@ -240,6 +246,7 @@ SCHOOLS_JS = COMMON_JS + r"""
     var frag=document.createDocumentFragment(), end=Math.min(shown+PAGE, VIEW.length);
     for(var i=shown;i<end;i++) frag.appendChild(card(VIEW[i]));
     listEl.appendChild(frag); shown=end;
+    if(window.AStore) AStore.syncFavButtons(listEl);
     if(shown<VIEW.length){ moreEl.style.display='block'; moreEl.textContent='더 보기 ('+(VIEW.length-shown).toLocaleString('ko-KR')+'곳 남음)'; } else moreEl.style.display='none';
     emptyEl.style.display = VIEW.length?'none':'flex';
   }
@@ -312,11 +319,13 @@ SCHOOLS_JS = COMMON_JS + r"""
         div.appendChild(body); sw.appendChild(div);
       });
     } else { st.style.display='none'; sw.style.display='none'; }
+    var dfav=$('#dFav'); if(dfav){ dfav.setAttribute('data-fav-toggle', it.i); dfav.setAttribute('data-fav-type', FAV_TYPE); dfav.setAttribute('data-fav-off','☆ 찜하기'); if(window.AStore) AStore.syncFavButtons(dlg); }
     if(dlg.showModal){ if(!dlg.open) dlg.showModal(); } else dlg.setAttribute('open','');
     try{ history.replaceState(null,'', location.pathname+location.search+'#'+encodeURIComponent(it.i)); }catch(e){}
   }
   function closeDetail(){ var dlg=$('#detail'); if(dlg.open) dlg.close(); try{ history.replaceState(null,'', location.pathname+location.search); }catch(e){} }
   function openByHash(){ var h=decodeURIComponent((location.hash||'').slice(1)); if(!h) return false; for(var i=0;i<ITEMS.length;i++){ if(String(ITEMS[i].i)===h){ openDetail(ITEMS[i]); return true; } } return false; }
+  window.AOpenDetailById=function(id){ for(var i=0;i<ITEMS.length;i++){ if(String(ITEMS[i].i)===String(id)){ openDetail(ITEMS[i]); return true; } } return false; };
   function wire(){
     qEl.addEventListener('input', function(){ state.q=qEl.value.trim(); apply(); });
     sortEl.addEventListener('change', function(){ state.sort=sortEl.value; apply(); });
@@ -325,6 +334,7 @@ SCHOOLS_JS = COMMON_JS + r"""
     resetEl.addEventListener('click', function(){ state.q=''; state.kind='ALL'; state.mealOnly=false; state.sort='name'; qEl.value=''; apply(); });
     moreEl.addEventListener('click', function(){ render(false); });
     $('#dClose').addEventListener('click', closeDetail);
+    $('#dFav').addEventListener('click', function(){ if(cur) toggleFav(cur); });
     var dlg=$('#detail'); dlg.addEventListener('click', function(e){ if(e.target===dlg) closeDetail(); });
     document.addEventListener('keydown', function(e){ if(e.key==='Escape'&&dlg.open) closeDetail(); });
     window.addEventListener('hashchange', openByHash);
@@ -504,6 +514,7 @@ def build_schools(coords, ordered_slugs, today) -> dict:
     <div class="dlg-bar"><button type="button" class="dlg-close" id="dClose" aria-label="닫기">✕</button></div>
     <div class="dlg-badges" id="dBadges"></div>
     <h2 class="dlg-name" id="dName"></h2>
+    <div class="dlg-tools"><button type="button" class="act-btn fav" id="dFav" aria-pressed="false">☆ 찜하기</button></div>
     <div class="dlg-section-t" id="dMealTitle" style="display:none">이번 주 급식 식단</div>
     <div id="dMeals" style="display:none"></div>
     <p class="dlg-note" id="dMealNote" style="display:none;margin-top:0;">* 요리명 옆 숫자는 알레르기 유발물질 번호입니다 (1 난류·2 우유·5 대두·6 밀·9 새우·10 돼지고기·15 닭고기·16 쇠고기 등).</p>
@@ -739,6 +750,9 @@ KIDS_JS = COMMON_JS + r"""
   var state={ q:"", est:"ALL", smart:{}, sort:"name" };
   var $ = function(s){ return document.querySelector(s); };
   var EST_CLS={ "공립":"k-elem", "사립":"k-kids", "국립":"k-spec" };
+  var FAV_TYPE = "kids";
+  function favSnap(it){ return { k:FAV_TYPE, id:it.i, name:it.n, cat:it.est||estGroup(it), type:"", meta:"학급 "+clTotal(it)+"개 · 정원 "+Number(it.prm||0).toLocaleString('ko-KR')+"명 · 원아 "+ppTotal(it).toLocaleString('ko-KR')+"명 · 충원율 "+fillRate(it)+"%", addr:it.a||"", phone:it.t||"", href:location.pathname+"#"+encodeURIComponent(it.i), label:(CFG.sido||"")+" "+(CFG.sigungu||"") }; }
+  function toggleFav(it){ if(window.AStore) AStore.toggleFav(favSnap(it)); }
   var listEl=$("#list"), moreEl=$("#more"), emptyEl=$("#empty"), skelEl=$("#skeleton"), countEl=$("#resultCount"), qEl=$("#q"), sortEl=$("#sort"), resetEl=$("#resetBtn"), afEl=$("#activeFilters");
   function estGroup(it){ var e=it.est||""; if(e.indexOf("국립")>=0) return "국립"; if(e.indexOf("공립")>=0) return "공립"; if(e.indexOf("사립")>=0) return "사립"; return "기타"; }
   function ppTotal(it){ return (it.pp||[]).reduce(function(a,b){return a+b;},0); }
@@ -763,11 +777,12 @@ KIDS_JS = COMMON_JS + r"""
   function card(it){
     var art=el('article','ac-card'); art.setAttribute('data-id', it.i);
     var main=el('button','ac-main'); main.type='button'; main.setAttribute('aria-label', it.n+' 상세 보기');
-    var top=el('div','ac-top');
-    top.appendChild(el('span','badge '+(EST_CLS[estGroup(it)]||'k-etc'), it.est||'유치원'));
+    var top=el('div','ac-top'), bd=el('div','ac-badges');
+    bd.appendChild(el('span','badge '+(EST_CLS[estGroup(it)]||'k-etc'), it.est||'유치원'));
     var ft=flags(it);
-    if(ft.indexOf('bus')>=0) top.appendChild(el('span','badge ghost','통학차량'));
-    if(ft.indexOf('aft')>=0) top.appendChild(el('span','badge ghost','방과후'));
+    if(ft.indexOf('bus')>=0) bd.appendChild(el('span','badge ghost','통학차량'));
+    if(ft.indexOf('aft')>=0) bd.appendChild(el('span','badge ghost','방과후'));
+    top.appendChild(bd);
     top.appendChild(el('span','ac-price', '정원 '+Number(it.prm||0).toLocaleString('ko-KR')+' · 원아 '+ppTotal(it).toLocaleString('ko-KR')));
     main.appendChild(top);
     main.appendChild(el('div','ac-name', it.n));
@@ -782,14 +797,18 @@ KIDS_JS = COMMON_JS + r"""
     main.appendChild(chips);
     main.addEventListener('click', function(){ openDetail(it); });
     art.appendChild(main);
-    var acts=el('div','ac-acts'), go=el('button','act-btn go','상세 →'); go.type='button'; go.addEventListener('click', function(){ openDetail(it); });
-    acts.appendChild(go); art.appendChild(acts);
+    var acts=el('div','ac-acts');
+    var favB=el('button','act-btn fav'); favB.type='button'; favB.setAttribute('data-fav-toggle', it.i); favB.setAttribute('data-fav-type', FAV_TYPE); favB.setAttribute('aria-pressed','false'); favB.textContent='☆ 찜';
+    favB.addEventListener('click', function(e){ e.stopPropagation(); toggleFav(it); });
+    var go=el('button','act-btn go','상세 →'); go.type='button'; go.addEventListener('click', function(){ openDetail(it); });
+    acts.appendChild(favB); acts.appendChild(go); art.appendChild(acts);
     return art;
   }
   function render(reset){ if(reset){ listEl.textContent=''; shown=0; }
     var frag=document.createDocumentFragment(), end=Math.min(shown+PAGE, VIEW.length);
     for(var i=shown;i<end;i++) frag.appendChild(card(VIEW[i]));
     listEl.appendChild(frag); shown=end;
+    if(window.AStore) AStore.syncFavButtons(listEl);
     if(shown<VIEW.length){ moreEl.style.display='block'; moreEl.textContent='더 보기 ('+(VIEW.length-shown).toLocaleString('ko-KR')+'곳 남음)'; } else moreEl.style.display='none';
     emptyEl.style.display=VIEW.length?'none':'flex'; }
   function chipStates(){ document.querySelectorAll('.fbtn').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-est')===state.est); });
@@ -816,11 +835,13 @@ KIDS_JS = COMMON_JS + r"""
     var tel=$('#dTel'); if(it.t){ tel.style.display='inline-flex'; tel.href='tel:'+it.t.replace(/[^\d+]/g,''); tel.textContent='📞 '+it.t; } else tel.style.display='none';
     var home=$('#dHome'); if(it.h){ home.style.display='inline-flex'; home.href=it.h; } else home.style.display='none';
     var qq=encodeURIComponent((it.n+' '+(it.a||'')).trim()); $('#dMapN').href='https://map.naver.com/p/search/'+qq; $('#dMapK').href='https://map.kakao.com/link/search/'+qq;
+    var dfav=$('#dFav'); if(dfav){ dfav.setAttribute('data-fav-toggle', it.i); dfav.setAttribute('data-fav-type', FAV_TYPE); dfav.setAttribute('data-fav-off','☆ 찜하기'); if(window.AStore) AStore.syncFavButtons(dlg); }
     if(dlg.showModal){ if(!dlg.open) dlg.showModal(); } else dlg.setAttribute('open','');
     try{ history.replaceState(null,'', location.pathname+location.search+'#'+encodeURIComponent(it.i)); }catch(e){}
   }
   function closeDetail(){ var dlg=$('#detail'); if(dlg.open) dlg.close(); try{ history.replaceState(null,'', location.pathname+location.search); }catch(e){} }
   function openByHash(){ var h=decodeURIComponent((location.hash||'').slice(1)); if(!h) return false; for(var i=0;i<ITEMS.length;i++) if(String(ITEMS[i].i)===h){ openDetail(ITEMS[i]); return true; } return false; }
+  window.AOpenDetailById=function(id){ for(var i=0;i<ITEMS.length;i++) if(String(ITEMS[i].i)===String(id)){ openDetail(ITEMS[i]); return true; } return false; };
   function wire(){
     qEl.addEventListener('input', function(){ state.q=qEl.value.trim(); apply(); });
     sortEl.addEventListener('change', function(){ state.sort=sortEl.value; apply(); });
@@ -829,6 +850,7 @@ KIDS_JS = COMMON_JS + r"""
     resetEl.addEventListener('click', function(){ state.q=''; state.est='ALL'; state.smart={}; state.sort='name'; qEl.value=''; apply(); });
     moreEl.addEventListener('click', function(){ render(false); });
     $('#dClose').addEventListener('click', closeDetail);
+    $('#dFav').addEventListener('click', function(){ if(cur) toggleFav(cur); });
     var dlg=$('#detail'); dlg.addEventListener('click', function(e){ if(e.target===dlg) closeDetail(); });
     document.addEventListener('keydown', function(e){ if(e.key==='Escape'&&dlg.open) closeDetail(); });
     window.addEventListener('hashchange', openByHash);
@@ -935,6 +957,7 @@ def build_kids(coords, ordered_slugs, today) -> dict:
     <div class="dlg-bar"><button type="button" class="dlg-close" id="dClose" aria-label="닫기">✕</button></div>
     <div class="dlg-badges" id="dBadges"></div>
     <h2 class="dlg-name" id="dName"></h2>
+    <div class="dlg-tools"><button type="button" class="act-btn fav" id="dFav" aria-pressed="false">☆ 찜하기</button></div>
     <div class="dlg-section-t">연령별 학급·원아 현황</div>
     <table class="tbl" id="dClass"></table>
     <div class="dlg-section-t">운영 현황</div>
@@ -1017,6 +1040,9 @@ LIB_JS = COMMON_JS + r"""
   var state={ q:"", type:"ALL", smart:{}, sort:"name" };
   var $ = function(s){ return document.querySelector(s); };
   var TYPE_CLS={ "공공도서관":"k-lib", "작은도서관":"k-elem", "어린이도서관":"k-kids" };
+  var FAV_TYPE = "library";
+  function favSnap(it){ return { k:FAV_TYPE, id:it.idx, name:it.n, cat:group(it.tp)||it.tp||"도서관", type:(it.tp&&it.tp!==group(it.tp))?it.tp:"", meta:"평일 "+(hours(it)||"-")+" · 열람석 "+Number(it.se||0).toLocaleString('ko-KR')+"석 · 장서 "+Number(it.bk||0).toLocaleString('ko-KR')+"권", addr:it.a||"", phone:it.t||"", href:location.pathname+"#"+encodeURIComponent(it.idx), label:(CFG.sido||"")+" "+(CFG.sigungu||"") }; }
+  function toggleFav(it){ if(window.AStore) AStore.toggleFav(favSnap(it)); }
   var listEl=$("#list"), moreEl=$("#more"), emptyEl=$("#empty"), skelEl=$("#skeleton"), countEl=$("#resultCount"), qEl=$("#q"), sortEl=$("#sort"), resetEl=$("#resetBtn"), afEl=$("#activeFilters");
   function group(t){ t=t||""; if(t.indexOf("공공")>=0) return "공공도서관"; if(t.indexOf("작은")>=0) return "작은도서관"; if(t.indexOf("어린이")>=0) return "어린이도서관"; return "기타"; }
   function hm(s){ if(!s) return ""; var m=/^(\d{1,2}):?(\d{2})?$/.exec(s); if(!m) return s; return (m[1].length<2?('0'+m[1]):m[1])+':'+(m[2]||'00'); }
@@ -1052,9 +1078,10 @@ LIB_JS = COMMON_JS + r"""
   function card(it){
     var art=el('article','ac-card'); art.setAttribute('data-id', it.idx);
     var main=el('button','ac-main'); main.type='button'; main.setAttribute('aria-label', it.n+' 상세 보기');
-    var top=el('div','ac-top');
-    top.appendChild(el('span','badge '+(TYPE_CLS[group(it.tp)]||'k-lib'), it.tp||'도서관'));
-    var st=status(it); top.appendChild(el('span','ic-status '+st.cls, st.txt));
+    var top=el('div','ac-top'), bd=el('div','ac-badges');
+    bd.appendChild(el('span','badge '+(TYPE_CLS[group(it.tp)]||'k-lib'), it.tp||'도서관'));
+    var st=status(it); bd.appendChild(el('span','ic-status '+st.cls, st.txt));
+    top.appendChild(bd);
     top.appendChild(el('span','ac-price', '열람석 '+Number(it.se||0).toLocaleString('ko-KR')+'석'));
     main.appendChild(top);
     main.appendChild(el('div','ac-name', it.n));
@@ -1064,6 +1091,9 @@ LIB_JS = COMMON_JS + r"""
     main.addEventListener('click', function(){ openDetail(it); });
     art.appendChild(main);
     var acts=el('div','ac-acts');
+    var favB=el('button','act-btn fav'); favB.type='button'; favB.setAttribute('data-fav-toggle', it.idx); favB.setAttribute('data-fav-type', FAV_TYPE); favB.setAttribute('aria-pressed','false'); favB.textContent='☆ 찜';
+    favB.addEventListener('click', function(e){ e.stopPropagation(); toggleFav(it); });
+    acts.appendChild(favB);
     if(it.t){ var tel=el('a','act-btn','📞 '+it.t); tel.href='tel:'+it.t.replace(/[^\d+]/g,''); acts.appendChild(tel); }
     var go=el('button','act-btn go','상세 →'); go.type='button'; go.addEventListener('click', function(){ openDetail(it); }); acts.appendChild(go);
     art.appendChild(acts);
@@ -1073,6 +1103,7 @@ LIB_JS = COMMON_JS + r"""
     var frag=document.createDocumentFragment(), end=Math.min(shown+PAGE, VIEW.length);
     for(var i=shown;i<end;i++) frag.appendChild(card(VIEW[i]));
     listEl.appendChild(frag); shown=end;
+    if(window.AStore) AStore.syncFavButtons(listEl);
     if(shown<VIEW.length){ moreEl.style.display='block'; moreEl.textContent='더 보기 ('+(VIEW.length-shown).toLocaleString('ko-KR')+'곳 남음)'; } else moreEl.style.display='none';
     emptyEl.style.display=VIEW.length?'none':'flex'; }
   function chipStates(){ document.querySelectorAll('.fbtn').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-type')===state.type); });
@@ -1097,11 +1128,13 @@ LIB_JS = COMMON_JS + r"""
     var tel=$('#dTel'); if(it.t){ tel.style.display='inline-flex'; tel.href='tel:'+it.t.replace(/[^\d+]/g,''); tel.textContent='📞 '+it.t; } else tel.style.display='none';
     var home=$('#dHome'); if(it.h){ home.style.display='inline-flex'; home.href=it.h; } else home.style.display='none';
     var qq=encodeURIComponent((it.n+' '+(it.a||'')).trim()); $('#dMapN').href='https://map.naver.com/p/search/'+qq; $('#dMapK').href='https://map.kakao.com/link/search/'+qq;
+    var dfav=$('#dFav'); if(dfav){ dfav.setAttribute('data-fav-toggle', it.idx); dfav.setAttribute('data-fav-type', FAV_TYPE); dfav.setAttribute('data-fav-off','☆ 찜하기'); if(window.AStore) AStore.syncFavButtons(dlg); }
     if(dlg.showModal){ if(!dlg.open) dlg.showModal(); } else dlg.setAttribute('open','');
     try{ history.replaceState(null,'', location.pathname+location.search+'#'+encodeURIComponent(it.idx)); }catch(e){}
   }
   function closeDetail(){ var dlg=$('#detail'); if(dlg.open) dlg.close(); try{ history.replaceState(null,'', location.pathname+location.search); }catch(e){} }
   function openByHash(){ var h=decodeURIComponent((location.hash||'').slice(1)); if(!h) return false; for(var i=0;i<ITEMS.length;i++) if(String(ITEMS[i].idx)===h){ openDetail(ITEMS[i]); return true; } return false; }
+  window.AOpenDetailById=function(id){ for(var i=0;i<ITEMS.length;i++) if(String(ITEMS[i].idx)===String(id)){ openDetail(ITEMS[i]); return true; } return false; };
   function wire(){
     qEl.addEventListener('input', function(){ state.q=qEl.value.trim(); apply(); });
     sortEl.addEventListener('change', function(){ state.sort=sortEl.value; apply(); });
@@ -1110,6 +1143,7 @@ LIB_JS = COMMON_JS + r"""
     resetEl.addEventListener('click', function(){ state.q=''; state.type='ALL'; state.smart={}; state.sort='name'; qEl.value=''; apply(); });
     moreEl.addEventListener('click', function(){ render(false); });
     $('#dClose').addEventListener('click', closeDetail);
+    $('#dFav').addEventListener('click', function(){ if(cur) toggleFav(cur); });
     var dlg=$('#detail'); dlg.addEventListener('click', function(e){ if(e.target===dlg) closeDetail(); });
     document.addEventListener('keydown', function(e){ if(e.key==='Escape'&&dlg.open) closeDetail(); });
     window.addEventListener('hashchange', openByHash);
@@ -1208,6 +1242,7 @@ def build_library(coords, ordered_slugs, today) -> dict:
     <div class="dlg-bar"><button type="button" class="dlg-close" id="dClose" aria-label="닫기">✕</button></div>
     <div class="dlg-badges" id="dBadges"></div>
     <h2 class="dlg-name" id="dName"></h2>
+    <div class="dlg-tools"><button type="button" class="act-btn fav" id="dFav" aria-pressed="false">☆ 찜하기</button></div>
     <div class="dlg-section-t">기본 정보</div>
     <table class="tbl" id="dInfo"></table>
     <div class="dlg-actions">
@@ -1285,8 +1320,11 @@ CARE_JS = COMMON_JS + r"""
   var $ = function(s){ return document.querySelector(s); };
   var KIND_CLS={ s:"k-sport", c:"k-child", t:"k-teen" };
   var KIND_NM={ s:"체육시설", c:"지역아동센터", t:"청소년수련시설" };
+  var FAV_TYPE = "care";
+  function favSnap(it){ var cat=KIND_NM[it.k]||"시설", typ=(it.k==="s"?(it.ft||""):(it.k==="c"?(it.op||""):(it.og||""))); return { k:FAV_TYPE, id:it.i, name:it.n, cat:cat, type:typ, meta:line(it), addr:it.a||"", phone:it.t||"", href:location.pathname+"#"+encodeURIComponent(it.i), label:(CFG.sido||"")+" "+(CFG.sigungu||"") }; }
+  function toggleFav(it){ if(window.AStore) AStore.toggleFav(favSnap(it)); }
   var listEl=$("#list"), moreEl=$("#more"), emptyEl=$("#empty"), skelEl=$("#skeleton"), countEl=$("#resultCount"), qEl=$("#q"), sortEl=$("#sort"), resetEl=$("#resetBtn"), afEl=$("#activeFilters");
-  function coords(){ var G=window.AGeo; if(G){ var c=G.coords(); if(c) return {lat:c.lat, lng:c.lng}; } if(CFG.lat&&CFG.lng) return {lat:CFG.lat, lng:CFG.lng}; return null; }
+  function coords(){var G=window.AGeo; if(G){ var c=G.coords(); if(c) return {lat:c.lat, lng:c.lng}; } if(CFG.lat&&CFG.lng) return {lat:CFG.lat, lng:CFG.lng}; return null; }
   function dist(it, c){ if(!c||!it.lat||!it.lng) return 1e9; var R=6371, r=Math.PI/180, dp=(it.lat-c.lat)*r, dl=(it.lng-c.lng)*r, a=Math.sin(dp/2)*Math.sin(dp/2)+Math.cos(c.lat*r)*Math.cos(it.lat*r)*Math.sin(dl/2)*Math.sin(dl/2); return 2*R*Math.asin(Math.sqrt(a)); }
   function hay(it){ return (it.n+" "+(it.a||"")+" "+(it.ft||"")+" "+(it.fc||"")+" "+(it.og||"")).toLowerCase(); }
   function match(it){
@@ -1303,12 +1341,13 @@ CARE_JS = COMMON_JS + r"""
   function card(it){
     var art=el('article','ac-card'); art.setAttribute('data-id', it.i);
     var main=el('button','ac-main'); main.type='button'; main.setAttribute('aria-label', it.n+' 상세 보기');
-    var top=el('div','ac-top');
-    top.appendChild(el('span','badge '+(KIND_CLS[it.k]||'k-etc'), KIND_NM[it.k]||'시설'));
-    if(it.k==="s"&&it.ft) top.appendChild(el('span','badge ghost', it.ft));
-    if(it.k==="s"&&it.gb) top.appendChild(el('span','badge ghost', it.gb));
-    if(it.k==="c"&&it.af!==undefined) top.appendChild(el('span','badge ghost', '돌봄'));
-    var c=coords(); if(c&&it.lat&&it.lng){ var dd=dist(it,c); if(dd<1e8) top.appendChild(el('span','ac-price', dd<1? (Math.round(dd*1000)+'m') : (dd.toFixed(1)+'km'))); }
+    var top=el('div','ac-top'), bd=el('div','ac-badges');
+    bd.appendChild(el('span','badge '+(KIND_CLS[it.k]||'k-etc'), KIND_NM[it.k]||'시설'));
+    if(it.k==="s"&&it.ft) bd.appendChild(el('span','badge ghost', it.ft));
+    if(it.k==="s"&&it.gb) bd.appendChild(el('span','badge ghost', it.gb));
+    if(it.k==="c"&&it.af!==undefined) bd.appendChild(el('span','badge ghost', '돌봄'));
+    top.appendChild(bd);
+    var c=coords(); if(c&&it.lat&&it.lng){ var dd=dist(it,c); if(dd<1e8) top.appendChild(el('span','ac-price dist', dd<1? (Math.round(dd*1000)+'m') : (dd.toFixed(1)+'km'))); }
     main.appendChild(top);
     main.appendChild(el('div','ac-name', it.n));
     main.appendChild(el('div','ac-meta', sub(it)));
@@ -1317,6 +1356,9 @@ CARE_JS = COMMON_JS + r"""
     main.addEventListener('click', function(){ openDetail(it); });
     art.appendChild(main);
     var acts=el('div','ac-acts');
+    var favB=el('button','act-btn fav'); favB.type='button'; favB.setAttribute('data-fav-toggle', it.i); favB.setAttribute('data-fav-type', FAV_TYPE); favB.setAttribute('aria-pressed','false'); favB.textContent='☆ 찜';
+    favB.addEventListener('click', function(e){ e.stopPropagation(); toggleFav(it); });
+    acts.appendChild(favB);
     if(it.t){ var tel=el('a','act-btn','📞 '+it.t); tel.href='tel:'+it.t.replace(/[^\d+]/g,''); acts.appendChild(tel); }
     var go=el('button','act-btn go','상세 →'); go.type='button'; go.addEventListener('click', function(){ openDetail(it); }); acts.appendChild(go);
     art.appendChild(acts);
@@ -1326,6 +1368,7 @@ CARE_JS = COMMON_JS + r"""
     var frag=document.createDocumentFragment(), end=Math.min(shown+PAGE, VIEW.length);
     for(var i=shown;i<end;i++) frag.appendChild(card(VIEW[i]));
     listEl.appendChild(frag); shown=end;
+    if(window.AStore) AStore.syncFavButtons(listEl);
     if(shown<VIEW.length){ moreEl.style.display='block'; moreEl.textContent='더 보기 ('+(VIEW.length-shown).toLocaleString('ko-KR')+'곳 남음)'; } else moreEl.style.display='none';
     emptyEl.style.display=VIEW.length?'none':'flex'; }
   function chipStates(){ document.querySelectorAll('.fbtn').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-kind')===state.kind); });
@@ -1345,11 +1388,13 @@ CARE_JS = COMMON_JS + r"""
     var info=$('#dInfo'); info.textContent=''; rows.forEach(function(r){ var tr=document.createElement('tr'); tr.appendChild(el('th','',r[0])); tr.appendChild(el('td','',String(r[1]))); info.appendChild(tr); });
     var tel=$('#dTel'); if(it.t){ tel.style.display='inline-flex'; tel.href='tel:'+it.t.replace(/[^\d+]/g,''); tel.textContent='📞 '+it.t; } else tel.style.display='none';
     var qq=encodeURIComponent((it.n+' '+(it.a||'')).trim()); $('#dMapN').href='https://map.naver.com/p/search/'+qq; $('#dMapK').href='https://map.kakao.com/link/search/'+qq;
+    var dfav=$('#dFav'); if(dfav){ dfav.setAttribute('data-fav-toggle', it.i); dfav.setAttribute('data-fav-type', FAV_TYPE); dfav.setAttribute('data-fav-off','☆ 찜하기'); if(window.AStore) AStore.syncFavButtons(dlg); }
     if(dlg.showModal){ if(!dlg.open) dlg.showModal(); } else dlg.setAttribute('open','');
     try{ history.replaceState(null,'', location.pathname+location.search+'#'+encodeURIComponent(it.i)); }catch(e){}
   }
   function closeDetail(){ var dlg=$('#detail'); if(dlg.open) dlg.close(); try{ history.replaceState(null,'', location.pathname+location.search); }catch(e){} }
   function openByHash(){ var h=decodeURIComponent((location.hash||'').slice(1)); if(!h) return false; for(var i=0;i<ITEMS.length;i++) if(String(ITEMS[i].i)===h){ openDetail(ITEMS[i]); return true; } return false; }
+  window.AOpenDetailById=function(id){ for(var i=0;i<ITEMS.length;i++) if(String(ITEMS[i].i)===String(id)){ openDetail(ITEMS[i]); return true; } return false; };
   function wire(){
     qEl.addEventListener('input', function(){ state.q=qEl.value.trim(); apply(); });
     sortEl.addEventListener('change', function(){ state.sort=sortEl.value; apply(); });
@@ -1358,6 +1403,7 @@ CARE_JS = COMMON_JS + r"""
     resetEl.addEventListener('click', function(){ state.q=''; state.kind='ALL'; state.ftype=''; state.sort='name'; qEl.value=''; apply(); });
     moreEl.addEventListener('click', function(){ render(false); });
     $('#dClose').addEventListener('click', closeDetail);
+    $('#dFav').addEventListener('click', function(){ if(cur) toggleFav(cur); });
     var dlg=$('#detail'); dlg.addEventListener('click', function(e){ if(e.target===dlg) closeDetail(); });
     document.addEventListener('keydown', function(e){ if(e.key==='Escape'&&dlg.open) closeDetail(); });
     window.addEventListener('hashchange', openByHash);
@@ -1472,6 +1518,7 @@ def build_care(coords, ordered_slugs, today) -> dict:
     <div class="dlg-bar"><button type="button" class="dlg-close" id="dClose" aria-label="닫기">✕</button></div>
     <div class="dlg-badges" id="dBadges"></div>
     <h2 class="dlg-name" id="dName"></h2>
+    <div class="dlg-tools"><button type="button" class="act-btn fav" id="dFav" aria-pressed="false">☆ 찜하기</button></div>
     <div class="dlg-section-t">기본 정보</div>
     <table class="tbl" id="dInfo"></table>
     <div class="dlg-actions">
