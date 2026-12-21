@@ -404,3 +404,35 @@ def test_safety_tab_contract():
     for t in ("schools", "kids", "care", "library", "care-sports"):
         tp = (DIST / t / "index.html").read_text(encoding="utf-8")
         assert 'class="ptabs"' in tp and 'href="/safety/"' in tp and "안전·놀이터" in tp, t
+
+
+def test_instant_list_on_location_hubs_and_home():
+    """내 위치 즉시 목록(AInstant) — 탭 허브·홈에서 한 번 더 누르지 않고 시·군·구 목록을 바로 렌더."""
+    js = (DIST / "js" / "instant.js").read_text(encoding="utf-8")
+    for k in ["AInstant", "instantList", "region-head", "location.pathname+\"#\"", "DOMParser", "idMap"]:
+        assert k in js, k
+    # 6개 탭 허브: 즉시 목록 컨테이너 + AInstant 바인딩 + 인덱스 경로, 히어로의 중복 탭 이동 버튼 제거
+    for tab, idx_path, near_name in [
+        ("schools", "/data/schools_index.json", "학교·급식·학사"),
+        ("kids", "/data/kids_index.json", "유치원"),
+        ("library", "/data/library_index.json", "도서관·열람실"),
+        ("care", "/data/dolbom_index.json", "돌봄·아동센터"),
+        ("safety", "/data/safety_index.json", "안전·스쿨존"),
+        ("care-sports", "/data/care_index.json", "체육·돌봄"),
+    ]:
+        idx = (DIST / tab / "index.html").read_text(encoding="utf-8")
+        assert 'id="instantList"' in idx and "AInstant.bind" in idx and idx_path in idx and near_name in idx, tab
+        assert "/js/instant.js?v=" in idx, tab
+        assert "탭</a>" not in idx, tab
+    # 홈(학원): 즉시 목록 + id 충돌(q→aiq) 회피
+    home = (DIST / "index.html").read_text(encoding="utf-8")
+    assert 'id="instantList"' in home and "AInstant.bind" in home and "idMap" in home and "aiq" in home
+    assert "/js/instant.js?v=" in home
+    # CSS: 즉시 목록 배너·숨김
+    css = (DIST / "css" / "site.css").read_text(encoding="utf-8")
+    for k in [".instant-wrap", ".instant-banner", ".instant-loading"]:
+        assert k in css, k
+    # 유치원·도서관: 내 위치 가까운 순 정렬 옵션(dist) 추가
+    for tab in ("kids", "library"):
+        page = (DIST / tab / "전라남도-목포시.html").read_text(encoding="utf-8")
+        assert 'value="dist"' in page, tab

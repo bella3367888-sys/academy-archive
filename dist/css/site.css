@@ -157,6 +157,17 @@ footer .ft-jp:hover{border-color:var(--forest-line);background:var(--forest-soft
 .nearlink.on{background:var(--forest);border-color:var(--forest);color:#fff}
 .nearlink.on span{color:rgba(255,255,255,.85)}
 .nearlink span{font-size:11.5px;font-weight:700;color:var(--forest-d)}
+.nearlink.goto{border-style:dashed;color:var(--forest-d);background:var(--forest-bg)}
+/* 내 위치 즉시 목록(AInstant) — 허브·홈에서 시·군·구 목록을 그 자리에서 펼침 */
+.instant-wrap{margin:10px 0 6px}
+.instant-wrap[hidden]{display:none}
+.instant-banner{border-color:#8CC3A5;background:linear-gradient(135deg,#E3F1E8,#FFFFFF)}
+.instant-banner .nmeta{font-size:12.5px;font-weight:700;color:var(--forest-d)}
+.instant-inner{display:flex;flex-direction:column;min-width:0}
+.instant-inner .controls{margin-top:10px}
+.instant-loading{display:flex;flex-direction:column;gap:9px;padding:4px 0}
+.instant-error{padding:16px;font-size:13px;line-height:1.6}
+.instant-error b{display:block;color:var(--ink);font-size:14px}
 .showcase{margin:22px 0 30px}
 .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .sec-head h2{margin:0 0 12px}

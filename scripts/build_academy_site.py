@@ -377,6 +377,17 @@ footer .ft-jp:hover{border-color:var(--forest-line);background:var(--forest-soft
 .nearlink.on{background:var(--forest);border-color:var(--forest);color:#fff}
 .nearlink.on span{color:rgba(255,255,255,.85)}
 .nearlink span{font-size:11.5px;font-weight:700;color:var(--forest-d)}
+.nearlink.goto{border-style:dashed;color:var(--forest-d);background:var(--forest-bg)}
+/* 내 위치 즉시 목록(AInstant) — 허브·홈에서 시·군·구 목록을 그 자리에서 펼침 */
+.instant-wrap{margin:10px 0 6px}
+.instant-wrap[hidden]{display:none}
+.instant-banner{border-color:#8CC3A5;background:linear-gradient(135deg,#E3F1E8,#FFFFFF)}
+.instant-banner .nmeta{font-size:12.5px;font-weight:700;color:var(--forest-d)}
+.instant-inner{display:flex;flex-direction:column;min-width:0}
+.instant-inner .controls{margin-top:10px}
+.instant-loading{display:flex;flex-direction:column;gap:9px;padding:4px 0}
+.instant-error{padding:16px;font-size:13px;line-height:1.6}
+.instant-error b{display:block;color:var(--ink);font-size:14px}
 .showcase{margin:22px 0 30px}
 .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .sec-head h2{margin:0 0 12px}
@@ -770,7 +781,7 @@ def head_html(title: str, desc: str, canonical: str, json_ld: str = "", robots: 
 <meta property="og:type" content="website"><meta property="og:site_name" content="{BRAND_NAME}">
 <meta property="og:image" content="{ogimg}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/png"><meta property="og:image:alt" content="{E(OG_IMAGE_ALT)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{E(title)}"><meta name="twitter:description" content="{E(desc)}"><meta name="twitter:image" content="{ogimg}"><meta name="twitter:image:alt" content="{E(OG_IMAGE_ALT)}">
-{font}{ads}{json_ld}<link rel="stylesheet" href="/css/site.css?v={CSS_VERSION}"><script src="/js/search.js?v={JS_VERSION}"></script><script src="/js/app.js?v={JS_VERSION}"></script></head><body>"""
+{font}{ads}{json_ld}<link rel="stylesheet" href="/css/site.css?v={CSS_VERSION}"><script src="/js/search.js?v={JS_VERSION}"></script><script src="/js/app.js?v={JS_VERSION}"></script><script src="/js/instant.js?v={JS_VERSION}"></script></head><body>"""
 
 
 def top_html(crumbs: list[tuple[str, str]], active: str = "academy", loc_region: str = "", today: str = "",
@@ -1162,24 +1173,28 @@ HOME_JS = r"""
     if (!t) { dd.style.display = "none"; dd.innerHTML = ""; inp.setAttribute("aria-expanded", "false"); return; }
     dd.innerHTML = t; act = -1; dd.style.display = "block"; inp.setAttribute("aria-expanded", "true");
   }
-  function drawNear() {
-    if (!nearEl) return;
-    var gs = G ? G.state() : null;
-    var a = (G && gs && gs.coords && gs.mode === "near") ? G.active() : null;
-    if (!a) { nearEl.hidden = true; nearEl.innerHTML = ""; return; }
-    var info = MPS && MPS.regionBySlug ? MPS.regionBySlug(a.primary.slug) : null;
-    var sg = a.primary.sigungu;
-    var subs = ["수학", "영어", "피아노", "미술", "코딩"].map(function (k) {
-      var c = info && MPS.kwCount ? MPS.kwCount(k, info.idx) : 0;
-      if (!c) return "";
-      return '<a class="nearlink" href="/region/' + a.primary.slug + '.html?q=' + encodeURIComponent(k) + '">' + k + ' <span>' + c.toLocaleString("ko-KR") + '곳</span></a>';
-    }).join("");
-    var near = a.picks.slice(1).map(function (p) {
-      return '<a class="nearlink" href="/region/' + p.slug + '.html">' + p.sigungu + ' <span>' + (p.n || 0).toLocaleString("ko-KR") + '곳</span></a>';
-    }).join("");
-    nearEl.innerHTML = '<div class="nearcard"><div class="nearcard-h">📍 내 위치 기준 · <b>' + sg + '</b> <span>가까운 순 · ' + a.primary.d.toFixed(1) + 'km</span></div>' +
-      '<div class="nearlinks"><a class="nearlink on" href="/region/' + a.primary.slug + '.html"><b>' + sg + ' 좋은학원</b> <span>' + (a.primary.n || 0).toLocaleString("ko-KR") + '곳 →</span></a>' + subs + near + '</div></div>';
-    nearEl.hidden = false;
+  function startInstant() {
+    if (!window.AInstant) return;
+    window.AInstant.bind({
+      index: "/data/search_index.json", base: "/region/", name: "학원·교습소", label: "좋은학원",
+      skip: ["region-head", "kpis", "chartcard"],
+      idMap: { q: "aiq" },
+      banner: function (p, row, a, n0) {
+        var info = MPS && MPS.regionBySlug ? MPS.regionBySlug(p.slug) : null;
+        var sg = p.sigungu;
+        var subs = ["수학", "영어", "피아노", "미술", "코딩"].map(function (k) {
+          var c = info && MPS.kwCount ? MPS.kwCount(k, info.idx) : 0;
+          if (!c) return "";
+          return '<a class="nearlink" href="/region/' + p.slug + '.html?q=' + encodeURIComponent(k) + '">' + k + ' <span>' + c.toLocaleString("ko-KR") + '곳</span></a>';
+        }).join("");
+        var near = a.picks.slice(1).map(function (q) {
+          return '<a class="nearlink" href="/region/' + q.slug + '.html">' + q.sigungu + ' <span>' + (q.n || 0).toLocaleString("ko-KR") + '곳</span></a>';
+        }).join("");
+        var links = '<a class="nearlink on" href="/region/' + p.slug + '.html"><b>' + sg + ' 좋은학원</b> <span>' + n0.toLocaleString("ko-KR") + '곳 →</span></a>' + subs + near +
+          '<a class="nearlink goto" href="#regions">다른 시·군·구 선택 ↓</a>';
+        return '<div class="nearcard instant-banner"><div class="nearcard-h">📍 내 위치 기준 · <b>' + sg + ' 학원·교습소</b> <span class="nmeta">' + n0.toLocaleString("ko-KR") + '곳 · 가까운 순 · ' + p.d.toFixed(1) + 'km</span></div><div class="nearlinks">' + links + '</div></div>';
+      }
+    });
   }
   function uniShow(q) {
     var a = '';
@@ -1199,7 +1214,7 @@ HOME_JS = r"""
   function show() {
     var q = inp.value.trim();
     if (!MPS) { open(""); return; }
-    if (!q) { Promise.all([MPS.load(), window.AHub ? window.AHub.load() : Promise.resolve()]).then(function () { if (!inp.value.trim()) { open(MPS.suggest() + (window.AHub ? '<div class="syn-sep"></div>' + window.AHub.suggest() : '')); drawNear(); } }); return; }
+    if (!q) { Promise.all([MPS.load(), window.AHub ? window.AHub.load() : Promise.resolve()]).then(function () { if (!inp.value.trim()) { open(MPS.suggest() + (window.AHub ? '<div class="syn-sep"></div>' + window.AHub.suggest() : '')); } }); return; }
     uniShow(q);
   }
   function mark(delta) {
@@ -1220,7 +1235,7 @@ HOME_JS = r"""
     else if (e.key === "Escape") { open(""); }
   });
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-q]")) return; if (!inp.contains(e.target) && !dd.contains(e.target)) open(""); });
-  window.addEventListener("ageo", function () { if (MPS && MPS.load) MPS.load().then(drawNear); if (dd.style.display === "block") show(); });
+  window.addEventListener("ageo", function () { if (dd.style.display === "block") show(); });
   document.querySelectorAll("[data-q]").forEach(function (b) {
     b.addEventListener("click", function (e) {
       e.preventDefault(); inp.value = b.getAttribute("data-q");
@@ -1252,7 +1267,7 @@ HOME_JS = r"""
     inp.value = pq;
     MPS && MPS.load().then(function () { show(); });
   }
-  if (MPS) MPS.load().then(drawNear);
+  if (MPS && MPS.load) MPS.load().then(startInstant); else startInstant();
 })();
 """
 
@@ -1514,9 +1529,11 @@ def main():
     CSS_VERSION = hashlib.sha256(css_text.encode()).hexdigest()[:10]
     search_js = (ROOT / "scripts" / "search.js").read_text(encoding="utf-8")
     app_js = (ROOT / "scripts" / "app.js").read_text(encoding="utf-8")
+    instant_js = (ROOT / "scripts" / "instant.js").read_text(encoding="utf-8")
     (JS_DIR / "search.js").write_text(search_js, encoding="utf-8")
     (JS_DIR / "app.js").write_text(app_js, encoding="utf-8")
-    JS_VERSION = hashlib.sha256((search_js + app_js).encode()).hexdigest()[:10]
+    (JS_DIR / "instant.js").write_text(instant_js, encoding="utf-8")
+    JS_VERSION = hashlib.sha256((search_js + app_js + instant_js).encode()).hexdigest()[:10]
 
     items = load_data()
     coords = load_coords()
@@ -1728,6 +1745,7 @@ def main():
   {quick_stats}
 </section>
 <section class="nearhome-wrap" id="nearHome" aria-live="polite" hidden></section>
+<section class="instant-wrap" id="instantList" aria-live="polite" hidden aria-label="내 위치 기준 가까운 학원 목록"></section>
 {subject_html}
 {extra_cards}
 {ad_slot("Google AdSense 광고 영역 (메인)")}

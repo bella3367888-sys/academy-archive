@@ -1134,8 +1134,7 @@ def _schools_index_page(reg_rows, stats, ordered_slugs, coords, today, total, up
             f'<div class="quick-stats num" aria-label="전국 학교 통계">'
             f'<span>전국 학교 <b>{total:,}</b>곳</span><span>초 · 중 · 고 <b>{kinds.get("초등학교", 0):,} · {kinds.get("중학교", 0):,} · {kinds.get("고등학교", 0):,}</b></span>'
             f'<span>급식 식단 <b>{with_meal:,}</b>곳</span><span>학사일정 <b>{total:,}</b>곳</span><span>학급 편성 <b>{with_cls:,}</b>곳</span><span>시간표 <b>{with_tt:,}</b>곳</span><span>학교알리미 공시 <b>{with_si:,}</b>곳</span></div>'
-            f'<div class="tab-cta"><a href="/schools/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 학교 보기</a>'
-            f'<a href="/">🎓 학원·교습비 탭</a><a href="/care/">🧸 돌봄·아동센터 탭</a><a href="/kids/">🌱 유치원 탭</a><a href="/library/">📚 도서관 탭</a></div>')
+            f'<div class="tab-cta"><a href="/schools/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 학교 보기</a></div>')
     body_extra = f'{up_html}{base.ad_slot("Google AdSense 광고 영역 (학교 메인)")}'
     faq = [
         ("급식 식단은 어디까지 볼 수 있나요?",
@@ -1170,24 +1169,12 @@ def _schools_index_page(reg_rows, stats, ordered_slugs, coords, today, total, up
 
 
 def _index_page(tab_key, tab_name, basepath, label, hero_html, body_extra, counts, ordered_slugs, coords,
-                fn_count, today, faq, sources, index_path, title, desc):
-    cfg = json.dumps({"index": index_path, "base": basepath, "label": label}, ensure_ascii=False)
+                fn_count, today, faq, sources, index_path, title, desc, near_name=None):
+    cfg = json.dumps({"index": index_path, "base": basepath, "name": near_name or tab_name, "label": label,
+                      "skip": ["region-head", "kpis"]}, ensure_ascii=False)
     near_js = (r"""
 <script>(function(){
-  var CFG=__CFG__; var el=document.getElementById('nearHome'); if(!el) return;
-  function draw(){ var G=window.AGeo; if(!G) return; var gs=G.state(); var a=(gs.coords&&gs.mode==='near')?G.active():null;
-    if(!a){ el.hidden=true; el.innerHTML=''; return; }
-    fetch(CFG.index).then(function(r){return r.json();}).then(function(d){
-      var by={}; (d.regions||[]).forEach(function(r){ by[r.slug]=r; });
-      var p=a.primary; var n0=(by[p.slug]?by[p.slug].n:0);
-      var links='<a class="nearlink on" href="'+CFG.base+p.slug+'.html"><b>'+esc(p.sigungu)+' '+esc(CFG.label)+'</b> <span>'+n0.toLocaleString('ko-KR')+'곳 →</span></a>';
-      a.picks.slice(1).forEach(function(q){ var nq=(by[q.slug]?by[q.slug].n:0); links+='<a class="nearlink" href="'+CFG.base+q.slug+'.html">'+esc(q.sigungu)+' <span>'+nq.toLocaleString('ko-KR')+'곳</span></a>'; });
-      el.innerHTML='<div class="nearcard"><div class="nearcard-h">📍 내 위치 기준 · <b>'+esc(p.sigungu)+'</b> <span>가까운 순 · '+p.d.toFixed(1)+'km</span></div><div class="nearlinks">'+links+'</div></div>';
-      el.hidden=false;
-    }).catch(function(){});
-  }
-  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
-  window.addEventListener('ageo', draw); draw();
+  if (window.AInstant) window.AInstant.bind(__CFG__);
 })();</script>
 """).replace("__CFG__", cfg)
     faq_blocks = "".join(f'<details{" open" if i == 0 else ""}><summary>{E(q)}</summary><div class="faq-a">{a}</div></details>' for i, (q, a) in enumerate(faq))
@@ -1200,6 +1187,7 @@ def _index_page(tab_key, tab_name, basepath, label, hero_html, body_extra, count
 {hero_html}
 </section>
 <section class="nearhome-wrap" id="nearHome" aria-live="polite" hidden></section>
+<section class="instant-wrap" id="instantList" aria-live="polite" hidden aria-label="내 위치 기준 가까운 목록"></section>
 {body_extra}
 <div class="sec-head" id="regions"><h2>전국 시·군·구 {E(tab_name)} 찾기</h2><span class="sub">총 235개 지역 · 지역명으로 바로 걸러 보세요</span></div>
 <div class="tools"><div class="rfilter"><span class="bs-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span>
@@ -1299,6 +1287,8 @@ KIDS_JS = COMMON_JS + r"""
   function toggleFav(it){ if(window.AStore) AStore.toggleFav(favSnap(it)); }
   var listEl=$("#list"), moreEl=$("#more"), emptyEl=$("#empty"), skelEl=$("#skeleton"), countEl=$("#resultCount"), qEl=$("#q"), sortEl=$("#sort"), resetEl=$("#resetBtn"), afEl=$("#activeFilters");
   function estGroup(it){ var e=it.est||""; if(e.indexOf("국립")>=0) return "국립"; if(e.indexOf("공립")>=0) return "공립"; if(e.indexOf("사립")>=0) return "사립"; return "기타"; }
+  function coords(){ var G=window.AGeo; if(G){ var c=G.coords(); if(c) return {lat:c.lat, lng:c.lng}; } return null; }
+  function dist(it, c){ if(!c||!it.lat||!it.lng) return 1e9; var R=6371, r=Math.PI/180, dp=(it.lat-c.lat)*r, dl=(it.lng-c.lng)*r, a=Math.sin(dp/2)*Math.sin(dp/2)+Math.cos(c.lat*r)*Math.cos(it.lat*r)*Math.sin(dl/2)*Math.sin(dl/2); return 2*R*Math.asin(Math.sqrt(a)); }
   function ppTotal(it){ return (it.pp||[]).reduce(function(a,b){return a+b;},0); }
   function clTotal(it){ return (it.cl||[]).reduce(function(a,b){return a+b;},0); }
   function fillRate(it){ var p=ppTotal(it), c=it.prm||0; return c? Math.round(p/c*100):0; }
@@ -1313,7 +1303,8 @@ KIDS_JS = COMMON_JS + r"""
     if(state.q){ var ks=state.q.toLowerCase().split(/\s+/).filter(Boolean); for(var i=0;i<ks.length;i++) if(it._hay.indexOf(ks[i])<0) return false; }
     return true;
   }
-  function sortList(arr){ var s=state.sort; return arr.sort(function(x,y){
+  function sortList(arr){ var s=state.sort; var c=(s==="dist")?coords():null; if(s==="dist" && !c) s="name"; return arr.sort(function(x,y){
+    if(s==="dist") return dist(x,c)-dist(y,c)||x.n.localeCompare(y.n,'ko');
     if(s==="cap") return (y.prm||0)-(x.prm||0)||x.n.localeCompare(y.n,'ko');
     if(s==="pp") return ppTotal(y)-ppTotal(x)||x.n.localeCompare(y.n,'ko');
     if(s==="fill") return fillRate(y)-fillRate(x)||x.n.localeCompare(y.n,'ko');
@@ -1479,7 +1470,7 @@ def build_kids(coords, ordered_slugs, today) -> dict:
     <input id="q" type="search" placeholder="유치원명·동네 검색 (예: 예쁜유치원, 병설)" autocomplete="off" aria-label="유치원명·동네 검색">
     <button type="button" class="bs-clear" data-clear="q" aria-label="검색어 지우기">×</button></div>
   <div class="ctl-row">
-    <select id="sort" aria-label="정렬"><option value="name">이름순</option><option value="cap">정원 많은순</option><option value="pp">원아 많은순</option><option value="fill">충원율 높은순</option></select>
+    <select id="sort" aria-label="정렬"><option value="name">이름순</option><option value="dist">📍 내 위치 가까운 순</option><option value="cap">정원 많은순</option><option value="pp">원아 많은순</option><option value="fill">충원율 높은순</option></select>
     <button type="button" class="creset" id="resetBtn" hidden>필터 초기화</button>
   </div>
   <div class="chiprow" role="group" aria-label="설립유형 필터"><span class="chip-l">설립유형</span>{''.join(est_btns)}</div>
@@ -1568,7 +1559,7 @@ def build_kids(coords, ordered_slugs, today) -> dict:
             f'<p class="lead">전국 <b class="num">{len(rows):,}곳</b> 유치원의 설립유형(공립·사립·병설·단설), 학급·정원·원아 수, 통학차량·방과후 과정·급식·교직원 현황을 시·군·구별로 비교하세요. 내 위치 기준 가까운 순으로 찾을 수 있습니다.</p>'
             f'<div class="quick-stats num"><span>전국 유치원 <b>{len(rows):,}</b>곳</span><span>공립 <b>{est_all.get("공립", 0):,}</b> · 사립 <b>{est_all.get("사립", 0):,}</b></span>'
             f'<span>인가정원 <b>{prm_all:,}</b>명 · 원아 <b>{pp_all:,}</b>명</span><span>통학차량 <b>{bus_all:,}</b>곳 · 방과후 <b>{aft_all:,}</b>곳</span></div>'
-            f'<div class="tab-cta"><a href="/kids/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 유치원 보기</a><a href="/schools/">🏫 학교·급식·학사 탭</a><a href="/care/">🧸 돌봄·아동센터 탭</a><a href="/">🎓 학원·교습비 탭</a><a href="/library/">📚 도서관 탭</a></div>')
+            f'<div class="tab-cta"><a href="/kids/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 유치원 보기</a></div>')
     faq = [
         ("유치원 정보는 어디서 가져오나요?", "<p>교육부 유치원알리미(e-childschoolinfo.moe.go.kr)가 공개하는 <b>유치원 공시정보 Open API</b>에서 기본현황·통학차량·방과후 과정·교직원·급식 운영 현황을 받아 정리했습니다.</p>"),
         ("공립(병설)과 공립(단설)은 무엇이 다른가요?", "<p><b>단설</b>은 유치원 단독 시설, <b>병설</b>은 초등학교에 함께 설치된 공립유치원입니다. 병설유치원은 초등학교의 급식·시설을 함께 쓰는 경우가 많습니다.</p>"),
@@ -1632,10 +1623,13 @@ LIB_JS = COMMON_JS + r"""
     if(state.q){ var ks=state.q.toLowerCase().split(/\s+/).filter(Boolean); for(var i=0;i<ks.length;i++) if(it._hay.indexOf(ks[i])<0) return false; }
     return true;
   }
-  function sortList(arr){ var s=state.sort; return arr.sort(function(x,y){
+  function sortList(arr){ var s=state.sort; var c=(s==="dist")?coords():null; if(s==="dist" && !c) s="name"; return arr.sort(function(x,y){
+    if(s==="dist") return dist(x,c)-dist(y,c)||x.n.localeCompare(y.n,'ko');
     if(s==="seat") return (y.se||0)-(x.se||0)||x.n.localeCompare(y.n,'ko');
     if(s==="book") return (y.bk||0)-(x.bk||0)||x.n.localeCompare(y.n,'ko');
     return x.n.localeCompare(y.n,'ko'); }); }
+  function coords(){ var G=window.AGeo; if(G){ var c=G.coords(); if(c) return {lat:c.lat, lng:c.lng}; } return null; }
+  function dist(it, c){ if(!c||!it.lat||!it.lng) return 1e9; var R=6371, r=Math.PI/180, dp=(it.lat-c.lat)*r, dl=(it.lng-c.lng)*r, a=Math.sin(dp/2)*Math.sin(dp/2)+Math.cos(c.lat*r)*Math.cos(it.lat*r)*Math.sin(dl/2)*Math.sin(dl/2); return 2*R*Math.asin(Math.sqrt(a)); }
   function card(it){
     var art=el('article','ac-card'); art.setAttribute('data-id', it.idx);
     var main=el('button','ac-main'); main.type='button'; main.setAttribute('aria-label', it.n+' 상세 보기');
@@ -1770,7 +1764,7 @@ def build_library(coords, ordered_slugs, today) -> dict:
     <input id="q" type="search" placeholder="도서관명·동네 검색 (예: 목포, 작은도서관)" autocomplete="off" aria-label="도서관명·동네 검색">
     <button type="button" class="bs-clear" data-clear="q" aria-label="검색어 지우기">×</button></div>
   <div class="ctl-row">
-    <select id="sort" aria-label="정렬"><option value="name">이름순</option><option value="seat">열람석 많은순</option><option value="book">장서 많은순</option></select>
+    <select id="sort" aria-label="정렬"><option value="name">이름순</option><option value="dist">📍 내 위치 가까운 순</option><option value="seat">열람석 많은순</option><option value="book">장서 많은순</option></select>
     <button type="button" class="creset" id="resetBtn" hidden>필터 초기화</button>
   </div>
   <div class="chiprow" role="group" aria-label="도서관 유형 필터"><span class="chip-l">유형</span>{''.join(type_btns)}</div>
@@ -1847,7 +1841,7 @@ def build_library(coords, ordered_slugs, today) -> dict:
             f'<p class="lead">전국 <b class="num">{len(rows):,}곳</b> 공공·작은·어린이도서관의 평일·토요일·공휴일 운영시간, 휴관일, 열람좌석 수, 장서 수, 대출 규정을 시·군·구별로 확인하세요. 시험기간 열람실 찾기에 좋습니다.</p>'
             f'<div class="quick-stats num"><span>전국 도서관 <b>{len(rows):,}</b>곳</span><span>공공 <b>{g_all.get("공공도서관", 0):,}</b> · 작은 <b>{g_all.get("작은도서관", 0):,}</b> · 어린이 <b>{g_all.get("어린이도서관", 0):,}</b></span>'
             f'<span>열람좌석 <b>{seats_all:,}</b>석</span><span>장서 <b>{books_all:,}</b>권</span></div>'
-            f'<div class="tab-cta"><a href="/library/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 도서관 보기</a><a href="/schools/">🏫 학교·급식·학사 탭</a><a href="/care/">🧸 돌봄·아동센터 탭</a><a href="/kids/">🌱 유치원 탭</a></div>')
+            f'<div class="tab-cta"><a href="/library/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 도서관 보기</a></div>')
     faq = [
         ("열람실 좌석이 많은 도서관은 어디서 찾나요?", "<p>지역 페이지의 정렬을 <b>열람석 많은순</b>으로 바꾸면 열람좌석이 많은 도서관부터 볼 수 있습니다. 카드의 열람석 수·평일 운영시간을 함께 확인하세요.</p>"),
         ("공공도서관과 작은도서관은 어떻게 다른가요?", "<p><b>공공도서관</b>은 지방자치단체가 운영하는 도서관으로 장서·열람석이 많고, <b>작은도서관</b>은 주민·단체가 운영하는 소규모 도서관입니다.</p>"),
@@ -2119,7 +2113,7 @@ def build_care(coords, ordered_slugs, today) -> dict:
             f'<p class="lead">전국 정상운영 체육시설 <b class="num">{len(sports):,}곳</b>(태권도·수영·당구장·헬스·골프 등), 지역아동센터 <b class="num">{len(child):,}곳</b>, 청소년수련시설 <b class="num">{len(teen):,}곳</b>을 시·군·구별로 찾아보세요. 내 위치 기준 가까운 순 정렬을 지원합니다.</p>'
             f'<div class="quick-stats num"><span>체육시설 <b>{len(sports):,}</b>곳</span><span>지역아동센터 <b>{len(child):,}</b>곳</span><span>청소년수련시설 <b>{len(teen):,}</b>곳</span>'
             f'<span>태권도 <b>{ft_all.get("태권도", 0):,}</b> · 당구장 <b>{ft_all.get("당구장", 0):,}</b> · 체력단련장 <b>{ft_all.get("체력단련장", 0):,}</b></span></div>'
-            f'<div class="tab-cta"><a href="/care-sports/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 체육·돌봄 보기</a><a href="/care/{base.region_slug("전라남도", "목포시")}.html">🧸 돌봄·아동센터 전용 탭</a><a href="/schools/">🏫 학교·급식·학사 탭</a><a href="/kids/">🌱 유치원 탭</a><a href="/library/">📚 도서관 탭</a></div>')
+            f'<div class="tab-cta"><a href="/care-sports/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 체육·돌봄 보기</a></div>')
     faq = [
         ("체육시설에는 어떤 곳이 있나요?", f"<p>태권도·합기도·권투 같은 체육도장, 수영·헬스(체력단련장)·당구장·골프연습장·스크린골프·축구장·간이운동장 등이 포함됩니다. 폐업 시설은 빼고 <b>정상운영</b> 시설만 담았습니다.</p>"),
         ("내 위치에서 가까운 순으로 보려면?", "<p>페이지의 정렬을 <b>📍 내 위치 가까운 순</b>으로 바꾸면 됩니다. 브라우저 위치 권한을 허용했다면 현재 좌표 기준 거리, 허용하지 않았다면 시·군·구 중심 좌표 기준으로 정렬합니다.</p>"),
@@ -2497,7 +2491,6 @@ def build_dolbom(coords, ordered_slugs, today) -> dict:
             f'<span>공동육아나눔터 <b>{totals["g"]:,}</b>곳</span><span>아이돌봄서비스 <b>{totals["p"]:,}</b>곳</span>'
             f'<span>틈새돌봄 <b>{totals["h"]:,}</b>곳</span><span>청소년수련시설 <b>{totals["t"]:,}</b>곳</span></div>'
             f'<div class="tab-cta"><a href="/care/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 돌봄·아동센터 보기</a>'
-            f'<a href="/schools/">🏫 학교·급식·학사 탭</a><a href="/kids/">🌱 유치원 탭</a><a href="/library/">📚 도서관 탭</a>'
             f'<a href="/care-sports/">⚽ 체육시설 보기</a></div>')
     faq = [
         ("돌봄·아동센터 탭에는 어떤 기관이 있나요?",
@@ -2840,8 +2833,7 @@ def build_safety(coords, ordered_slugs, today) -> dict:
             f'<span>어린이보호구역 <b>{total_z:,}</b>곳</span><span>CCTV 설치 <b>{total_cctv:,}</b>곳 ({rate_all:.0f}%)</span>'
             f'<span>CCTV <b>{total_cn:,}</b>대</span><span>초등학교 <b>{kinds_all["elem"]:,}</b> · 유치원 <b>{kinds_all["kids"]:,}</b> · 어린이집 <b>{kinds_all["day"]:,}</b></span>'
             f'<span>특수학교 <b>{kinds_all["spec"]:,}</b>곳</span></div>'
-            f'<div class="tab-cta"><a href="/safety/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 어린이보호구역 보기</a>'
-            f'<a href="/schools/">🏫 학교·급식·학사 탭</a><a href="/kids/">🌱 유치원 탭</a><a href="/care/">🧸 돌봄·아동센터 탭</a></div>')
+            f'<div class="tab-cta"><a href="/safety/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 어린이보호구역 보기</a></div>')
     faq = [
         ("어린이보호구역(스쿨존) 데이터는 어디서 가져오나요?",
          "<p>공공데이터포털의 <b>전국어린이보호구역표준데이터</b>(지방자치단체 제공)를 받아 정리했습니다. 대상시설명·시설종류·도로명주소·위경도·관할경찰서·CCTV 설치여부·설치대수·보호구역 도로폭·기준일자를 담고 있습니다.</p>"),
@@ -2867,6 +2859,7 @@ def build_safety(coords, ordered_slugs, today) -> dict:
         index_path="/data/safety_index.json",
         title=f"안전·놀이터 | {BRAND}",
         desc=f"전국 어린이보호구역(스쿨존) {total_z:,}곳의 CCTV 설치 여부·대수, 관할경찰서, 보호구역 도로폭, 위치 좌표를 시·군·구별로. 학교·유치원 카드의 🚸 안전 배지와 연동.",
+        near_name="안전·스쿨존",
     )
     (SAFETY_DIR / "index.html").write_text(html_text, encoding="utf-8")
     return {"stats": stats, "reg_rows": reg_rows, "totals": {"z": total_z, "cctv": total_cctv, "cn": total_cn, "p": total_p}}
