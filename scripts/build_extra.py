@@ -589,7 +589,7 @@ def _schools_index_page(reg_rows, stats, ordered_slugs, coords, today, total, up
     if upcoming:
         items = "".join(
             f'<div class="sched-item major"><span class="sd">{_md(x["d"])}({_dow(x["d"])})</span>'
-            f'<span class="sn">{E(x["n"])} <a href="/schools/{x["slug"]}.html?q={E(x["school"])}" style="color:var(--forest-d);font-weight:700;">{E(x["school"])}</a></span></div>'
+            f'<span class="sn">{E(x["n"])} <span class="sg">·</span> <a href="/schools/{x["slug"]}.html?q={E(x["school"])}" style="color:var(--forest-d);font-weight:700;text-decoration:underline;text-underline-offset:2px;">{E(x["school"])}</a></span></div>'
             for x in upcoming)
         up_html = (f'<section style="margin:8px 0 18px"><div class="sec-head"><h2>다가오는 학사일정 <span class="h2-sub">앞으로 2주 · 방학식·시험·개학 등</span></h2>'
                    f'<span class="sub">전국 {len(schools):,}교 기준</span></div><div class="sched-list">{items}</div></section>')
