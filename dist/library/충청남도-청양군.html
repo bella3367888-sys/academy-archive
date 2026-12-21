@@ -17,12 +17,13 @@
 const L=()=>[...d.querySelectorAll('a')];
 function open(t){if(!t){d.style.display='none';i.setAttribute('aria-expanded','false');return}d.innerHTML=t;act=-1;d.style.display='block';i.setAttribute('aria-expanded','true')}
 function mark(){const ls=L();if(!ls.length){act=-1;return}act=(act+ls.length)%ls.length;ls.forEach((a,k)=>a.classList.toggle('act',k===act));try{ls[act].scrollIntoView({block:'nearest'})}catch(e){}}
-function uni(q,mx,smx){return Promise.all([window.ASearch?window.ASearch.load():Promise.resolve(),window.AHub?window.AHub.load():Promise.resolve()]).then(function(){
- var a=window.ASearch?window.ASearch.results(q,mx):''; var b=window.AHub?window.AHub.results(q,smx):'';
- if(!a||a.indexOf('검색 결과가 없습니다')>=0) a='';
- if(b) return (a?a+'<div class="syn-sep"></div>':'')+b;
- if(a) return a;
- return '<div class="empty"><span class="empty-ic" aria-hidden="true">🔍</span><b>검색 결과가 없습니다</b><small>지역·학교·학원·도서관 이름이나 과목을 적어 보세요. 예) 목포 수학, 목포고, 태권도</small></div>'+(window.ASearch?window.ASearch.suggest():'');});}
+function uni(q,mx,smx){var a='';var p1=window.ASearch?window.ASearch.load().then(function(){ a=window.ASearch.results(q,mx)||''; if(a.indexOf('검색 결과가 없습니다')>=0) a=''; if(a&&q===i.value.trim()) open(a); }):Promise.resolve();
+ var p2=window.AHub?window.AHub.load():Promise.resolve();
+ return Promise.all([p1,p2]).then(function(){ if(q!==i.value.trim()) return;
+  var b=window.AHub?window.AHub.results(q,smx):'';
+  if(b) return (a?a+'<div class="syn-sep"></div>':'')+b;
+  if(a) return a;
+  return '<div class="empty"><span class="empty-ic" aria-hidden="true">🔍</span><b>검색 결과가 없습니다</b><small>지역·학교·학원·도서관 이름이나 과목을 적어 보세요. 예) 목포 수학, 목포고, 태권도</small></div>'+(window.ASearch?window.ASearch.suggest():'');});}
 function show(){const q=i.value.trim();if(!window.ASearch){open('');return}
  if(!q){Promise.all([window.ASearch.load(),window.AHub?window.AHub.load():Promise.resolve()]).then(function(){ if(!i.value.trim()) open(window.ASearch.suggest()+(window.AHub?'<div class="syn-sep"></div>'+window.AHub.suggest():'')); });return}
  uni(q,12,8).then(function(h){ if(q===i.value.trim()) open(h); });}

@@ -76,15 +76,18 @@
     nearEl.hidden = false;
   }
   function uniShow(q) {
-    var p1 = MPS ? MPS.load() : Promise.resolve();
+    var a = '';
+    var p1 = MPS ? MPS.load().then(function () {
+      a = MPS.results(q, 20) || '';
+      if (a.indexOf('검색 결과가 없습니다') >= 0) a = '';
+      if (a && q === inp.value.trim()) open(a);
+    }) : Promise.resolve();
     var p2 = window.AHub ? window.AHub.load() : Promise.resolve();
     return Promise.all([p1, p2]).then(function () {
-      var a = MPS ? (MPS.results(q, 20) || '') : '';
+      if (q !== inp.value.trim()) return;
       var b = window.AHub ? window.AHub.results(q, 12) : '';
-      if (a.indexOf('검색 결과가 없습니다') >= 0) a = '';
-      if (b) return (a ? a + '<div class="syn-sep"></div>' : '') + b;
-      if (a) return a;
-      return '<div class="empty"><span class="empty-ic" aria-hidden="true">🔍</span><b>검색 결과가 없습니다</b><small>지역·학교·학원·도서관 이름이나 과목을 적어 보세요. 예) 목포 수학, 목포고, 태권도</small></div>' + (MPS ? MPS.suggest() : '');
+      if (b) { open((a ? a + '<div class="syn-sep"></div>' : '') + b); return; }
+      if (!a) open('<div class="empty"><span class="empty-ic" aria-hidden="true">🔍</span><b>검색 결과가 없습니다</b><small>지역·학교·학원·도서관 이름이나 과목을 적어 보세요. 예) 목포 수학, 목포고, 태권도</small></div>' + (MPS ? MPS.suggest() : ''));
     });
   }
   function show() {
