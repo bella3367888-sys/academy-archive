@@ -1,0 +1,12 @@
+{
+  "updated_at": "2026-12-21 13:09:43",
+  "scope": "nation",
+  "target_scoped": 12533,
+  "collected_schools": 12533,
+  "schools_with_classes": 12413,
+  "total_classes": 222642,
+  "calls_this_run": 2819,
+  "done_this_run": 2819,
+  "limit_hit": false,
+  "errors": 0
+}

@@ -17,6 +17,10 @@ data/academies.json
 data/neis_schools.json
 data/neis_schedule.json
 data/neis_meals.json
+data/neis_classes.json
+data/neis_majors.json
+data/neis_timetable.json
+data/schoolinfo.json
 data/kinder.json
 data/library.json
 data/child_centers.json

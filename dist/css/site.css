@@ -531,3 +531,60 @@ table.fee th{background:transparent;width:auto;color:var(--muted);font-weight:60
 .tab-cta{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
 .tab-cta a{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid var(--forest-line);background:var(--forest-soft);color:var(--forest-d);font-size:13px;font-weight:800;text-decoration:none}
 .tab-cta a:hover{background:var(--forest-bg)}
+/* 알레르기 번호 배지(옅게) + 툴팁 */
+.al{position:relative;display:inline-block;margin-left:2px;padding:0 3px;font-size:10px;font-weight:700;color:#3A6552;background:#EDF4EF;border:1px solid #D3E2D8;border-radius:4px;line-height:1.6;vertical-align:1px;cursor:help}
+.al.hit{color:#B45309;background:#FEF3C7;border-color:#F5C97A;font-weight:800}
+.al::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%) scale(.96);white-space:nowrap;background:#1F2D27;color:#fff;font-size:11px;font-weight:700;line-height:1.5;padding:4px 8px;border-radius:7px;box-shadow:0 6px 16px -8px rgba(0,0,0,.55);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s,transform .12s;z-index:9}
+.al::before{content:"";position:absolute;left:50%;bottom:calc(100% + 1px);transform:translateX(-50%);border:5px solid transparent;border-top-color:#1F2D27;opacity:0;visibility:hidden;transition:opacity .12s;z-index:9}
+.al:hover::after,.al:focus::after,.al.open::after{opacity:1;visibility:visible;transform:translateX(-50%) scale(1)}
+.al:hover::before,.al:focus::before,.al.open::before{opacity:1;visibility:visible}
+.al:focus{outline:2px solid #2B7559;outline-offset:1px}
+.dish.warn{background:#FFF7E6;border-radius:4px;padding:0 3px}
+.warnic{font-size:10px;margin-right:1px}
+.ic-line.meal-warn{color:#92400E;background:#FFF7E6;border-radius:6px;padding:1px 5px}
+.alg-box{margin-top:8px;border-top:1px dashed var(--border);padding-top:8px}
+.alg-toggle{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:#FFF7F2;color:#9A3412;border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:800;cursor:pointer;line-height:1.5}
+.alg-toggle[aria-expanded="true"]{border-color:#FDBA74;background:#FFEDD5}
+.alg-count{font-weight:800;color:#B91C1C}
+.alg-panel{margin-top:8px;background:#FFFBF7;border:1px solid #F3E3D5;border-radius:12px;padding:10px 12px}
+.alg-panel[hidden]{display:none}
+.alg-lead{font-size:11.5px;color:#7C5A44;font-weight:600;line-height:1.55}
+.alg-chips{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.alg-chip{border:1px solid var(--border);background:#fff;color:#475569;border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:700;cursor:pointer;line-height:1.7}
+.alg-chip[aria-pressed="true"]{background:#FEE2E2;border-color:#FCA5A5;color:#B91C1C}
+.alg-chip small{opacity:.6;margin-left:2px;font-weight:700}
+.alg-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.alg-alert{font-size:12px;font-weight:800;color:#92400E;background:#FEF3C7;border:1px solid #FDE68A;border-radius:9px;padding:7px 10px;margin-bottom:8px;line-height:1.55}
+.alg-ok{font-size:12px;font-weight:800;color:#166534;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:9px;padding:7px 10px;margin-bottom:8px;line-height:1.55}
+/* 시험·방학·행사 D-day 배지 */
+.dd-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.dd{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;line-height:1.75;border:1px solid transparent;white-space:nowrap}
+.dd.exam{background:#FEF2F2;color:#B91C1C;border-color:#FECACA}
+.dd.vac{background:#EFF6FF;color:#1D4ED8;border-color:#BFDBFE}
+.dd.event{background:#F5F3FF;color:#6D28D9;border-color:#DDD6FE}
+.dd.today{box-shadow:0 0 0 2px rgba(185,28,28,.18)}
+.dd.sdd{margin-left:4px;font-size:10.5px;line-height:1.6}
+.dlg-dd{margin:-4px 0 8px}
+/* 학교알리미 공시·학급·시간표 */
+.si-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:8px;margin:6px 0 8px}
+.si-card{border:1px solid var(--border);border-radius:11px;padding:9px 11px;background:#FBFAF6;min-width:0}
+.si-card .si-h{font-size:11.5px;font-weight:800;color:var(--forest-d);display:flex;gap:4px;align-items:center}
+.si-card .si-v{font-size:15px;font-weight:800;color:var(--ink);margin-top:2px;font-variant-numeric:tabular-nums;line-height:1.35;word-break:keep-all}
+.si-card .si-d{font-size:11.5px;color:var(--muted);font-weight:600;line-height:1.55;margin-top:2px;word-break:keep-all}
+.si-sub-h{font-size:12px;font-weight:800;color:var(--forest-d);margin:10px 0 4px}
+.si-tbl{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 4px}
+.si-tbl th,.si-tbl td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:right;font-variant-numeric:tabular-nums}
+.si-tbl th:first-child,.si-tbl td:first-child{text-align:left}
+.si-tbl thead th{color:var(--muted);font-weight:700;font-size:11px}
+.tt-grade{margin:8px 0 10px}
+.tt-grade h5{margin:0 0 4px;font-size:12.5px;font-weight:800;color:var(--forest-d)}
+.tt-grade h5 small{font-weight:600;color:var(--muted);font-size:11px;margin-left:4px}
+.tt-grade summary{cursor:pointer;font-size:12.5px;font-weight:800;color:var(--forest-d);margin-bottom:4px;list-style-position:outside;margin-left:16px}
+.tt-grade summary:hover{color:var(--forest)}
+.tt-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tt-tbl{border-collapse:collapse;width:100%;min-width:480px;font-size:11.5px}
+.tt-tbl th{width:30px;text-align:left;color:var(--forest-d);font-weight:800;padding:3px 4px;vertical-align:top}
+.tt-tbl td{padding:3px 4px;border-top:1px solid var(--border);vertical-align:top}
+.tt-sub{display:inline-block;background:#F4F7F5;border:1px solid #E1EAE4;border-radius:6px;padding:1px 6px;margin:1px 3px 1px 0;font-weight:700;color:#334155;white-space:nowrap}
+.tt-p{color:var(--muted);font-weight:700;margin-right:2px;font-size:10px}
+.ic-line.si-mini{color:#334155}

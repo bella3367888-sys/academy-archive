@@ -97,7 +97,65 @@ EXTRA_CSS = r"""
 .tab-cta{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
 .tab-cta a{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid var(--forest-line);background:var(--forest-soft);color:var(--forest-d);font-size:13px;font-weight:800;text-decoration:none}
 .tab-cta a:hover{background:var(--forest-bg)}
+/* 알레르기 번호 배지(옅게) + 툴팁 */
+.al{position:relative;display:inline-block;margin-left:2px;padding:0 3px;font-size:10px;font-weight:700;color:#3A6552;background:#EDF4EF;border:1px solid #D3E2D8;border-radius:4px;line-height:1.6;vertical-align:1px;cursor:help}
+.al.hit{color:#B45309;background:#FEF3C7;border-color:#F5C97A;font-weight:800}
+.al::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%) scale(.96);white-space:nowrap;background:#1F2D27;color:#fff;font-size:11px;font-weight:700;line-height:1.5;padding:4px 8px;border-radius:7px;box-shadow:0 6px 16px -8px rgba(0,0,0,.55);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s,transform .12s;z-index:9}
+.al::before{content:"";position:absolute;left:50%;bottom:calc(100% + 1px);transform:translateX(-50%);border:5px solid transparent;border-top-color:#1F2D27;opacity:0;visibility:hidden;transition:opacity .12s;z-index:9}
+.al:hover::after,.al:focus::after,.al.open::after{opacity:1;visibility:visible;transform:translateX(-50%) scale(1)}
+.al:hover::before,.al:focus::before,.al.open::before{opacity:1;visibility:visible}
+.al:focus{outline:2px solid #2B7559;outline-offset:1px}
+.dish.warn{background:#FFF7E6;border-radius:4px;padding:0 3px}
+.warnic{font-size:10px;margin-right:1px}
+.ic-line.meal-warn{color:#92400E;background:#FFF7E6;border-radius:6px;padding:1px 5px}
+.alg-box{margin-top:8px;border-top:1px dashed var(--border);padding-top:8px}
+.alg-toggle{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:#FFF7F2;color:#9A3412;border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:800;cursor:pointer;line-height:1.5}
+.alg-toggle[aria-expanded="true"]{border-color:#FDBA74;background:#FFEDD5}
+.alg-count{font-weight:800;color:#B91C1C}
+.alg-panel{margin-top:8px;background:#FFFBF7;border:1px solid #F3E3D5;border-radius:12px;padding:10px 12px}
+.alg-panel[hidden]{display:none}
+.alg-lead{font-size:11.5px;color:#7C5A44;font-weight:600;line-height:1.55}
+.alg-chips{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.alg-chip{border:1px solid var(--border);background:#fff;color:#475569;border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:700;cursor:pointer;line-height:1.7}
+.alg-chip[aria-pressed="true"]{background:#FEE2E2;border-color:#FCA5A5;color:#B91C1C}
+.alg-chip small{opacity:.6;margin-left:2px;font-weight:700}
+.alg-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.alg-alert{font-size:12px;font-weight:800;color:#92400E;background:#FEF3C7;border:1px solid #FDE68A;border-radius:9px;padding:7px 10px;margin-bottom:8px;line-height:1.55}
+.alg-ok{font-size:12px;font-weight:800;color:#166534;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:9px;padding:7px 10px;margin-bottom:8px;line-height:1.55}
+/* 시험·방학·행사 D-day 배지 */
+.dd-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.dd{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;line-height:1.75;border:1px solid transparent;white-space:nowrap}
+.dd.exam{background:#FEF2F2;color:#B91C1C;border-color:#FECACA}
+.dd.vac{background:#EFF6FF;color:#1D4ED8;border-color:#BFDBFE}
+.dd.event{background:#F5F3FF;color:#6D28D9;border-color:#DDD6FE}
+.dd.today{box-shadow:0 0 0 2px rgba(185,28,28,.18)}
+.dd.sdd{margin-left:4px;font-size:10.5px;line-height:1.6}
+.dlg-dd{margin:-4px 0 8px}
+/* 학교알리미 공시·학급·시간표 */
+.si-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:8px;margin:6px 0 8px}
+.si-card{border:1px solid var(--border);border-radius:11px;padding:9px 11px;background:#FBFAF6;min-width:0}
+.si-card .si-h{font-size:11.5px;font-weight:800;color:var(--forest-d);display:flex;gap:4px;align-items:center}
+.si-card .si-v{font-size:15px;font-weight:800;color:var(--ink);margin-top:2px;font-variant-numeric:tabular-nums;line-height:1.35;word-break:keep-all}
+.si-card .si-d{font-size:11.5px;color:var(--muted);font-weight:600;line-height:1.55;margin-top:2px;word-break:keep-all}
+.si-sub-h{font-size:12px;font-weight:800;color:var(--forest-d);margin:10px 0 4px}
+.si-tbl{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 4px}
+.si-tbl th,.si-tbl td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:right;font-variant-numeric:tabular-nums}
+.si-tbl th:first-child,.si-tbl td:first-child{text-align:left}
+.si-tbl thead th{color:var(--muted);font-weight:700;font-size:11px}
+.tt-grade{margin:8px 0 10px}
+.tt-grade h5{margin:0 0 4px;font-size:12.5px;font-weight:800;color:var(--forest-d)}
+.tt-grade h5 small{font-weight:600;color:var(--muted);font-size:11px;margin-left:4px}
+.tt-grade summary{cursor:pointer;font-size:12.5px;font-weight:800;color:var(--forest-d);margin-bottom:4px;list-style-position:outside;margin-left:16px}
+.tt-grade summary:hover{color:var(--forest)}
+.tt-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tt-tbl{border-collapse:collapse;width:100%;min-width:480px;font-size:11.5px}
+.tt-tbl th{width:30px;text-align:left;color:var(--forest-d);font-weight:800;padding:3px 4px;vertical-align:top}
+.tt-tbl td{padding:3px 4px;border-top:1px solid var(--border);vertical-align:top}
+.tt-sub{display:inline-block;background:#F4F7F5;border:1px solid #E1EAE4;border-radius:6px;padding:1px 6px;margin:1px 3px 1px 0;font-weight:700;color:#334155;white-space:nowrap}
+.tt-p{color:var(--muted);font-weight:700;margin-right:2px;font-size:10px}
+.ic-line.si-mini{color:#334155}
 """
+
 
 # ---------------------------------------------------------------------------
 # 공용 유틸
@@ -188,12 +246,18 @@ SCHOOLS_JS = COMMON_JS + r"""
 (function(){
   var CFG = window.__SCHOOLS__ || {};
   var ITEMS = [], VIEW = [], shown = 0, PAGE = 30, cur = null;
-  var state = { q: "", kind: "ALL", mealOnly: false, sort: "name" };
+  var state = { q: "", kind: "ALL", mealOnly: false, sort: "name", avoid: false };
   var $ = function(s){ return document.querySelector(s); };
   var KIND_CLS = {"초등학교":"k-elem","중학교":"k-mid","고등학교":"k-high","특수학교":"k-spec","기타":"k-etc"};
   var MEAL_NM = {"1":"조식","2":"중식","3":"석식"};
   var ALLERGY = %ALLERGY%; var MAJOR = %MAJOR%;
   var FAV_TYPE = "schools";
+  var ALG_KEY = "aa_allergy_v1";
+  var ALG = (function(){ try{ var o=JSON.parse(localStorage.getItem(ALG_KEY)||"{}"); return {set:Array.isArray(o.set)?o.set.map(String):[], avoid:!!o.avoid}; }catch(e){ return {set:[], avoid:false}; } })();
+  state.avoid = !!ALG.avoid;
+  function saveAlg(){ try{ localStorage.setItem(ALG_KEY, JSON.stringify(ALG)); }catch(e){} }
+  function algHas(n){ return ALG.set.indexOf(String(n))>=0; }
+  function fn(n){ return (n===null||n===undefined||isNaN(Number(n)))?'-':Number(n).toLocaleString('ko-KR'); }
   function favSnap(it){ return { k:FAV_TYPE, id:it.i, name:it.n, cat:it.k||"학교", type:it.f||"", meta:[it.c, it.y, it.o].filter(Boolean).join(" · "), addr:it.a||"", phone:it.t||"", href:location.pathname+"#"+encodeURIComponent(it.i), label:(CFG.sido||"")+" "+(CFG.sigungu||"") }; }
   function toggleFav(it){ if(window.AStore) AStore.toggleFav(favSnap(it)); }
   var listEl=$("#list"), moreEl=$("#more"), emptyEl=$("#empty"), skelEl=$("#skeleton"), countEl=$("#resultCount"), qEl=$("#q"), sortEl=$("#sort"), mealEl=$("#mealOnly"), resetEl=$("#resetBtn"), afEl=$("#activeFilters");
@@ -202,9 +266,44 @@ SCHOOLS_JS = COMMON_JS + r"""
   function nextSched(it){ var s=it.s||[]; for(var i=0;i<s.length;i++){ if(s[i][1]>=today()) return s[i]; } return null; }
   function isMajor(n){ for(var i=0;i<MAJOR.length;i++) if(n.indexOf(MAJOR[i])>=0) return true; return false; }
   function hay(it){ return (it.n+" "+it.a+" "+it.k+" "+(it.k2||"")+" "+(it.o||"")+" "+(it.y||"")).toLowerCase(); }
+
+  /* ---- 알레르기 회피 ---- */
+  function dishHits(d){ var nums=(d[1]||"").split(".").filter(Boolean), hits=[]; for(var i=0;i<nums.length;i++) if(algHas(nums[i])) hits.push(nums[i]); return hits; }
+  function mealHasHit(meals){ for(var i=0;i<(meals||[]).length;i++){ var ds=meals[i][2]||[]; for(var j=0;j<ds.length;j++) if(dishHits(ds[j]).length) return true; } return false; }
+  function algNames(lst){ return lst.map(function(n){ return ALLERGY[n]||n; }).join("·"); }
+
+  /* ---- 시험·방학·행사 D-day ---- */
+  function ymdToDate(ymd){ return new Date(+ymd.slice(0,4), +ymd.slice(4,6)-1, +ymd.slice(6,8)); }
+  var DD_RULES = [
+    {k:"exam", ic:"📝", re:/시험|고사|평가|모의고사|수능/},
+    {k:"vac", ic:"🏖️", re:/방학|개학|종업|졸업|입학|시업/},
+    {k:"event", ic:"🎉", re:/체육대회|운동회|축제|수학여행|현장학습|수련|발표회|경진대회|개교기념|재량휴업|휴업일/}
+  ];
+  function ddCat(name){ for(var i=0;i<DD_RULES.length;i++) if(DD_RULES[i].re.test(name||"")) return DD_RULES[i]; return null; }
+  function ddInfo(ev){
+    if(!ev || !ev[0] || ev[1]<today()) return null;
+    var rule=ddCat(ev[2]); if(!rule) return null;
+    var diff=Math.round((ymdToDate(ev[0])-ymdToDate(today()))/86400000);
+    var ongoing=(ev[0]<=today() && ev[1]>=today());
+    var label=ongoing ? "D-day" : ("D-"+(diff>0?diff:0));
+    return {ev:ev, k:rule.k, ic:rule.ic, label:label, diff:diff, ongoing:ongoing};
+  }
+  function upcomingDD(it, max, diverse){
+    var out=[], s=it.s||[];
+    for(var i=0;i<s.length;i++){ var d=ddInfo(s[i]); if(d && d.diff<=45) out.push(d); }
+    out.sort(function(a,b){ if(a.diff!==b.diff) return a.diff-b.diff; return a.ev[0]<b.ev[0]?-1:1; });
+    var seen={}, res=[], rest=[], cats={};
+    for(var j=0;j<out.length;j++){ var key=out[j].ev[2]+"|"+out[j].ev[0]+"|"+out[j].ev[1]; if(seen[key]) continue; seen[key]=1;
+      if(diverse){ if(cats[out[j].k]){ rest.push(out[j]); continue; } cats[out[j].k]=1; }
+      res.push(out[j]); }
+    if(diverse && max && res.length<max) res=res.concat(rest);
+    return max ? res.slice(0,max) : res;
+  }
+
   function match(it){
     if(state.kind!=="ALL" && it.k!==state.kind) return false;
     if(state.mealOnly && !todaysMeals(it)) return false;
+    if(state.avoid && ALG.set.length){ var tm=todaysMeals(it); if(tm && mealHasHit(tm)) return false; }
     if(state.q){ var ks=state.q.toLowerCase().split(/\s+/).filter(Boolean); var h=it._hay; for(var i=0;i<ks.length;i++) if(h.indexOf(ks[i])<0) return false; }
     return true;
   }
@@ -213,6 +312,7 @@ SCHOOLS_JS = COMMON_JS + r"""
     return arr.sort(function(x,y){
       if(s==="meal"){ var a=todaysMeals(x)?0:1,b=todaysMeals(y)?0:1; if(a!==b) return a-b; }
       if(s==="sched"){ var c=(y.s||[]).length-(x.s||[]).length; if(c) return c; }
+      if(s==="students"){ var sx=(x.si&&x.si.st&&x.si.st[0])||0, sy=(y.si&&y.si.st&&y.si.st[0])||0; if(sy!==sx) return sy-sx; }
       return x.n.localeCompare(y.n,'ko');
     });
   }
@@ -222,6 +322,7 @@ SCHOOLS_JS = COMMON_JS + r"""
     var top=el('div','ac-top'), bd=el('div','ac-badges');
     bd.appendChild(el('span','badge '+(KIND_CLS[it.k]||'k-etc'), it.k));
     if(it.f) bd.appendChild(el('span','badge ghost', it.f));
+    if(it.cls && it.cls.n) bd.appendChild(el('span','badge ghost', it.cls.n+'학급'));
     var tm=todaysMeals(it), ns=nextSched(it);
     var right=el('span','ac-price'+(tm?'':' unknown'), tm ? ('🍱 '+(tm[0][1]?Math.round(Number(tm[0][1]))+' kcal':MEAL_NM[tm[0][0]])) : (ns?('📅 '+mdDisp(ns[0])):''));
     top.appendChild(bd); top.appendChild(right); main.appendChild(top);
@@ -229,8 +330,15 @@ SCHOOLS_JS = COMMON_JS + r"""
     var meta=[]; if(it.c) meta.push(it.c); if(it.y) meta.push(it.y); if(it.o) meta.push(it.o);
     main.appendChild(el('div','ac-meta', meta.join(' · ')||it.a));
     main.appendChild(el('div','ac-addr', it.a||''));
-    if(tm){ main.appendChild(el('div','ic-line', '오늘 '+MEAL_NM[tm[0][0]]+' · '+(tm[0][2]||[]).map(function(d){return d[0];}).join(' · '))); }
+    if(tm){
+      var ds=tm[0][2]||[], parts=[], hit=false, lim=Math.min(6, ds.length);
+      for(var i=0;i<lim;i++){ var hh=(ALG.set.length?dishHits(ds[i]):[]); if(hh.length) hit=true; parts.push((hh.length?'⚠️':'')+ds[i][0]); }
+      main.appendChild(el('div','ic-line'+(hit?' meal-warn':''), '오늘 '+MEAL_NM[tm[0][0]]+' · '+parts.join(' · ')+(ds.length>lim?' 외 '+(ds.length-lim)+'가지':'')));
+    }
     if(ns){ main.appendChild(el('div','ic-line', '📅 '+mdDisp(ns[0])+(ns[1]!==ns[0]?'~'+mdDisp(ns[1]):'')+' · '+ns[2])); }
+    var dds=upcomingDD(it,2,true);
+    if(dds.length){ var dr=el('div','dd-row'); dds.forEach(function(x){ dr.appendChild(el('span','dd '+x.k+(x.ongoing?' today':''), x.ic+' '+x.ev[2]+' '+x.label)); }); main.appendChild(dr); }
+    if(it.si && it.si.st){ main.appendChild(el('div','ic-line si-mini', '📊 학생 '+fn(it.si.st[0])+'명 · 학급 '+fn(it.si.st[1])+' · 교원 '+(it.si.tc?it.si.tc.t:it.si.st[3])+'명')); }
     main.addEventListener('click', function(){ openDetail(it); });
     art.appendChild(main);
     var acts=el('div','ac-acts');
@@ -253,18 +361,22 @@ SCHOOLS_JS = COMMON_JS + r"""
   function chipStates(){
     document.querySelectorAll('.fbtn').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-kind')===state.kind); });
     mealEl.checked=state.mealOnly; if(sortEl.value!==state.sort) sortEl.value=state.sort;
-    resetEl.hidden = !(state.q||state.kind!=='ALL'||state.mealOnly);
+    resetEl.hidden = !(state.q||state.kind!=='ALL'||state.mealOnly||state.avoid);
   }
   function syncUrl(){
     var p=new URLSearchParams();
     if(state.q) p.set('q', state.q); if(state.kind!=='ALL') p.set('kind', state.kind);
     if(state.mealOnly) p.set('mealOnly','1'); if(state.sort!=='name') p.set('sort', state.sort);
+    if(state.avoid && ALG.set.length) p.set('avoid','1');
     var qs=p.toString(); try{ history.replaceState(null,'', location.pathname+(qs?'?'+qs:'')+(location.hash||'')); }catch(e){}
   }
   function apply(reset){
     VIEW=sortList(ITEMS.filter(match)); if(reset!==false) render(true);
     countEl.textContent=VIEW.length.toLocaleString('ko-KR'); chipStates(); syncUrl();
-    if(afEl) afEl.textContent=(state.q||state.kind!=='ALL'||state.mealOnly)?('전체 '+ITEMS.length.toLocaleString('ko-KR')+'곳 중 '+VIEW.length.toLocaleString('ko-KR')+'곳 표시'):'급식 식단은 나이스(NEIS) 등록 기준 · 이번 주(최근~예정) 기준';
+    if(afEl){
+      var algTxt = (ALG.set.length ? ' · ⚠️ 내 아이 알레르기: '+algNames(ALG.set)+(state.avoid?' (해당 학교 숨김)':'') : '');
+      afEl.textContent=((state.q||state.kind!=='ALL'||state.mealOnly)?('전체 '+ITEMS.length.toLocaleString('ko-KR')+'곳 중 '+VIEW.length.toLocaleString('ko-KR')+'곳 표시'):'급식 식단은 나이스(NEIS) 등록 기준 · 이번 주(최근~예정) 기준')+algTxt;
+    }
   }
   function loadFromUrl(){
     var p=new URLSearchParams(location.search);
@@ -272,13 +384,168 @@ SCHOOLS_JS = COMMON_JS + r"""
     if(p.get('kind')) state.kind=p.get('kind');
     if(p.get('mealOnly')==='1') state.mealOnly=true;
     if(p.get('sort')) state.sort=p.get('sort');
+    if(p.get('avoid')==='1' && ALG.set.length){ state.avoid=true; ALG.avoid=true; }
   }
   function dishNodes(box, dishes){
     (dishes||[]).forEach(function(d){
-      var sp=el('span','dish', d[0]);
-      if(d[1]){ d[1].split('.').filter(Boolean).forEach(function(n){ var a=el('span','al', n); a.title=(ALLERGY[n]||'')+' 알레르기 유발물질'; a.setAttribute('aria-label',(ALLERGY[n]||n)+' 포함'); sp.appendChild(a); }); }
+      var hits=(ALG.set.length?dishHits(d):[]);
+      var sp=el('span','dish'+(hits.length?' warn':''));
+      if(hits.length) sp.appendChild(el('span','warnic','⚠️'));
+      sp.appendChild(document.createTextNode(d[0]));
+      if(d[1]){ d[1].split('.').filter(Boolean).forEach(function(n){ var a=el('span','al'+(algHas(n)?' hit':''), n); a.setAttribute('data-tip',(ALLERGY[n]||n)+' 알레르기'); a.setAttribute('tabindex','0'); a.setAttribute('role','note'); a.setAttribute('aria-label',(ALLERGY[n]||n)+' 알레르기 유발물질'+(algHas(n)?' · 우리 아이 해당':'')); sp.appendChild(a); }); }
       box.appendChild(sp);
     });
+  }
+  function statCard(icon, title, value, desc){
+    var c=el('div','si-card');
+    c.appendChild(el('div','si-h', icon+' '+title));
+    if(value!==undefined && value!==null && value!=='') c.appendChild(el('div','si-v', String(value)));
+    if(desc) c.appendChild(el('div','si-d', desc));
+    return c;
+  }
+  function renderDday(it){
+    var box=$('#dDday'); if(!box) return; box.textContent='';
+    var dds=upcomingDD(it,4,true);
+    if(!dds.length){ box.style.display='none'; return; }
+    box.style.display='flex';
+    dds.forEach(function(x){
+      var b=el('span','dd '+x.k+(x.ongoing?' today':''));
+      b.textContent=x.ic+' '+(x.ev[2]||'')+' · '+mdDisp(x.ev[0])+' '+x.label;
+      box.appendChild(b);
+    });
+  }
+  function renderClass(it){
+    var box=$('#dClass'), title=$('#dClassTitle'); if(!box||!title) return;
+    box.textContent=''; box.style.display='block'; title.style.display='flex';
+    var si=it.si||{}, cls=it.cls||null, mj=it.mj||null, st=si.st||null, has=false;
+    var grid=el('div','si-grid');
+    if(st){
+      has=true;
+      grid.appendChild(statCard('👥','학생 수', fn(st[0])+'명', '학급 '+fn(st[1])+' · 학급당 '+(st[2]!=null?st[2]+'명':'-')));
+      if(si.gn){
+        var gtxt = (si.gn[0] && si.gn[1]) ? (fn(si.gn[0])+' · '+fn(si.gn[1])) : (si.gn[0] ? ('남 '+fn(si.gn[0])+'명') : ('여 '+fn(si.gn[1])+'명'));
+        grid.appendChild(statCard('🚻','남 · 여학생', gtxt, '남 '+fn(si.gn[0])+'명 · 여 '+fn(si.gn[1])+'명'));
+      }
+      grid.appendChild(statCard('🧑‍🏫','교원', (si.tc?fn(si.tc.t):fn(st[3]))+'명', (si.tc?('교사 '+fn(st[3])+' · 남 '+fn(si.tc.m)+' · 여 '+fn(si.tc.w)+' · '):'')+'교원 1인당 학생 '+(st[4]!=null?st[4]+'명':'-')));
+    } else if(si.gn){
+      has=true; grid.appendChild(statCard('🚻','남 · 여학생', fn(si.gn[0])+' · '+fn(si.gn[1]), '학교알리미 공시'));
+    }
+    if(cls && cls.n){
+      has=true;
+      var gs=Object.keys(cls.g||{}).map(function(g){ return g+'학년 '+cls.g[g]+'반'; }).join(' · ');
+      grid.appendChild(statCard('🏫','학급 편성', cls.n+'학급', gs+(cls.ay?' ('+cls.ay+'학년도)':'')));
+    }
+    if(grid.children.length) box.appendChild(grid);
+    if(si.sg){
+      var tb=el('table','si-tbl');
+      var thead=document.createElement('thead'); var trh=document.createElement('tr');
+      ['학년','학생 수','학급 수','학급당 학생 수'].forEach(function(h){ trh.appendChild(el('th','',h)); });
+      thead.appendChild(trh); tb.appendChild(thead);
+      var tbody=document.createElement('tbody');
+      Object.keys(si.sg).sort(function(a,b){return a-b;}).forEach(function(g){
+        var row=si.sg[g]; var tr=document.createElement('tr');
+        tr.appendChild(el('td','', g+'학년'));
+        tr.appendChild(el('td','', row[0]!=null?fn(row[0])+'명':'-'));
+        tr.appendChild(el('td','', row[1]!=null?fn(row[1])+'학급':'-'));
+        tr.appendChild(el('td','', row[2]!=null?row[2]+'명':'-'));
+        tbody.appendChild(tr);
+      });
+      if(si.sp && (si.sp[0]||si.sp[1])){
+        var tr2=document.createElement('tr');
+        tr2.appendChild(el('td','','특수학급')); tr2.appendChild(el('td','', fn(si.sp[1])+'명')); tr2.appendChild(el('td','', fn(si.sp[0])+'학급')); tr2.appendChild(el('td','','-'));
+        tbody.appendChild(tr2);
+      }
+      tb.appendChild(tbody); box.appendChild(tb);
+    } else if(cls && cls.n && !si.st){
+      var tb2=el('table','si-tbl'); var tbody2=document.createElement('tbody');
+      Object.keys(cls.g||{}).forEach(function(g){
+        var tr=document.createElement('tr'); tr.appendChild(el('td','',g+'학년')); tr.appendChild(el('td','',cls.g[g]+'학급')); tbody2.appendChild(tr);
+      });
+      tb2.appendChild(tbody2); box.appendChild(tb2);
+    }
+    if(mj && mj.length){
+      has=true;
+      box.appendChild(el('div','si-sub-h','🎓 계열 · 학과 ('+mj.length+')'));
+      var mc=el('div','ic-chips');
+      mj.forEach(function(p){ mc.appendChild(el('span','ic-chip', [p[0],p[1]].filter(Boolean).join(' · ') || '-')); });
+      box.appendChild(mc);
+    }
+    if(si.tc && si.tc.by && si.tc.by.length){
+      has=true;
+      box.appendChild(el('div','si-sub-h','🧑‍🏫 교원 구성 ('+si.tc.t+'명)'));
+      var tc=el('div','ic-chips');
+      si.tc.by.forEach(function(p){ tc.appendChild(el('span','ic-chip', p[0]+' '+p[1]+'명')); });
+      box.appendChild(tc);
+    }
+    if(!has){ title.style.display='none'; box.style.display='none'; }
+  }
+  function renderTT(it){
+    var box=$('#dTT'), title=$('#dTTTitle'); if(!box||!title) return;
+    box.textContent='';
+    var tt=it.tt; if(!tt || !tt.g || !Object.keys(tt.g).length){ title.style.display='none'; box.style.display='none'; return; }
+    title.style.display='flex'; box.style.display='block';
+    box.appendChild(el('div','dlg-note','이번 주 요일별 대표 시간표'+(CFG.ttFrom?' · '+ymdDisp(CFG.ttFrom)+'~'+ymdDisp(CFG.ttTo):'')+' · 학년별 대표 학급 기준(나이스 등록) · 실제 수업과 다를 수 있습니다.'));
+    var gkeys=Object.keys(tt.g);
+    gkeys.forEach(function(g, gi){
+      var gd=tt.g[g]; if(!gd || !gd.d) return;
+      var fold = gkeys.length>3 && gi>=2;
+      var wrap=document.createElement(fold?'details':'div');
+      wrap.className='tt-grade';
+      if(fold){
+        var sm=document.createElement('summary');
+        sm.textContent=(isNaN(+g)?g:g+'학년')+' · 대표 학급 '+gd.c+'반 · '+Object.keys(gd.d).join('·')+' 수업';
+        wrap.appendChild(sm);
+      } else {
+        var h=document.createElement('h5');
+        h.appendChild(document.createTextNode((isNaN(+g)?g:g+'학년')+' '));
+        h.appendChild(el('small','','대표 학급 '+gd.c+'반'));
+        wrap.appendChild(h);
+      }
+      var sc=el('div','tt-scroll');
+      var tb=el('table','tt-tbl'); var tbody=document.createElement('tbody');
+      ['월','화','수','목','금'].forEach(function(day){
+        var arr=gd.d[day]; if(!arr || !arr.length) return;
+        var tr=document.createElement('tr');
+        tr.appendChild(el('th','', day));
+        var td=el('td');
+        arr.forEach(function(s, i){ var sp=el('span','tt-sub'); sp.appendChild(el('span','tt-p', String(i+1))); sp.appendChild(document.createTextNode(s)); td.appendChild(sp); });
+        tr.appendChild(td); tbody.appendChild(tr);
+      });
+      tb.appendChild(tbody); sc.appendChild(tb); wrap.appendChild(sc); box.appendChild(wrap);
+    });
+  }
+  function renderSI(it){
+    var box=$('#dSI'), title=$('#dSITitle'); if(!box||!title) return;
+    box.textContent='';
+    var si=it.si||{}, grid=el('div','si-grid'), n=0;
+    if(si.cl && (si.cl[0]||si.cl[1]||si.cl[3]||si.cl[4])){
+      n++;
+      var cd=[]; if(si.cl[1]||si.cl[2]) cd.push('창의적체험동아리 '+fn(si.cl[0])+'개 (참여 '+fn(si.cl[1])+'명'+(si.cl[2]?' · 지도교사 '+fn(si.cl[2])+'명':'')+')');
+      if(si.cl[3]||si.cl[4]) cd.push('학생자율동아리 '+fn(si.cl[3])+'개 (참여 '+fn(si.cl[4])+'명'+(si.cl[5]?' · 지도교사 '+fn(si.cl[5])+'명':'')+')');
+      grid.appendChild(statCard('🎭','동아리 활동', fn((si.cl[0]||0)+(si.cl[3]||0))+'개', cd.join(' / ')));
+    }
+    if(si.af && (si.af[0]||si.af[1]||si.af[2]||si.af[7]||si.af[9])){
+      n++;
+      var ad=[]; if(si.af[0]||si.af[1]) ad.push('프로그램 '+fn(si.af[0])+'개 · 수강 '+fn(si.af[1])+'명'+(si.af[2]?' · 참여학생 '+fn(si.af[2])+'명':''));
+      var d3=[]; if(si.af[3]) d3.push('교과 '+si.af[3]+'개/'+fn(si.af[4])+'명'); if(si.af[5]) d3.push('특기적성 '+si.af[5]+'개/'+fn(si.af[6])+'명');
+      if(d3.length) ad.push(d3.join(', '));
+      if(si.af[7]||si.af[9]) ad.push('초등돌봄교실 오후 '+si.af[7]+'실/'+fn(si.af[8])+'명'+(si.af[9]?' · 저녁 '+si.af[9]+'실/'+fn(si.af[10])+'명':''));
+      grid.appendChild(statCard('🌇','방과후학교', fn(si.af[0])+'개 프로그램', ad.join(' · ')));
+    }
+    if(si.ml && (si.ml.op||si.ml.n!=null)){
+      n++;
+      var m=si.ml;
+      grid.appendChild(statCard('🍱','급식 운영', (m.op||'-')+(m.r!=null?' · 급식률 '+m.r+'%':''), '급식학생 '+fn(m.n)+'명 / 전체 '+fn(m.tot)+'명 · 영양사 '+m.nt+' · 조리사 '+m.ck+' · 조리원 '+m.ca+(m.pl?' · 배식 '+m.pl:'')));
+    }
+    if(si.ls && (si.ls.d||si.ls.w)){
+      n++;
+      var l=si.ls;
+      grid.appendChild(statCard('📖','수업일수·수업시수', (l.d? l.d+'일':'')+(l.w?' · 주당 '+fn(l.w)+'시간':''), '수업교원 '+fn(l.tc)+'명'+(l.per!=null?' · 교사 1인당 주당 '+l.per+'시간':'')));
+    }
+    if(!n){ title.style.display='none'; box.style.display='none'; return; }
+    title.style.display='flex'; box.style.display='block';
+    box.appendChild(grid);
+    box.appendChild(el('div','dlg-note','* 학교알리미(한국교육학술정보원)'+(CFG.siYear?' '+CFG.siYear+'년':'')+' 정보공시 기준 · 공시 시점에 따라 다를 수 있습니다.'));
   }
   function openDetail(it){
     cur=it; var dlg=$('#detail');
@@ -289,6 +556,7 @@ SCHOOLS_JS = COMMON_JS + r"""
     if(it.c) b.appendChild(el('span','badge ghost', it.c));
     if(it.y) b.appendChild(el('span','badge ghost', it.y));
     if(it.dn) b.appendChild(el('span','badge ghost', it.dn));
+    renderDday(it);
     var info=$('#dInfo'); info.textContent='';
     var rows=[['주소', it.a||'-'],['전화', it.t||'미등록'],['홈페이지', it.h||'-'],['설립구분', it.f||'-'],['남녀공학', it.c||'-'],['고교유형', it.y||'-'],['주·야간', it.dn||'-'],['관할 교육지원청', it.o||'-'],['개교기념일', it.an?ymdDisp(it.an):'-'],['설립일', it.ed?ymdDisp(it.ed):'-'],['학교코드', it.i]];
     rows.forEach(function(r){ var tr=document.createElement('tr'); tr.appendChild(el('th','',r[0])); tr.appendChild(el('td','',r[1])); info.appendChild(tr); });
@@ -300,6 +568,13 @@ SCHOOLS_JS = COMMON_JS + r"""
     mw.textContent='';
     if(dates.length){
       mt.style.display='flex'; mw.style.display='block'; if(mn) mn.style.display='block';
+      if(ALG.set.length){
+        var allHits={};
+        dates.forEach(function(d){ m[d].forEach(function(mm){ (mm[2]||[]).forEach(function(dd){ dishHits(dd).forEach(function(n){ allHits[n]=1; }); }); }); });
+        var hk=Object.keys(allHits), alAlert=el('div', hk.length?'alg-alert':'alg-ok');
+        alAlert.textContent = hk.length ? ('⚠️ 우리 아이 알레르기('+algNames(hk)+')가 든 메뉴가 이번 주 식단에 있습니다. ⚠️ 표시된 메뉴를 확인하세요.') : ('✅ 이번 주 식단에는 우리 아이 알레르기('+algNames(ALG.set)+')가 든 메뉴가 없습니다.');
+        mw.appendChild(alAlert);
+      }
       dates.forEach(function(d){
         var box=el('div','dlg-meal-day'), h=el('h4');
         h.appendChild(el('span','', ymdDisp(d)+' ('+dowOf(d)+')'+(d===today()?' · 오늘':''))); box.appendChild(h);
@@ -311,14 +586,17 @@ SCHOOLS_JS = COMMON_JS + r"""
     if(s.length){
       st.style.display='flex'; sw.style.display='flex';
       s.forEach(function(ev){
+        var di=ddInfo(ev);
         var div=el('div','sched-item'+(isMajor(ev[2])?' major':'')+(ev[1]<today()?' past':''));
         div.appendChild(el('span','sd', mdDisp(ev[0])+(ev[1]!==ev[0]?'~'+mdDisp(ev[1]):'')+' ('+dowOf(ev[0])+')'));
         var body=el('span','sn', ev[2]);
         if(ev[3]) body.appendChild(el('span','sg',' '+ev[3]+'학년'));
         if(ev[4]) body.appendChild(el('span','sbtr',' '+ev[4]));
+        if(di) body.appendChild(el('span','dd '+di.k+' sdd', di.ic+' '+di.label));
         div.appendChild(body); sw.appendChild(div);
       });
     } else { st.style.display='none'; sw.style.display='none'; }
+    renderClass(it); renderTT(it); renderSI(it);
     var dfav=$('#dFav'); if(dfav){ dfav.setAttribute('data-fav-toggle', it.i); dfav.setAttribute('data-fav-type', FAV_TYPE); dfav.setAttribute('data-fav-off','☆ 찜하기'); if(window.AStore) AStore.syncFavButtons(dlg); }
     if(dlg.showModal){ if(!dlg.open) dlg.showModal(); } else dlg.setAttribute('open','');
     try{ history.replaceState(null,'', location.pathname+location.search+'#'+encodeURIComponent(it.i)); }catch(e){}
@@ -326,12 +604,27 @@ SCHOOLS_JS = COMMON_JS + r"""
   function closeDetail(){ var dlg=$('#detail'); if(dlg.open) dlg.close(); try{ history.replaceState(null,'', location.pathname+location.search); }catch(e){} }
   function openByHash(){ var h=decodeURIComponent((location.hash||'').slice(1)); if(!h) return false; for(var i=0;i<ITEMS.length;i++){ if(String(ITEMS[i].i)===h){ openDetail(ITEMS[i]); return true; } } return false; }
   window.AOpenDetailById=function(id){ for(var i=0;i<ITEMS.length;i++){ if(String(ITEMS[i].i)===String(id)){ openDetail(ITEMS[i]); return true; } } return false; };
+  function syncAlg(){
+    document.querySelectorAll('.alg-chip').forEach(function(b){ b.setAttribute('aria-pressed', algHas(b.getAttribute('data-alg'))?'true':'false'); });
+    var cnt=$('#algCount'); if(cnt) cnt.textContent = ALG.set.length ? algNames(ALG.set.slice().sort(function(a,b){return a-b;})) : '';
+    var av=$('#algAvoid'); if(av) av.checked=!!ALG.avoid;
+  }
+  function buildAlgChips(){
+    var box=$('#algChips'); if(!box) return;
+    box.textContent='';
+    Object.keys(ALLERGY).sort(function(a,b){return a-b;}).forEach(function(n){
+      var b=el('button','alg-chip'); b.type='button'; b.setAttribute('data-alg', n); b.setAttribute('aria-pressed','false');
+      b.appendChild(document.createTextNode(ALLERGY[n])); b.appendChild(el('small','', n));
+      b.addEventListener('click', function(){ var i=ALG.set.indexOf(n); if(i>=0) ALG.set.splice(i,1); else ALG.set.push(n); saveAlg(); syncAlg(); apply(); });
+      box.appendChild(b);
+    });
+  }
   function wire(){
     qEl.addEventListener('input', function(){ state.q=qEl.value.trim(); apply(); });
     sortEl.addEventListener('change', function(){ state.sort=sortEl.value; apply(); });
     mealEl.addEventListener('change', function(){ state.mealOnly=mealEl.checked; apply(); });
     document.querySelectorAll('.fbtn').forEach(function(btn){ btn.addEventListener('click', function(){ state.kind=btn.getAttribute('data-kind'); apply(); }); });
-    resetEl.addEventListener('click', function(){ state.q=''; state.kind='ALL'; state.mealOnly=false; state.sort='name'; qEl.value=''; apply(); });
+    resetEl.addEventListener('click', function(){ state.q=''; state.kind='ALL'; state.mealOnly=false; state.avoid=false; ALG.avoid=false; saveAlg(); syncAlg(); state.sort='name'; qEl.value=''; apply(); });
     moreEl.addEventListener('click', function(){ render(false); });
     $('#dClose').addEventListener('click', closeDetail);
     $('#dFav').addEventListener('click', function(){ if(cur) toggleFav(cur); });
@@ -340,12 +633,18 @@ SCHOOLS_JS = COMMON_JS + r"""
     window.addEventListener('hashchange', openByHash);
     $('#dShare').addEventListener('click', function(){ if(!cur) return; var url=location.origin+location.pathname+'#'+encodeURIComponent(cur.i);
       if(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent||'') && navigator.share){ navigator.share({title: cur.n, url: url}).catch(function(){ copyText(url); toastShow('링크를 복사했어요'); }); } else { copyText(url); toastShow('링크를 복사했어요'); } });
+    var at=$('#algToggle'), ap=$('#algPanel');
+    if(at&&ap){ at.addEventListener('click', function(){ var opening=ap.hidden; ap.hidden=!opening; at.setAttribute('aria-expanded', opening?'true':'false'); }); if(ALG.set.length||ALG.avoid){ ap.hidden=false; at.setAttribute('aria-expanded','true'); } }
+    var av=$('#algAvoid'); if(av) av.addEventListener('change', function(){ ALG.avoid=av.checked; state.avoid=av.checked; saveAlg(); apply(); });
+    var ac=$('#algClear'); if(ac) ac.addEventListener('click', function(){ ALG.set=[]; ALG.avoid=false; state.avoid=false; saveAlg(); syncAlg(); apply(); });
+    document.addEventListener('click', function(e){ var t=e.target; if(t && t.classList && t.classList.contains('al')){ document.querySelectorAll('.al.open').forEach(function(x){ if(x!==t) x.classList.remove('open'); }); t.classList.toggle('open'); } });
     bindClear();
   }
   function init(){
+    buildAlgChips(); syncAlg();
     wire();
     fetch('/data/schools/'+encodeURIComponent(CFG.slug)+'.json').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
-      .then(function(d){ ITEMS=d.items||[]; ITEMS.forEach(function(it){ it._hay=hay(it); }); if(skelEl) skelEl.style.display='none'; loadFromUrl(); apply(); openByHash(); })
+      .then(function(d){ ITEMS=d.items||[]; ITEMS.forEach(function(it){ it._hay=hay(it); }); if(skelEl) skelEl.style.display='none'; loadFromUrl(); syncAlg(); apply(); openByHash(); })
       .catch(function(err){ if(skelEl) skelEl.style.display='none'; var le=$('#loading'); if(le){ le.style.display='block'; le.textContent='학교 목록을 불러오지 못했습니다. ('+err.message+')'; } });
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
@@ -365,7 +664,8 @@ def _meals_pack(rows: list) -> dict:
     return out
 
 
-def _school_pack(it: dict, meals: list, sched: list) -> dict:
+def _school_pack(it: dict, meals: list, sched: list, cls_info: dict | None = None, major: list | None = None,
+                 tt: dict | None = None, si: dict | None = None) -> dict:
     rec = {"i": it["id"], "n": it["name"], "k": _kind_group(it.get("kind", "")), "k2": it.get("kind", ""),
            "f": it.get("fond", ""), "c": it.get("coedu", ""), "a": it.get("addr", ""), "t": it.get("tel", ""),
            "h": it.get("homepage", ""), "y": it.get("hs_type", ""), "dn": it.get("day_night", ""),
@@ -375,6 +675,18 @@ def _school_pack(it: dict, meals: list, sched: list) -> dict:
         rec["m"] = mp
     if sched:
         rec["s"] = sched
+    # NEIS 학급 편성(classInfo) — {"ay": "2026", "g": {"1": 5, …}, "n": 19}
+    if cls_info and cls_info.get("n"):
+        rec["cls"] = cls_info
+    # NEIS 학과정보(schoolMajorinfo) — [[계열, 학과·과정], …]
+    if major:
+        rec["mj"] = major
+    # NEIS 이번 주 시간표 — {"f": "20261221", "t": "20261225", "g": {"1": {"c": "1", "d": {"월": [과목…]}}}}
+    if tt and tt.get("g"):
+        rec["tt"] = tt
+    # 학교알리미 공시정보 — 학생·학급·교원·동아리·방과후·급식·수업
+    if si:
+        rec["si"] = si
     return rec
 
 
@@ -404,6 +716,16 @@ def build_schools(coords, ordered_slugs, today) -> dict:
     sched_all = (_load(ROOT / "data" / "neis_schedule.json", {}) or {}).get("schools", {})
     meals_meta = _load(ROOT / "data" / "meals_meta.json", {}) or {}
     sched_meta = _load(ROOT / "data" / "schedule_meta.json", {}) or {}
+    classes_all = (_load(ROOT / "data" / "neis_classes.json", {}) or {}).get("schools", {})
+    majors_all = (_load(ROOT / "data" / "neis_majors.json", {}) or {}).get("schools", {})
+    tt_doc = _load(ROOT / "data" / "neis_timetable.json", {}) or {}
+    tt_all = tt_doc.get("schools", {}) or {}
+    si_all = (_load(ROOT / "data" / "schoolinfo.json", {}) or {}).get("schools", {})
+    classes_meta = _load(ROOT / "data" / "classes_meta.json", {}) or {}
+    majors_meta = _load(ROOT / "data" / "majors_meta.json", {}) or {}
+    timetable_meta = _load(ROOT / "data" / "timetable_meta.json", {}) or {}
+    si_meta = _load(ROOT / "data" / "schoolinfo_meta.json", {}) or {}
+    tt_from, tt_to = tt_doc.get("from", "") or timetable_meta.get("from", ""), tt_doc.get("to", "") or timetable_meta.get("to", "")
     for d in (SCHOOLS_DIR, D_SCHOOLS):
         if d.exists():
             shutil.rmtree(d)
@@ -420,7 +742,11 @@ def build_schools(coords, ordered_slugs, today) -> dict:
         kinds = Counter(_kind_group(x.get("kind", "")) for x in arr)
         stats[slug] = {"slug": slug, "count": len(arr), "kinds": kinds,
                        "withMeal": sum(1 for x in arr if x["id"] in meals_all),
-                       "withSched": sum(1 for x in arr if x["id"] in sched_all)}
+                       "withSched": sum(1 for x in arr if x["id"] in sched_all),
+                       "withClass": sum(1 for x in arr if (classes_all.get(x["id"]) or {}).get("n")),
+                       "withMajor": sum(1 for x in arr if majors_all.get(x["id"])),
+                       "withTT": sum(1 for x in arr if (tt_all.get(x["id"]) or {}).get("g")),
+                       "withSI": sum(1 for x in arr if si_all.get(x["id"]))}
 
     js = SCHOOLS_JS.replace("%ALLERGY%", json.dumps(ALLERGY_NAMES, ensure_ascii=False)).replace("%MAJOR%", json.dumps(MAJOR_KW, ensure_ascii=False))
     meals_meta_from, meals_meta_to = meals_meta.get("from", ""), meals_meta.get("to", "")
@@ -431,11 +757,13 @@ def build_schools(coords, ordered_slugs, today) -> dict:
         st = stats[slug]
         sido = arr[0]["sido"] if arr else slug.split("-")[0]
         sigungu = arr[0]["sigungu"] if arr else slug.split("-", 1)[1]
-        items = [_school_pack(s, meals_all.get(s["id"]), _compress_schedule(sched_all.get(s["id"], [])))
+        items = [_school_pack(s, meals_all.get(s["id"]), _compress_schedule(sched_all.get(s["id"], [])),
+                              classes_all.get(s["id"]), majors_all.get(s["id"]), tt_all.get(s["id"]), si_all.get(s["id"]))
                  for s in sorted(arr, key=lambda x: (_kind_group(x.get("kind", "")) != "초등학교", x["name"]))]
         payload = {"slug": slug, "sido": sido, "sigungu": sigungu, "count": len(items),
                    "withMeal": st["withMeal"], "withSched": st["withSched"],
                    "mealFrom": meals_meta_from, "mealTo": meals_meta_to, "schedFrom": sched_from, "schedTo": sched_to,
+                   "ttFrom": tt_from, "ttTo": tt_to, "siYear": si_meta.get("year", ""),
                    "today": today.replace("-", ""), "updated": today, "items": items}
         (D_SCHOOLS / f"{slug}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
@@ -449,19 +777,20 @@ def build_schools(coords, ordered_slugs, today) -> dict:
         if st["count"]:
             summary = (f"{E(sido)} {E(sigungu)}에는 초·중·고·특수·각종학교가 모두 {st['count']:,}곳 있습니다"
                        f" (초등학교 {kinds.get('초등학교', 0):,} · 중학교 {kinds.get('중학교', 0):,} · 고등학교 {kinds.get('고등학교', 0):,})."
-                       + (f" 이 가운데 {st['withMeal']:,}곳은 이번 주 급식 식단을, {st['withSched']:,}곳은 이번 달·다음 달 학사일정을 확인할 수 있습니다." if (st["withMeal"] or st["withSched"]) else ""))
+                       + (f" 이 가운데 {st['withMeal']:,}곳은 이번 주 급식 식단을, {st['withSched']:,}곳은 이번 달·다음 달 학사일정을 확인할 수 있습니다." if (st["withMeal"] or st["withSched"]) else "")
+                       + (f" 학급 편성 {st['withClass']:,}곳 · 이번 주 시간표 {st['withTT']:,}곳 · 학교알리미 공시정보(학생·학급·교원·동아리·방과후·급식) {st['withSI']:,}곳도 함께 볼 수 있습니다." if (st["withClass"] or st["withTT"] or st["withSI"]) else ""))
         else:
             summary = f"{E(sido)} {E(sigungu)}에는 등록된 학교가 없습니다. 다른 지역을 선택해 주세요."
         h1 = f"{sigungu} 학교·급식·학사일정"
         title = f"{h1} (학교 {st['count']:,}곳) | {BRAND}"
-        desc = f"{sido} {sigungu} 초·중·고·특수학교 {st['count']:,}곳의 위치·전화·홈페이지와 이번 주 급식 식단(알레르기 표시)·학사일정을 한눈에 확인하세요."
-        cfg = json.dumps({"slug": slug, "sido": sido, "sigungu": sigungu, "today": today.replace("-", "")}, ensure_ascii=False)
+        desc = f"{sido} {sigungu} 초·중·고·특수학교 {st['count']:,}곳의 위치·전화·홈페이지, 이번 주 급식 식단(알레르기 체크·경고), 시험·방학 D-day 학사일정, 학급·학생·교원·시간표·학교알리미 공시정보를 한눈에 확인하세요."
+        cfg = json.dumps({"slug": slug, "sido": sido, "sigungu": sigungu, "today": today.replace("-", ""), "siYear": si_meta.get("year", ""), "ttFrom": tt_from, "ttTo": tt_to}, ensure_ascii=False)
         crumbs = [("홈", "/"), ("학교·급식·학사", "/schools/"), (sigungu, "")]
         body = (
             base.top_html(crumbs, active="schools", tab="schools", loc_region=slug, today=today, loc_base="/schools/", loc_text="학교 보기")
             + f"""
 <header class="region-head">
-  <h1>{E(h1)} <span class="h1-sub">학교 {st['count']:,}곳 · 급식 {st['withMeal']:,} · 학사 {st['withSched']:,}</span></h1>
+  <h1>{E(h1)} <span class="h1-sub">학교 {st['count']:,}곳 · 급식 {st['withMeal']:,} · 학사 {st['withSched']:,} · 시간표 {st['withTT']:,} · 공시 {st['withSI']:,}</span></h1>
   <p class="summary">{summary}</p>
 </header>
 <div class="kpis">
@@ -488,6 +817,17 @@ def build_schools(coords, ordered_slugs, today) -> dict:
     <span class="chip-l">학교급</span>
     {''.join(kind_btns)}
   </div>
+  <div class="alg-box" id="algBox">
+    <button type="button" class="alg-toggle" id="algToggle" aria-expanded="false" aria-controls="algPanel">🚨 내 아이 알레르기 체크 <span class="alg-count" id="algCount"></span></button>
+    <div class="alg-panel" id="algPanel" hidden>
+      <div class="alg-lead">아이에게 해당하는 알레르기 유발물질을 고르면 급식 메뉴 중 그 재료가 든 요리에 <b>⚠️ 경고</b>가 붙고, 식단 위에 요약이 표시됩니다. 선택은 이 브라우저에만 저장됩니다.</div>
+      <div class="alg-chips" id="algChips" role="group" aria-label="알레르기 유발물질 선택"></div>
+      <div class="alg-actions">
+        <label class="toggle"><input type="checkbox" id="algAvoid"> 오늘 급식에 고른 알레르기가 있는 학교 숨기기</label>
+        <button type="button" class="creset" id="algClear">선택 해제</button>
+      </div>
+    </div>
+  </div>
 </section>
 <div class="result-bar"><span>학교 <strong id="resultCount">{st['count']:,}</strong>곳</span><span class="note" id="activeFilters">급식 식단은 나이스(NEIS) 등록 기준 · 이번 주(최근~예정) 기준</span></div>
 <div class="loading" id="loading" style="display:none"></div>
@@ -503,23 +843,34 @@ def build_schools(coords, ordered_slugs, today) -> dict:
       <li>요리명 옆 숫자는 <b>알레르기 유발물질 번호</b>입니다: 1 난류 · 2 우유 · 3 메밀 · 4 땅콩 · 5 대두 · 6 밀 · 7 고등어 · 8 게 · 9 새우 · 10 돼지고기 · 11 복숭아 · 12 토마토 · 13 아황산류 · 14 호두 · 15 닭고기 · 16 쇠고기 · 17 오징어 · 18 조개류 · 19 잣.</li>
       <li><b>학사일정</b>은 이번 달 1일부터 다음 달 말일까지 학교가 나이스에 등록한 일정입니다. 같은 일정이 여러 날 이어지면 기간으로 합쳐 보여 줍니다.</li>
       <li>'재량휴업일·공휴일' 표시는 그날이 수업일에서 빠지는 날이라는 뜻입니다.</li>
+      <li><b>내 아이 알레르기 체크</b>: 상단 <b>🚨 내 아이 알레르기 체크</b>에서 아이에게 해당하는 알레르기(우유·난류·땅콩·밀·새우 등)를 고르면, 급식 메뉴 중 해당 재료가 든 요리에 <b>⚠️</b> 경고가 붙고 식단 위에 요약 안내가 나옵니다. '오늘 급식에 고른 알레르기가 있는 학교 숨기기'를 켜면 목록에서도 걸러 줍니다. 알레르기 번호 배지에 마우스를 올리거나 탭하면 재료 이름이 보입니다.</li>
+      <li><b>D-day 배지</b>: 학사일정의 시험(📝)·방학·개학(🏖️)·행사(🎉) 일정에 오늘 기준 <b>D-N</b> 배지가 붙습니다. 오늘이 그 기간이면 <b>D-day</b>로 표시됩니다.</li>
+      <li><b>학급·학생·교원·시간표</b>: 나이스(NEIS) 학급정보(classInfo)의 학년별 학급 수, 학과정보(schoolMajorinfo)의 계열·학과, 이번 주 시간표(학년별 대표 학급 기준)를 보여 줍니다.</li>
+      <li><b>학교알리미 공시정보</b>: 학교알리미 OpenAPI의 학년별·학급별 학생수, 직위별 교원, 동아리, 방과후학교, 급식 실시 현황, 수업일수·수업시수, 성별 학생수를 함께 보여 줍니다. 공시 시점에 따라 실제와 다를 수 있습니다.</li>
     </ul>
   </details>
 </section>
 {base.ad_slot("Google AdSense 광고 영역 (학교 하단)")}
 {related}
-<p class="note" style="margin-top:22px;">* 학교 기본정보·급식 식단·학사일정은 교육부 나이스(NEIS) 개방 포털 데이터를 기준으로 합니다. 급식 식단은 전남·광주 지역 학교를 우선 수집해 제공하며, 실제 식단·일정은 학교 사정에 따라 달라질 수 있습니다.</p>
+<p class="note" style="margin-top:22px;">* 학교 기본정보·학급·학과·급식 식단·학사일정·시간표는 교육부 나이스(NEIS) 개방 포털 데이터를, 학생수·교원·동아리·방과후·급식 운영·수업시수 등은 학교알리미(한국교육학술정보원) 정보공시 데이터를 기준으로 합니다. 급식 식단은 전남·광주 지역 학교를 우선 수집해 제공하며, 실제 식단·일정·공시값은 학교 사정에 따라 달라질 수 있습니다.</p>
 <dialog class="detail" id="detail" aria-labelledby="dName">
   <div class="dlg-inner">
     <div class="dlg-bar"><button type="button" class="dlg-close" id="dClose" aria-label="닫기">✕</button></div>
     <div class="dlg-badges" id="dBadges"></div>
     <h2 class="dlg-name" id="dName"></h2>
+    <div class="dd-row dlg-dd" id="dDday" style="display:none"></div>
     <div class="dlg-tools"><button type="button" class="act-btn fav" id="dFav" aria-pressed="false">☆ 찜하기</button></div>
     <div class="dlg-section-t" id="dMealTitle" style="display:none">이번 주 급식 식단</div>
     <div id="dMeals" style="display:none"></div>
-    <p class="dlg-note" id="dMealNote" style="display:none;margin-top:0;">* 요리명 옆 숫자는 알레르기 유발물질 번호입니다 (1 난류·2 우유·5 대두·6 밀·9 새우·10 돼지고기·15 닭고기·16 쇠고기 등).</p>
+    <p class="dlg-note" id="dMealNote" style="display:none;margin-top:0;">* 요리명 옆 숫자 배지에 마우스를 올리거나 탭하면 알레르기 유발물질 이름이 보입니다 (1 난류·2 우유·3 메밀·4 땅콩·5 대두·6 밀·7 고등어·8 게·9 새우·10 돼지고기·11 복숭아·12 토마토·13 아황산류·14 호두·15 닭고기·16 쇠고기·17 오징어·18 조개류·19 잣).</p>
     <div class="dlg-section-t" id="dSchedTitle" style="display:none">학사일정 (이번 달·다음 달)</div>
     <div class="sched-list" id="dSched" style="display:none"></div>
+    <div class="dlg-section-t" id="dClassTitle" style="display:none">학급·학생·교원</div>
+    <div id="dClass" style="display:none"></div>
+    <div class="dlg-section-t" id="dTTTitle" style="display:none">이번 주 시간표</div>
+    <div id="dTT" style="display:none"></div>
+    <div class="dlg-section-t" id="dSITitle" style="display:none">학교알리미 공시정보 (동아리·방과후·급식·수업)</div>
+    <div id="dSI" style="display:none"></div>
     <div class="dlg-section-t">기본 정보</div>
     <table class="tbl" id="dInfo"></table>
     <div class="dlg-actions">
@@ -551,7 +902,8 @@ def build_schools(coords, ordered_slugs, today) -> dict:
         reg_rows.append({"slug": slug, "sido": sido, "sigungu": sigungu, "n": st["count"],
                          "elem": st["kinds"].get("초등학교", 0), "mid": st["kinds"].get("중학교", 0),
                          "high": st["kinds"].get("고등학교", 0), "spec": st["kinds"].get("특수학교", 0) + st["kinds"].get("기타", 0),
-                         "meal": st["withMeal"], "sched": st["withSched"], "lat": c["lat"], "lng": c["lng"]})
+                         "meal": st["withMeal"], "sched": st["withSched"], "tt": st["withTT"], "si": st["withSI"],
+                         "cls": st["withClass"], "mj": st["withMajor"], "lat": c["lat"], "lng": c["lng"]})
     (DATA / "schools_index.json").write_text(json.dumps({"v": 1, "generated": today, "total": sum(r["n"] for r in reg_rows), "regions": reg_rows},
                                                         ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
@@ -596,6 +948,9 @@ def _schools_index_page(reg_rows, stats, ordered_slugs, coords, today, total, up
     counts = {r["slug"]: r["n"] for r in reg_rows}
     kinds = Counter(_kind_group(s.get("kind", "")) for s in schools)
     with_meal = sum(1 for s in schools if s["id"] in meals_all)
+    with_tt = sum(r.get("tt", 0) for r in reg_rows)
+    with_si = sum(r.get("si", 0) for r in reg_rows)
+    with_cls = sum(r.get("cls", 0) for r in reg_rows)
     up_html = ""
     if upcoming:
         items = "".join(
@@ -606,10 +961,10 @@ def _schools_index_page(reg_rows, stats, ordered_slugs, coords, today, total, up
                    f'<span class="sub">전국 {len(schools):,}교 기준</span></div><div class="sched-list">{items}</div></section>')
     hero = (f'<p class="eyebrow">전국 초·중·고·특수학교 아카이브 · 나이스(NEIS) 등록 기준</p>'
             f'<h1>우리 동네 학교, 급식·학사일정까지<br>한눈에</h1>'
-            f'<p class="lead">전국 <b class="num">{total:,}곳</b> 초·중·고·특수·각종학교의 위치·전화·홈페이지와 이번 주 <b>급식 식단(알레르기 표시)</b>, 이번 달·다음 달 <b>학사일정</b>을 시·군·구별로 확인하세요. 내 위치 기준 가까운 순으로 찾을 수 있습니다.</p>'
+            f'<p class="lead">전국 <b class="num">{total:,}곳</b> 초·중·고·특수·각종학교의 위치·전화·홈페이지와 이번 주 <b>급식 식단(알레르기 체크·⚠️ 경고)</b>, 시험·방학 <b>D-day</b>가 붙는 <b>학사일정</b>, <b>학급·학생·교원·이번 주 시간표</b>, <b>학교알리미 공시정보</b>(동아리·방과후·급식)까지 시·군·구별로 확인하세요. 내 위치 기준 가까운 순으로 찾을 수 있습니다.</p>'
             f'<div class="quick-stats num" aria-label="전국 학교 통계">'
             f'<span>전국 학교 <b>{total:,}</b>곳</span><span>초 · 중 · 고 <b>{kinds.get("초등학교", 0):,} · {kinds.get("중학교", 0):,} · {kinds.get("고등학교", 0):,}</b></span>'
-            f'<span>급식 식단 <b>{with_meal:,}</b>곳</span><span>학사일정 <b>{total:,}</b>곳</span></div>'
+            f'<span>급식 식단 <b>{with_meal:,}</b>곳</span><span>학사일정 <b>{total:,}</b>곳</span><span>학급 편성 <b>{with_cls:,}</b>곳</span><span>시간표 <b>{with_tt:,}</b>곳</span><span>학교알리미 공시 <b>{with_si:,}</b>곳</span></div>'
             f'<div class="tab-cta"><a href="/schools/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 학교 보기</a>'
             f'<a href="/">🎓 학원·교습비 탭</a><a href="/kids/">🧸 유치원 탭</a><a href="/library/">📚 도서관 탭</a><a href="/care-sports/">⚽ 체육·돌봄 탭</a></div>')
     body_extra = f'{up_html}{base.ad_slot("Google AdSense 광고 영역 (학교 메인)")}'
@@ -619,10 +974,16 @@ def _schools_index_page(reg_rows, stats, ordered_slugs, coords, today, total, up
         ("학사일정에는 어떤 내용이 있나요?",
          f"<p>이번 달 1일부터 다음 달 말일까지(<b>{E(sched_meta.get('from',''))}~{E(sched_meta.get('to',''))}</b>) 학교별 방학식·개학식·종업식·졸업식·시험·재량휴업일·공휴일 등을 보여 줍니다. 같은 일정이 여러 날 이어지면 기간으로 합쳐 표시합니다.</p>"),
         ("알레르기 번호는 어떻게 읽나요?",
-         "<p>요리명 옆 숫자는 알레르기 유발물질 번호입니다. 1 난류 · 2 우유 · 3 메밀 · 4 땅콩 · 5 대두 · 6 밀 · 7 고등어 · 8 게 · 9 새우 · 10 돼지고기 · 11 복숭아 · 12 토마토 · 13 아황산류 · 14 호두 · 15 닭고기 · 16 쇠고기 · 17 오징어 · 18 조개류 · 19 잣. 카드·상세 모달의 번호에 마우스를 올리면 이름을 확인할 수 있습니다.</p>"),
+         "<p>요리명 옆 숫자는 알레르기 유발물질 번호입니다. 1 난류 · 2 우유 · 3 메밀 · 4 땅콩 · 5 대두 · 6 밀 · 7 고등어 · 8 게 · 9 새우 · 10 돼지고기 · 11 복숭아 · 12 토마토 · 13 아황산류 · 14 호두 · 15 닭고기 · 16 쇠고기 · 17 오징어 · 18 조개류 · 19 잣. 번호 배지에 마우스를 올리거나 탭하면 재료 이름이 보입니다.</p>"
+         "<p>각 시·군·구 학교 페이지 상단 <b>🚨 내 아이 알레르기 체크</b>에서 아이에게 해당하는 알레르기(우유·난류·땅콩·밀·새우 등)를 고르면, 그 재료가 든 급식 메뉴에 <b>⚠️ 경고</b>가 붙고 식단 위에 요약이 표시됩니다. '오늘 급식에 고른 알레르기가 있는 학교 숨기기'로 목록에서 걸러 볼 수도 있습니다.</p>"),
+        ("시험·방학 D-day 배지와 시간표는 무엇인가요?",
+         f"<p>학사일정의 시험(📝)·방학·개학(🏖️)·행사(🎉) 일정에 오늘 기준 <b>D-N</b> 배지가 붙고, 오늘이 그 기간이면 <b>D-day</b>로 표시됩니다. 이번 주 시간표는 나이스(NEIS) 시간표 API로 받은 학년별 대표 학급 시간표(<b>{with_tt:,}곳</b>)이며, 학교가 등록하지 않은 경우 표시되지 않습니다.</p>"),
+        ("학교알리미 공시정보에는 어떤 내용이 있나요?",
+         f"<p>학교알리미 OpenAPI의 학년별·학급별 학생수(학급수·학급당 학생수·교사수), 직위별 교원 현황, 동아리 활동, 방과후학교(초등돌봄교실 포함), 급식 실시 현황(운영방식·급식률·영양사·조리사·조리원), 수업일수·수업시수, 성별 학생수를 학교별로 보여 줍니다(전국 <b>{with_si:,}곳</b> 연결). 공시 시점에 따라 실제와 다를 수 있습니다.</p>"),
     ]
     sources = [
-        "<strong>학교 기본정보·급식 식단·학사일정:</strong> 교육부 나이스(NEIS) 교육정보 개방 포털 (open.neis.go.kr) — schoolInfo · mealServiceDietInfo · SchoolSchedule",
+        "<strong>학교 기본정보·급식 식단·학사일정·학급·학과·시간표:</strong> 교육부 나이스(NEIS) 교육정보 개방 포털 (open.neis.go.kr) — schoolInfo · mealServiceDietInfo · SchoolSchedule · classInfo · schoolMajorinfo · elsTimetable/misTimetable/hisTimetable/spsTimetable",
+        "<strong>학생수·교원·동아리·방과후·급식 운영·수업시수·성별 학생수:</strong> 학교알리미(한국교육학술정보원) OpenAPI (schoolinfo.go.kr) — 정보공시 정형 항목",
         "<strong>학교 수:</strong> 전국 초·중·고·특수·각종학교 12,533곳(재외 한국학교 제외)",
         "<strong>학사일정:</strong> 이번 달·다음 달(2개월) — 학교별 등록 일정",
         "<strong>급식:</strong> 전남·광주 지역 학교 우선 수집 — 나이스 등록 식단표 기준",
@@ -634,7 +995,7 @@ def _schools_index_page(reg_rows, stats, ordered_slugs, coords, today, total, up
         fn_count=lambda s: f'{counts.get(s, 0):,}곳', today=today, faq=faq, sources=sources,
         index_path="/data/schools_index.json",
         title=f"학교·급식·학사일정 | {BRAND}",
-        desc=f"전국 초·중·고·특수학교 {total:,}곳의 위치·전화·홈페이지, 이번 주 급식 식단(알레르기 표시), 이번 달·다음 달 학사일정을 시·군·구별로 확인하세요.",
+        desc=f"전국 초·중·고·특수학교 {total:,}곳의 위치·전화·홈페이지, 이번 주 급식 식단(알레르기 체크·경고), 시험·방학 D-day 학사일정, 학급·학생·교원·시간표·학교알리미 공시정보를 시·군·구별로 확인하세요.",
     )
     (SCHOOLS_DIR / "index.html").write_text(html_text, encoding="utf-8")
 

@@ -1,0 +1,14 @@
+{
+  "from": "20261221",
+  "to": "20261225",
+  "updated_at": "2026-12-21 14:18:38",
+  "scope": "nation",
+  "target_scoped": 12533,
+  "collected_schools": 12533,
+  "schools_with_timetable": 12225,
+  "total_grades": 54831,
+  "calls_this_run": 1219,
+  "done_this_run": 1219,
+  "limit_hit": false,
+  "errors": 0
+}

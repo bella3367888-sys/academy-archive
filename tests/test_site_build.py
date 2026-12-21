@@ -214,6 +214,45 @@ def test_schools_data_contract():
         assert k in page, k
 
 
+def test_schools_upgrade_contract():
+    """학교 탭 풀세트 — 학급·학과·시간표·학교알리미 공시·알레르기 체크·D-day 계약."""
+    payload = json.loads((DIST / "data" / "schools" / "전라남도-목포시.json").read_text(encoding="utf-8"))
+    items = payload["items"]
+    with_cls = [x for x in items if x.get("cls")]
+    assert len(with_cls) >= 60
+    assert any(x["cls"].get("n", 0) > 0 and x["cls"].get("g") for x in with_cls)
+    with_mj = [x for x in items if x.get("mj")]
+    assert len(with_mj) >= 10 and all(isinstance(p, list) and len(p) == 2 for x in with_mj for p in x["mj"])
+    with_tt = [x for x in items if x.get("tt")]
+    assert len(with_tt) >= 50
+    tt = with_tt[0]["tt"]
+    assert tt.get("g") and payload.get("ttFrom") and payload.get("ttTo")
+    g0 = next(iter(tt["g"].values()))
+    assert g0.get("c") and any(isinstance(v, list) and v and isinstance(v[0], str) for v in g0["d"].values())
+    with_si = [x for x in items if x.get("si")]
+    assert len(with_si) >= 60
+    si = next(x["si"] for x in with_si if x["si"].get("st") and x["si"].get("tc"))
+    assert len(si["st"]) == 5 and si["tc"]["t"] > 0 and si["tc"]["by"]
+    assert any({"cl", "af", "ml", "ls"} <= set(x["si"]) for x in with_si)
+    # 전국 커버리지 (지역별 인덱스)
+    si_idx = json.loads((DIST / "data" / "schools_index.json").read_text(encoding="utf-8"))
+    assert sum(r.get("si", 0) for r in si_idx["regions"]) >= 12000
+    assert sum(r.get("cls", 0) for r in si_idx["regions"]) >= 12000
+    assert sum(r.get("mj", 0) for r in si_idx["regions"]) >= 2300
+    assert sum(r.get("tt", 0) for r in si_idx["regions"]) >= 1000
+    page = (DIST / "schools" / "전라남도-목포시.html").read_text(encoding="utf-8")
+    for k in ['id="algToggle"', 'id="algChips"', 'id="algAvoid"', "내 아이 알레르기 체크", 'id="dDday"', 'id="dClass"',
+              'id="dTT"', 'id="dSI"', "data-tip", "ddInfo", "upcomingDD", "renderTT", "renderSI", "aa_allergy_v1",
+              '"ttFrom"', '"siYear"']:
+        assert k in page, k
+    css = (DIST / "css" / "site.css").read_text(encoding="utf-8")
+    for k in [".al::after", ".al.hit", ".dish.warn", ".dd.exam", ".dd.vac", ".si-card", ".tt-tbl", ".alg-chip"]:
+        assert k in css, k
+    idx = (DIST / "schools" / "index.html").read_text(encoding="utf-8")
+    for k in ["내 아이 알레르기 체크", "D-day", "이번 주 시간표", "학교알리미"]:
+        assert k in idx, k
+
+
 def test_kids_library_care_data_contract():
     kj = json.loads((DIST / "data" / "kids" / "전라남도-목포시.json").read_text(encoding="utf-8"))
     assert kj["count"] == len(kj["items"]) > 20

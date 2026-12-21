@@ -10,7 +10,7 @@
 | 탭 | 경로 | 데이터 | 수록 |
 |---|---|---|---|
 | 🎓 학원·교습비 | `/` · `/region/{시도}-{시군구}.html` | NEIS 학원·교습소 + 시·도교육청 파일데이터 | 138,459곳 (235개 시군구) |
-| 🏫 학교·급식·학사 | `/schools/` · `/schools/{slug}.html` | NEIS `schoolInfo`·`mealServiceDietInfo`·`SchoolSchedule` | 학교 12,533곳 전국 · 학사일정 12,533곳(이번 달·다음 달) · 급식 식단 전남·광주 1,132곳(이번 주) |
+| 🏫 학교·급식·학사 | `/schools/` · `/schools/{slug}.html` | NEIS `schoolInfo`·`mealServiceDietInfo`·`SchoolSchedule`·`classInfo`·`schoolMajorinfo`·`els/mis/his/spsTimetable` + 학교알리미 OpenAPI(정보공시 정형) | 학교 12,533곳 전국 · 학사일정 12,533곳(이번 달·다음 달, 시험·방학 D-day) · 급식 식단 전남·광주 1,132곳(이번 주, 알레르기 회피 체크·⚠️ 경고) · 학급 편성 12,413곳 · 학과 2,646교(고교 2,399/2,402) · 시간표(이번 주, 학년별 대표 학급) · 학교알리미 공시(학생·학급·교원·동아리·방과후·급식 운영·수업시수) 12,367곳 |
 | 🧸 유치원 | `/kids/` · `/kids/{slug}.html` | 유치원알리미 Open API `basicInfo2`·`schoolBus`·`afterSchoolPresent`·`teachersInfo`·`schoolMeal` | 전국 유치원 8,111곳 |
 | 📚 도서관·열람실 | `/library/` · `/library/{slug}.html` | 공공데이터포털 표준데이터 `tn_pubr_public_lbrry_api` | 전국 도서관 3,627곳 |
 | ⚽ 체육·돌봄 | `/care-sports/` · `/care-sports/{slug}.html` | 서울올림픽기념국민체육진흥공단 전국체육시설 정보(정상운영) + `tn_pubr_public_local_child_center_api`·`tn_pubr_public_teen_training_fclt_api` | 체육시설 117,958 · 지역아동센터 2,568 · 청소년수련시설 325 |
@@ -25,6 +25,10 @@
 python3 scripts/fetch_schools.py        # NEIS 학교기본정보 (전국) → data/neis_schools.json
 python3 scripts/fetch_schedule.py       # NEIS 학사일정 (SCHED_SCOPE=nation 전국 / priority 전남·광주)
 python3 scripts/fetch_meals.py          # NEIS 급식식단 (전남·광주 우선, 이번 주)
+python3 scripts/fetch_classes.py        # NEIS 학급정보 classInfo (전남·광주 우선 → 전국)
+python3 scripts/fetch_majors.py         # NEIS 학과정보 schoolMajorinfo (교육청 단위 일괄)
+python3 scripts/fetch_timetable.py      # NEIS 시간표 els/mis/his/spsTimetable (이번 주, 학년별 대표 학급)
+python3 scripts/fetch_schoolinfo.py     # 학교알리미 OpenAPI 공시정보 (시도·시군구 파라미터 필수, 전남·광주 우선 → 전국)
 python3 scripts/fetch_kids.py           # 유치원알리미 공시정보 (전국 261개 시군구) → data/kinder.json
 python3 scripts/fetch_library.py        # 도서관·지역아동센터·청소년수련시설·전국체육시설 → data/*.json
 python3 scripts/build_academy_site.py   # dist/ 5탭 전체 빌드 (build_extra.py 가 4개 탭 생성)
@@ -68,6 +72,14 @@ python3 scripts/build_academy_site.py   # dist/ 5탭 전체 빌드 (build_extra.
   네이버 지도·카카오맵·전화 걸기(`tel:`)·링크 공유/복사, **학원 상담 전 체크리스트 5가지**.
 - **모바일 하단 고정 5탭**(홈·검색·내 주변·비교·찜) + 스켈레톤 + 대비·여백 개선 + 푸터 본지 `전남포스트` 링크·`champ8@naver.com`.
 - **PWA**: `manifest.webmanifest`(`우리동네좋은학원 — 전국 학원·교습소 교습비 비교`), 전용 SVG/PNG 아이콘, `og-card.png`.
+
+## 학교 탭 풀세트 (2026-12-21 보강)
+- **급식 알레르기 회피 체크**: 시·군·구 학교 페이지 상단 `🚨 내 아이 알레르기 체크`(19종, `localStorage` `aa_allergy_v1`)에서 고르면 해당 재료가 든 메뉴에 `⚠️` 경고·요약 배너, 번호 배지는 옅은 칩으로 두고 마우스 오버·탭(포커스) 시 재료명 툴팁(`data-tip`, `.al::after`). `오늘 급식에 고른 알레르기가 있는 학교 숨기기`(회피 필터) 제공.
+- **시험·방학 D-day 배지**: 학사일정에서 시험(📝)·방학·개학(🏖️)·행사(🎉)를 골라 카드·모달·일정 목록에 `D-N`/`D-day` 배지 표시.
+- **학급·학생·교원**: NEIS `classInfo` 학년별 반 수·총 학급 수, `schoolMajorinfo` 계열·학과, 학교알리미 `09` 학년별 학생·학급·학급당 학생 수(교사 수·교원 1인당 학생 수)·`22` 직위별 교원·`63` 성별 학생 수.
+- **이번 주 시간표**: NEIS 초등 `elsTimetable` / 중 `misTimetable` / 고 `hisTimetable` / 특수 `spsTimetable`(없으면 다른 API 대체) → 학년별 대표 학급의 요일별 과목 목록(모달에서 초등은 3학년부터 접기).
+- **학교알리미 공시정보**: `56` 동아리, `59` 방과후(초등돌봄 포함), `34` 급식 실시 현황(운영방식·급식률·영양사·조리사·조리원·배식장소), `08` 수업일수·수업시수. 카드에 `학생·학급·교원` 요약과 `학급 수` 배지.
+- 데이터: `data/neis_classes.json`, `data/neis_majors.json`, `data/neis_timetable.json`, `data/schoolinfo.json`(압축, 학교 id=나이스 id로 연결) + 각 `*_meta.json`·`data/schoolinfo_regions.json`(시도·시군구 코드표, 시 산하 구는 합산 조회, `대구-군위군` 예외 매핑). `schoolinfo` `58` 도서관·`04`·`67` 등 depthNo 항목은 OpenAPI 에서 '해당 연도 미공시'로 내려와 수집하지 않았다.
 
 ## 구조
 ```
