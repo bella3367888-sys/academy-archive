@@ -1074,6 +1074,7 @@ def head_html(title: str, desc: str, canonical: str, json_ld: str = "", robots: 
             '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap">')
     return f"""<!DOCTYPE html>
 <html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="naver-site-verification" content="a781e4e18e2ee1be56207b329c29144f582105be" />
 <meta name="theme-color" content="#1D4ED8">
 <link rel="manifest" href="/manifest.webmanifest?v={ICON_VERSION}">
 <link rel="icon" href="/favicon.ico?v={ICON_VERSION}" sizes="any">
