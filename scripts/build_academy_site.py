@@ -2451,14 +2451,70 @@ def main():
 """
     privacy_body = f"""
 <h1 style="margin:0 0 8px;font-size:24px;letter-spacing:-.02em;">개인정보처리방침</h1>
-<p><strong>{BRAND_NAME}</strong>(이하 '사이트')는 회원가입이나 로그인 없이 이용할 수 있으며, 이용자가 직접 입력한 개인정보를 수집하지 않습니다.</p>
+<p><strong>시행일: 2026-12-22</strong></p>
+<p><strong>{BRAND_NAME}</strong>(이하 '사이트')는 회원가입이나 로그인 없이 이용할 수 있으며, 이용자가 직접 입력한 개인정보를 서버에 수집·저장하지 않습니다.</p>
+<h2 style="font-size:18px;margin:22px 0 8px;">1. 수집·이용하는 정보</h2>
 <ul>
-  <li>검색어, ★ 찜한 학원·학교·유치원·도서관·체육·돌봄, 상담 메모, ⚖️ 비교함, 현재 위치 좌표 등 입력·선택 내용은 이용자 브라우저(localStorage) 안에서만 처리되며 사이트 서버로 전송·저장되지 않습니다. 브라우저 데이터를 지우면 함께 삭제됩니다.</li>
-  <li>현재 위치 기능은 이용자가 '📍 내 위치 기준'을 눌렀을 때만 브라우저 위치 권한을 요청하며, 가까운 시·군·구를 찾는 데에만 사용합니다.</li>
-  <li>본 사이트는 Google AdSense 광고를 게재할 수 있으며, 이 과정에서 Google 등 광고 사업자가 쿠키를 사용할 수 있습니다.</li>
-  <li>브라우저 설정에서 쿠키 저장을 거부하거나 삭제할 수 있습니다.</li>
-  <li>문의: <a href="mailto:{E(CONTACT_EMAIL)}">{E(CONTACT_EMAIL)}</a></li>
+  <li><strong>브라우저 저장소(localStorage)</strong> — <code>aa_fav_v2</code>(★ 찜한 학원·학교·유치원·도서관·체육·돌봄·안전 시설과 상담 메모), <code>aa_cmp_v1</code>(⚖️ 비교함, 최대 4곳), <code>ag_geo_v1</code>(설정한 위치 좌표·지역명), <code>ag_geo_mode_v1</code>(위치 기준 사용 여부). 검색어·찜·상담 메모·비교함·위치 좌표 등 입력·선택 내용은 이용자 브라우저(localStorage) 안에서만 처리되며 사이트 서버로 전송·저장되지 않습니다. 브라우저 데이터를 지우면 함께 삭제됩니다. (이전 버전 찜 키 <code>aa_fav_v1</code>은 처음 읽을 때 <code>aa_fav_v2</code>로 자동 이전됩니다.)</li>
+  <li><strong>위치정보</strong> — 현재 위치 기능은 이용자가 ‘📍 내 위치 기준’을 눌렀을 때만 브라우저 위치 권한을 요청하며, 가까운 시·군·구를 찾고 가까운 순으로 정렬하는 데에만 사용합니다. 받은 좌표는 브라우저 localStorage에만 저장되며 서버로 보내지 않습니다. 권한을 허용하지 않아도 시·군·구를 직접 골라 모든 기능을 쓸 수 있습니다.</li>
+  <li><strong>자동 생성 정보(서버 접속 기록)</strong> — IP 주소, 브라우저·기기 정보, 요청 일시, 방문 주소가 Cloudflare Pages 호스팅을 통해 페이지를 제공하고 보안을 처리하는 과정에서 호스팅 사업자가 자동으로 처리합니다. 사이트 운영자가 이를 회원 정보로 보관하지 않습니다.</li>
+  <li><strong>문의 이메일</strong> — 보내신 이메일 주소와 문의 내용은 정정 요청·오류 제보에 답변하기 위해서만 사용합니다.</li>
 </ul>
+<h2 style="font-size:18px;margin:22px 0 8px;">2. 이용 목적</h2>
+<ul>
+  <li>전국 학원·교습소 교습비, 학교·급식·학사일정, 유치원, 도서관, 돌봄·아동센터, 체육시설, 어린이보호구역 검색과 안내</li>
+  <li>내 위치(또는 고른 시·군·구) 기준 가까운 순 정렬</li>
+  <li>★ 찜·상담 메모·⚖️ 비교함 같은 편의 기능과 정정 요청·문의 응대</li>
+</ul>
+<h2 style="font-size:18px;margin:22px 0 8px;">3. 보유·이용 기간</h2>
+<ul>
+  <li>브라우저에 저장되는 찜·상담 메모·비교함·위치는 <strong>이용자가 삭제하거나 브라우저 사이트 데이터를 지울 때까지</strong> 이용자 기기에 남습니다.</li>
+  <li>서버 접속 기록은 Cloudflare의 보존 정책에 따라 일정 기간 보관 후 삭제됩니다.</li>
+  <li>문의 이메일은 답변이 끝난 뒤 지체 없이 파기합니다(관계 법령에 따라 보존이 필요한 경우 해당 기간만 보관).</li>
+</ul>
+<h2 style="font-size:18px;margin:22px 0 8px;">4. 제3자 제공</h2>
+<p>사이트는 이용자의 개인정보를 제3자에게 제공·판매하지 않습니다. 다만 법령에 따라 수사기관 등이 적법한 절차로 요구하는 경우에는 예외로 합니다.</p>
+<h2 style="font-size:18px;margin:22px 0 8px;">5. 개인정보 처리 위탁·외부 서비스</h2>
+<ul>
+  <li><strong>Cloudflare, Inc.(Cloudflare Pages)</strong> — 정적 웹사이트 호스팅·전송·보안(HTTPS) 처리</li>
+  <li><strong>jsDelivr</strong> — 웹폰트(Pretendard) 파일 전송</li>
+  <li><strong>Google Fonts</strong> — 웹폰트(Gowun Dodum) 파일 전송</li>
+  <li>지도 버튼(네이버 지도·카카오맵)은 이용자가 누를 때만 해당 사이트로 이동하며, 그때부터는 해당 사업자의 개인정보처리방침이 적용됩니다.</li>
+  <li>본 사이트는 현재 Google AdSense를 비롯한 제3자 광고·분석 스크립트를 넣지 않았습니다. 향후 광고를 게재할 경우 Google 등 광고 사업자가 쿠키를 사용할 수 있으며, 그 전에 이 방침을 고쳐 알려 드립니다.</li>
+</ul>
+<h2 style="font-size:18px;margin:22px 0 8px;">6. 쿠키·로컬 저장소 안내</h2>
+<ul>
+  <li>사이트는 <strong>자체 쿠키를 설정하지 않습니다.</strong></li>
+  <li>편의 기능을 위해 브라우저 <strong>localStorage</strong>(<code>aa_fav_v2</code>, <code>aa_cmp_v1</code>, <code>ag_geo_v1</code>, <code>ag_geo_mode_v1</code>)만 사용합니다.</li>
+  <li>값들은 브라우저 설정의 ‘사이트 데이터 삭제’로 언제든 지울 수 있고, 브라우저의 위치 권한도 설정에서 거부·취소할 수 있습니다.</li>
+</ul>
+<h2 style="font-size:18px;margin:22px 0 8px;">7. 이용자의 권리와 행사 방법</h2>
+<ul>
+  <li>이용자는 언제든지 브라우저에 저장된 찜·상담 메모·비교함·위치를 확인·변경·삭제할 수 있습니다.</li>
+  <li>문의 이메일로 보내신 내용의 열람·정정·삭제를 요청할 수 있으며, 요청을 받으면 지체 없이 처리합니다.</li>
+</ul>
+<h2 style="font-size:18px;margin:22px 0 8px;">8. 파기 절차</h2>
+<ul>
+  <li>브라우저에 저장된 정보는 이용자가 삭제하거나 브라우저 데이터를 지울 때 즉시 파기됩니다.</li>
+  <li>서버에 별도로 보관하는 이용자 개인정보는 없습니다. 문의 이메일은 답변 완료 후 지체 없이 삭제합니다.</li>
+</ul>
+<h2 style="font-size:18px;margin:22px 0 8px;">9. 안전성 확보 조치</h2>
+<ul>
+  <li>사이트는 HTTPS로만 제공되며, 위치·찜·비교 기록을 서버에 저장하지 않는 구조로 운영합니다.</li>
+  <li>회원 계정·비밀번호를 받지 않으므로 비밀번호 유출 위험이 없습니다.</li>
+</ul>
+<h2 style="font-size:18px;margin:22px 0 8px;">10. 개인정보보호책임자</h2>
+<ul>
+  <li>성명: [입력 예정]</li>
+  <li>소속: [입력 예정]</li>
+  <li>연락처: [입력 예정]</li>
+</ul>
+<p>개인정보 처리에 관한 일반 문의: <a href="mailto:{E(CONTACT_EMAIL)}">{E(CONTACT_EMAIL)}</a></p>
+<h2 style="font-size:18px;margin:22px 0 8px;">11. 아동의 개인정보</h2>
+<p>사이트는 만 14세 미만 아동의 개인정보를 의도적으로 수집하지 않습니다. 회원가입이 없으므로 아동의 개인정보가 서버에 저장되지 않습니다.</p>
+<h2 style="font-size:18px;margin:22px 0 8px;">12. 개인정보처리방침의 변경</h2>
+<p>법령이나 서비스 내용이 바뀌면 이 방침을 수정할 수 있습니다. 중요한 변경이 있을 때는 이 페이지에 변경 내용과 시행일을 게시합니다.</p>
+<p><strong>시행일: 2026-12-22</strong></p>
 """
     privacy_title = "개인정보처리방침"
     about_page = static_page("데이터 안내", f"{BRAND_NAME} 데이터 출처와 교습비 기준 안내", about_body, "about.html").replace(
