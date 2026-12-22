@@ -178,3 +178,15 @@ Cloudflare Pages 프로젝트 `academy-archive` (production branch `main`, https
 - 정렬 옵션별 아이콘·설명 매핑: `price_asc/price_desc`(💰) `name`(🔤) `cap`(👥) `dist`(📍) `meal`(🍚) `sched`(📅) `pp`(🧒) `fill`(📊) `seat`(🪑) `book`(📚) `cctv`(📹).
 - `AInstant` 즉시 목록처럼 나중에 DOM 에 주입되는 select 도 `MutationObserver` 로 자동 교체한다(허브·홈의 즉시 목록 포함).
 - 검증: `scripts/verify_site.py` — 데스크톱 모달(가운데·흰색)·Esc·선택 반영, 모바일 390 바텀시트(하단 밀착·전체 너비) 스크린샷 `screenshots/*/…-mobile-sheet-*.png`, 7개 페이지 유형 전수(기본 select 0개·옵션 수 일치). `pytest` 계약 테스트 `test_custom_select_bottom_sheet_picker_contract`.
+
+
+## 검수 #19 · #6 수정 기록 (2026-12-22 12:30 KST)
+
+- **목포 페이지 동시 노출 버그**: 학원 지역 페이지의 `#empty` 가 초기부터 `display:flex` 로 보이던 문제 → HTML에 `style="display:none"` 추가, JS는 빈 결과일 때만 `flex` 로 표시.
+- **옛 행정구역 통합**: `충청남도 연기군`(120) → `세종특별자치시`, `경상북도 군위군`(17) → `대구광역시 군위군` 으로 통합(`build_dataset.py` 의 `normalize_region_pair`). 지역 페이지 **233개**(235→233), 시군구 검색·탭 지역 JSON·sitemap 모두 233 기준으로 재생성.
+- **도서관 합계**: 3,627 = 공공 1,452 + 작은 2,105 + 어린이 35 + 기타 35(학교·전문·장애인·대학). `/library/` 요약에 기타 35곳을 추가해 합계가 3,627과 일치하도록 수정, 지역 수 표기 230→233.
+- **'17개 시·도교육청' 표기 정정**: NEIS는 17개 시·도교육청, 공개 파일데이터는 실제 **15개 교육청**(세종특별자치시교육청 미제공, 광주·전남은 전남광주통합특별시교육청으로 통합)임을 FAQ·about 에 명시.
+- **'좋은학원는' → '좋은학원은'**: about 페이지 문장 수정.
+- **#6 sitemap**: `/region/` 233개 포함, `academy.jeonnampost.kr` 단일 호스트, 총 **1,640 URL**(3 + 탭 6 + 지역 233 + 탭별 지역 1,398).
+- **네이버 서치어드바이저 소유확인**: `<meta name="naver-site-verification" content="a781e4e18e2ee1be56207b329c29144f582105be" />` 를 공통 `<head>` 에 추가.
+- **배포**: Cloudflare Pages `academy-archive` production `f6709770-9746-4bd9-b7f2-b71e9faf88b5` · dist 약 3,303파일 · **pytest 33 passed** · 라이브 HTTP 200 확인.
