@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """우리동네+ 전 사이트 공통 교차 링크(상단 드롭다운 · 푸터 · 관련 생활포털).
 
-2026-12-22 김동균 님 요청 — 11개 생활포털 + 통합 허브(hub.jeonnampost.kr)를
+2026-12-22 김동균 님 요청 — 14개 생활사이트 + 통합 허브(hub.jeonnampost.kr)를
 모든 사이트 헤더 드롭다운과 푸터, 본문 하단 '관련 생활포털' 추천으로 연결한다.
+2026-12-22 10:30 — 전남포스트(jeonnampost.kr)를 완전 분리(우리동네에서 제외)하고 14개 기준으로 정리.
 
 규칙
 - 기본 <select> 금지 → 커스텀 버튼(.xl-btn) + 패널(.xl-panel) 로 구현.
@@ -11,36 +12,48 @@
 """
 
 PORTALS = {
-    "med": dict(name="우리동네병원약국", url="https://med.jeonnampost.kr", emoji="🏥",
-                tag="병원비·야간진료·약국", color="#1D4ED8"),
-    "care": dict(name="우리동네요양돌봄", url="https://care.jeonnampost.kr", emoji="🧓",
-                 tag="요양병원·요양원·돌봄", color="#2F6B55"),
-    "health": dict(name="우리동네 건강박사", url="https://health.jeonnampost.kr", emoji="🩺",
-                   tag="약·영양제·검진·증상", color="#4F46E5"),
-    "pet": dict(name="우리동네동물병원", url="https://pet.jeonnampost.kr", emoji="🐾",
-                tag="동물병원·동물약국·진료비", color="#059669"),
-    "moms": dict(name="우리동네산후조리원", url="https://moms.jeonnampost.kr", emoji="🤱",
-                 tag="산후조리원 2주 요금", color="#BE185D"),
-    "academy": dict(name="우리동네좋은학원", url="https://academy.jeonnampost.kr", emoji="🎓",
-                    tag="학원·학교·유치원·도서관", color="#1E3A5F"),
-    "camp": dict(name="우리동네힐링캠프", url="https://camp.jeonnampost.kr", emoji="🏕️",
-                 tag="캠핑장·글램핑·휴양림", color="#1B4332"),
-    "memorial": dict(name="우리동네장례·추모", url="https://memorial.jeonnampost.kr", emoji="🕯️",
-                     tag="장례식장·화장장·봉안당", color="#8C6D46"),
-    "welfare": dict(name="우리동네복지·지원금", url="https://welfare.jeonnampost.kr", emoji="🎁",
-                    tag="복지·지원금·소상공인", color="#2563EB"),
+    # 그룹 A · 여행·도구
     "ferry": dict(name="섬배편", url="https://ferry.jeonnampost.kr", emoji="⛴️",
-                  tag="목포·신안 섬 여객선", color="#0E7490"),
+                  tag="목포·신안 섬 여객선·물때", color="#0B4F6C"),
     "tools": dict(name="모두의도구100+", url="https://tools.jeonnampost.kr", emoji="🧰",
-                  tag="생활 계산·업무 도구 106종", color="#C14D1F"),
+                  tag="생활 계산·업무 도구 106종", color="#4F46E5"),
+    # 그룹 B · 건강·돌봄·안전
+    "med": dict(name="우리동네병원약국", url="https://med.jeonnampost.kr", emoji="🏥",
+                tag="비급여 진료비·야간진료·약국", color="#0F766E"),
+    "care": dict(name="우리동네요양돌봄", url="https://care.jeonnampost.kr", emoji="🧓",
+                 tag="요양병원·요양원·돌봄", color="#1E5631"),
+    "health": dict(name="우리동네 건강박사", url="https://health.jeonnampost.kr", emoji="🩺",
+                   tag="약·영양제·검진·증상", color="#2563EB"),
+    "memorial": dict(name="우리동네장례·추모", url="https://memorial.jeonnampost.kr", emoji="🕯️",
+                     tag="장례식장·화장장·봉안당", color="#2E3440"),
+    # 그룹 C · 가족·배움·반려
+    "academy": dict(name="우리동네좋은학원", url="https://academy.jeonnampost.kr", emoji="🎓",
+                    tag="학원·학교·유치원·도서관", color="#1D4ED8"),
+    "moms": dict(name="우리동네산후조리원", url="https://moms.jeonnampost.kr", emoji="🤱",
+                 tag="산후조리원 2주 요금", color="#BE6B78"),
+    "pet": dict(name="우리동네동물병원", url="https://pet.jeonnampost.kr", emoji="🐾",
+                tag="동물병원·동물약국·진료비", color="#EA580C"),
+    "job": dict(name="우리동네국비지원", url="https://job.jeonnampost.kr", emoji="💼",
+                tag="국민내일배움카드 국비·자부담 0원", color="#4338CA"),
+    # 그룹 D · 돈·복지·나들이
+    "welfare": dict(name="우리동네복지·지원금", url="https://welfare.jeonnampost.kr", emoji="🎁",
+                    tag="복지·지원금·소상공인", color="#1E3A8A"),
+    "rate": dict(name="우리동네최고금리", url="https://rate.jeonnampost.kr", emoji="💰",
+                 tag="예·적금 최고금리·세후이자", color="#0F172A"),
+    "camp": dict(name="우리동네힐링캠프", url="https://camp.jeonnampost.kr", emoji="🏕️",
+                 tag="캠핑장·글램핑·휴양림", color="#2D4A3E"),
+    "play": dict(name="우리동네박물관·체험관", url="https://play.jeonnampost.kr", emoji="🏛️",
+                 tag="박물관·미술관·과학관·무료", color="#312E81"),
+    # 통합 허브
     "hub": dict(name="우리동네+ 통합 허브", url="https://hub.jeonnampost.kr", emoji="🧭",
-                tag="11개 포털 통합검색·내 주변", color="#0F172A"),
+                tag="14개 사이트 통합검색·내 주변", color="#0F2D5C"),
 }
 
 GROUPS = [
-    ("건강·돌봄", ["med", "care", "health", "pet", "moms"]),
-    ("가족·생활", ["academy", "camp", "memorial", "welfare"]),
-    ("지역·도구", ["ferry", "tools", "hub"]),
+    ("여행·도구", ["ferry", "tools", "hub"]),
+    ("건강·돌봄·안전", ["med", "care", "health", "memorial"]),
+    ("가족·배움·반려", ["academy", "moms", "pet", "job"]),
+    ("돈·복지·나들이", ["welfare", "rate", "camp", "play"]),
 ]
 
 # 사이트별 '관련 생활포털' 추천 (key, 한 줄 설명)
@@ -54,10 +67,14 @@ RELATED = {
     "academy": [("moms", "산후조리원 2주 요금"), ("welfare", "교육·양육 지원금")],
     "camp": [("ferry", "목포·신안 섬 여행"), ("pet", "반려견 동반 캠핑 체크")],
     "memorial": [("care", "요양병원·요양원 돌봄"), ("welfare", "장제급여·복지 지원금")],
-    "welfare": [("moms", "출산·육아 지원금"), ("care", "요양돌봄"),
-                ("academy", "어린이집·돌봄 시설")],
-    "ferry": [("camp", "섬·바다 캠핑"), ("tools", "여행 계산·환율 도구")],
-    "tools": [("hub", "11개 포털 통합검색"), ("welfare", "복지·지원금 찾기")],
+    "welfare": [("moms", "출산·육아 지원금"), ("job", "국비 훈련·자부담 0원"),
+                ("rate", "예·적금 최고금리")],
+    "ferry": [("camp", "섬·바다 캠핑"), ("play", "박물관·미술관·과학관")],
+    "tools": [("hub", "14개 사이트 통합검색"), ("welfare", "복지·지원금 찾기")],
+    "job": [("welfare", "복지·지원금·소상공인 지원"), ("academy", "학원·학교·유치원·도서관"),
+            ("hub", "14개 사이트 통합검색")],
+    "rate": [("welfare", "복지·지원금"), ("job", "국비 훈련과정")],
+    "play": [("camp", "캠핑장·글램핑·휴양림"), ("ferry", "목포·신안 섬 여행")],
     # hub 는 통합 허브라 자체 포털 런처가 있으므로 관련 배너 없음
 }
 
@@ -66,9 +83,11 @@ NAV_LABEL = "우리동네+ 전체"
 
 # 사이트별 강조색 (드롭다운 버튼·관련 카드 포인트)
 ACCENT = {
-    "med": "#1D4ED8", "care": "#2F6B55", "health": "#4F46E5", "pet": "#059669",
-    "moms": "#BE185D", "academy": "#1E3A5F", "camp": "#1B4332", "memorial": "#8C6D46",
-    "welfare": "#2563EB", "ferry": "#0E7490", "tools": "#C14D1F", "hub": "#0F172A",
+    "ferry": "#0B4F6C", "tools": "#4F46E5",
+    "med": "#0F766E", "care": "#1E5631", "health": "#2563EB", "memorial": "#2E3440",
+    "academy": "#1D4ED8", "moms": "#BE6B78", "pet": "#EA580C", "job": "#4338CA",
+    "welfare": "#1E3A8A", "rate": "#0F172A", "camp": "#2D4A3E", "play": "#312E81",
+    "hub": "#0F2D5C",
 }
 
 
@@ -99,13 +118,13 @@ def nav_html(site: str, side: str = "left") -> str:
         f'<div class="xl-panel" id="xlPanel" role="menu" aria-label="우리동네+ 생활포털 전체" hidden>'
         f'<div class="xl-cols">{"".join(cols)}</div>'
         f'<a class="xl-hub" href="{PORTALS["hub"]["url"]}" title="우리동네+ 통합 허브">'
-        f'<span>🧭 우리동네+ 통합 허브 — 11개 포털 한눈에 보기</span><span aria-hidden="true">→</span></a>'
+        f'<span>🧭 우리동네+ 통합 허브 — 14개 사이트 한눈에 보기</span><span aria-hidden="true">→</span></a>'
         f'</div></div>'
     )
 
 
 def footer_html(site: str) -> str:
-    """푸터 공통 교차 링크 — 3개 카테고리로 정리한 12개 링크."""
+    """푸터 공통 교차 링크 — 4개 카테고리로 정리한 생활포털 링크."""
     accent = ACCENT.get(site, "#0F172A")
     cols = []
     for title, keys in GROUPS:
@@ -114,7 +133,7 @@ def footer_html(site: str) -> str:
         cols.append(f'<div class="xl-foot-col"><h4>{title}</h4>{links}</div>')
     return (f'<div class="xl-foot" role="navigation" aria-label="우리동네+ 생활포털 바로가기" '
             f'style="--xl-accent:{accent}"><div class="xl-foot-in"><p class="xl-foot-h">'
-            f'<b>우리동네+ 생활포털</b><span>11개 생활 정보 사이트를 한 곳에서</span></p>'
+            f'<b>우리동네+ 생활포털</b><span>14개 생활 정보 사이트를 한 곳에서</span></p>'
             f'<div class="xl-foot-grid">{"".join(cols)}</div></div></div>')
 
 

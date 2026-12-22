@@ -191,7 +191,7 @@ def test_existing_data_and_navigation_preserved(index_html):
     mnav = index_html[index_html.find('class="mnav"'):]
     mnav = mnav[:mnav.find("</nav>")]
     assert mnav.count("<a ") == 6
-    # 우리동네+ 교차 링크 (15개 포털 + 허브)
+    # 우리동네+ 교차 링크 (14개 포털 + 허브 · 전남포스트 분리)
     for k in ["우리동네+", "hub.jeonnampost.kr", "xl-btn", "xl-panel"]:
         assert k in index_html, k
-    assert "15개 사이트" in index_html
+    assert "14개 사이트" in index_html and "전남포스트" not in index_html

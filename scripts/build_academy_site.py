@@ -1120,9 +1120,7 @@ def footer_html(today: str, active: str = "academy") -> str:
             f'<footer><span>출처: 교육부 나이스(NEIS) · 유치원알리미 · 공공데이터포털 표준데이터 · 기준일 <b class="num">{E(today)}</b></span>'
             '<span class="ft-links"><a href="/about.html">데이터 안내</a><a href="/privacy.html">개인정보처리방침</a>'
             f'<a href="mailto:{E(CONTACT_EMAIL)}">정정·문의 {E(CONTACT_EMAIL)}</a></span>'
-            f'<div class="ft-brand"><span class="ft-by">{BRAND_NAME} · 전남포스트 운영</span>'
-            f'<a class="ft-jp" href="{JP_HOME}" target="_blank" rel="noopener" aria-label="전남포스트 본지 홈페이지로 이동">'
-            '<img src="/brand/jeonnampost-h.png" alt="전남포스트" width="110" height="40"><span class="ft-go">본지 ↗</span></a></div>'
+            f'<div class="ft-brand"><span class="ft-by">{BRAND_NAME} · 우리동네+ 생활포털</span></div>'
             + XL.footer_html("academy") +
             '</footer>'
             + mnav_html(active) + '</div></body></html>')
@@ -2266,7 +2264,7 @@ def main():
     priority_html = (
         '<section aria-label="전남·광주 우선 지역" style="margin-top:8px;">'
         '<div class="sec-head" id="priority"><h2>전남·광주 우선 지역</h2>'
-        '<span class="sub">전남포스트 운영 · 전남 22개 시·군 + 광주 5개 구</span></div>'
+        '<span class="sub">우리동네+ · 전남 22개 시·군 + 광주 5개 구</span></div>'
         f'<div class="region-grid" id="priorityGrid">{"".join(pri_chips)}</div></section>')
 
     # 대표 지역 빠른 링크(전국)
@@ -2404,7 +2402,7 @@ def main():
 
     about_body = f"""
 <h1 style="margin:0 0 8px;font-size:24px;letter-spacing:-.02em;">데이터 안내</h1>
-<p><strong>{BRAND_NAME}</strong>는 전국 학원·교습소의 교육청 등록 현황과 교습비를 시·군·구별로 찾아볼 수 있게 정리한 공개 정보 아카이브입니다. 전남포스트가 운영합니다.</p>
+<p><strong>{BRAND_NAME}</strong>는 전국 학원·교습소의 교육청 등록 현황과 교습비를 시·군·구별로 찾아볼 수 있게 정리한 공개 정보 아카이브입니다. 우리동네+ 생활포털이 운영합니다.</p>
 <h2 style="font-size:18px;margin:22px 0 8px;">수록 현황</h2>
 <ul>
   <li>총 등록 학원·교습소: <strong>{total_count:,}곳</strong> (학원 {sum(1 for a in items if a['type']=='학원'):,}곳 · 교습소 {sum(1 for a in items if a['type']=='교습소'):,}곳)</li>
@@ -2470,7 +2468,7 @@ def main():
     notfound_body = (top_html([("홈", "/"), ("페이지를 찾을 수 없습니다", "")], active="academy", today=today)
                      + '<article class="card" style="padding:26px;"><h1 style="margin-top:0;font-size:24px;">페이지를 찾을 수 없습니다</h1>'
                        f'<p>주소를 다시 확인하거나 <a href="/">홈</a>에서 지역·과목을 검색해 보세요.</p>'
-                       f'<p class="note">{BRAND_NAME} · 전남포스트 운영 · <a href="mailto:{E(CONTACT_EMAIL)}">{E(CONTACT_EMAIL)}</a></p></article>'
+                       f'<p class="note">{BRAND_NAME} · 우리동네+ 생활포털 · <a href="mailto:{E(CONTACT_EMAIL)}">{E(CONTACT_EMAIL)}</a></p></article>'
                      + footer_html(today, active="academy"))
     (DIST_DIR / "404.html").write_text(
         page_shell(f"페이지를 찾을 수 없습니다 (404) | {BRAND_NAME}", "요청하신 페이지를 찾을 수 없습니다.", f"{SITE_URL}/404.html", notfound_body),
