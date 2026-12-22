@@ -72,7 +72,7 @@ _HTML = """<section class="loccta" id="locCta" aria-label="내 위치로 찾기"
     var st=getState();
     if(st){
       el.classList.add('is-set');
-      t.textContent='📍 '+(st.label ? st.label+' 주변 기준' : '내 위치 주변 기준');
+      t.textContent=(st.label ? st.label+' 주변 기준' : '내 위치 주변 기준');
       s.hidden=true;
       el.classList.remove('is-busy'); b.disabled=false; clearTimeout(timer);
       b.textContent='다시 찾기';
