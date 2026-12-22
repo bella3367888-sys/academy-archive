@@ -178,7 +178,7 @@ def test_mobile_sticky_age_chips_and_switch_bar(css):
 def test_existing_data_and_navigation_preserved(index_html):
     assert "138,459" in index_html
     si = json.loads((DIST / "data" / "search_index.json").read_text(encoding="utf-8"))
-    assert si["total"] == 138459 and len(si["regions"]) == 235
+    assert si["total"] == 138459 and len(si["regions"]) == 233
     hub = json.loads((DIST / "data" / "search_hub.json").read_text(encoding="utf-8"))
     assert hub["totals"]["s"] == 12533 and hub["totals"]["k"] == 8111 and hub["totals"]["l"] == 3627
     assert hub["totals"]["d"] == 9628

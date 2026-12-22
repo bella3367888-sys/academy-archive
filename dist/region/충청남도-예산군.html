@@ -84,7 +84,7 @@ document.addEventListener('click',e=>{if(!i.contains(e.target)&&!d.contains(e.ta
 <div class="loading" id="loading" style="display:none"></div>
 <div class="list" id="skeleton" aria-hidden="true"><div class="skcard" aria-hidden="true"><span class="skl w30"></span><span class="skl thick w75"></span><span class="skl w60"></span><span class="skl w90"></span></div><div class="skcard" aria-hidden="true"><span class="skl w30"></span><span class="skl thick w75"></span><span class="skl w60"></span><span class="skl w90"></span></div><div class="skcard" aria-hidden="true"><span class="skl w30"></span><span class="skl thick w75"></span><span class="skl w60"></span><span class="skl w90"></span></div><div class="skcard" aria-hidden="true"><span class="skl w30"></span><span class="skl thick w75"></span><span class="skl w60"></span><span class="skl w90"></span></div><div class="skcard" aria-hidden="true"><span class="skl w30"></span><span class="skl thick w75"></span><span class="skl w60"></span><span class="skl w90"></span></div><div class="skcard" aria-hidden="true"><span class="skl w30"></span><span class="skl thick w75"></span><span class="skl w60"></span><span class="skl w90"></span></div></div>
 <div class="list" id="list"></div>
-<div class="empty" id="empty"><strong>조건에 맞는 학원이 없습니다.</strong>검색어나 필터를 바꿔 보세요.</div>
+<div class="empty" id="empty" style="display:none"><strong>조건에 맞는 학원이 없습니다.</strong>검색어나 필터를 바꿔 보세요.</div>
 <button type="button" class="more-btn" id="more" style="display:none"></button>
 
 <section class="card" aria-label="학원 상담 전 체크리스트">
@@ -99,7 +99,7 @@ document.addEventListener('click',e=>{if(!i.contains(e.target)&&!d.contains(e.ta
     </ol>
   </details>
 </section>
-<section class="related card"><div class="sub-h">📍 가까운 시·군·구</div><div class="region-grid"><a href="/region/충청남도-홍성군.html">홍성군 <small>201곳 · 17.4km</small></a><a href="/region/충청남도-아산시.html">아산시 <small>755곳 · 20.1km</small></a><a href="/region/충청남도-청양군.html">청양군 <small>14곳 · 25.8km</small></a><a href="/region/충청남도-당진시.html">당진시 <small>321곳 · 29.6km</small></a><a href="/region/충청남도-천안시.html">천안시 <small>1,848곳 · 30.8km</small></a></div><div class="sub-h">충청남도 다른 지역 학원 보기</div><div class="region-grid"><a href="/region/충청남도-천안시.html">천안시 <small>1,848곳</small></a><a href="/region/충청남도-아산시.html">아산시 <small>755곳</small></a><a href="/region/충청남도-서산시.html">서산시 <small>359곳</small></a><a href="/region/충청남도-당진시.html">당진시 <small>321곳</small></a><a href="/region/충청남도-홍성군.html">홍성군 <small>201곳</small></a><a href="/region/충청남도-보령시.html">보령시 <small>172곳</small></a><a href="/region/충청남도-논산시.html">논산시 <small>166곳</small></a><a href="/region/충청남도-공주시.html">공주시 <small>132곳</small></a><a href="/region/충청남도-연기군.html">연기군 <small>120곳</small></a><a href="/region/충청남도-계룡시.html">계룡시 <small>117곳</small></a><a href="/region/충청남도-서천군.html">서천군 <small>56곳</small></a><a href="/region/충청남도-태안군.html">태안군 <small>53곳</small></a></div></section>
+<section class="related card"><div class="sub-h">📍 가까운 시·군·구</div><div class="region-grid"><a href="/region/충청남도-홍성군.html">홍성군 <small>201곳 · 17.4km</small></a><a href="/region/충청남도-아산시.html">아산시 <small>755곳 · 20.1km</small></a><a href="/region/충청남도-청양군.html">청양군 <small>14곳 · 25.8km</small></a><a href="/region/충청남도-당진시.html">당진시 <small>321곳 · 29.6km</small></a><a href="/region/충청남도-천안시.html">천안시 <small>1,848곳 · 30.8km</small></a></div><div class="sub-h">충청남도 다른 지역 학원 보기</div><div class="region-grid"><a href="/region/충청남도-천안시.html">천안시 <small>1,848곳</small></a><a href="/region/충청남도-아산시.html">아산시 <small>755곳</small></a><a href="/region/충청남도-서산시.html">서산시 <small>359곳</small></a><a href="/region/충청남도-당진시.html">당진시 <small>321곳</small></a><a href="/region/충청남도-홍성군.html">홍성군 <small>201곳</small></a><a href="/region/충청남도-보령시.html">보령시 <small>172곳</small></a><a href="/region/충청남도-논산시.html">논산시 <small>166곳</small></a><a href="/region/충청남도-공주시.html">공주시 <small>132곳</small></a><a href="/region/충청남도-계룡시.html">계룡시 <small>117곳</small></a><a href="/region/충청남도-서천군.html">서천군 <small>56곳</small></a><a href="/region/충청남도-태안군.html">태안군 <small>53곳</small></a><a href="/region/충청남도-부여군.html">부여군 <small>50곳</small></a></div></section>
 <p class="note" style="margin-top:22px;">* 본 페이지의 교습비는 교육청에 등록·신고된 과정별 금액입니다. 교재비·모의고사비·차량비 등은 별도일 수 있고, 실제 반별 수강료는 학원에 직접 확인해 주세요. 독서실 일일권·시간권이나 직업과정 총액이 포함되어 보일 수 있으니 과정명과 단위를 꼭 확인하세요. 폐원·개명 등으로 실제와 다른 정보가 있을 수 있습니다.</p>
 <dialog class="detail" id="detail" aria-labelledby="dName">
   <div class="dlg-inner">
@@ -342,7 +342,7 @@ document.addEventListener('click',e=>{if(!i.contains(e.target)&&!d.contains(e.ta
     shown = end;
     if (shown < view.length) { moreEl.style.display = "block"; moreEl.textContent = "더 보기 (" + (view.length - shown).toLocaleString("ko-KR") + "곳 남음)"; }
     else moreEl.style.display = "none";
-    emptyEl.style.display = view.length ? "none" : "block";
+    emptyEl.style.display = view.length ? "none" : "flex";
     if (reset) syncButtons();
   }
   function anyFilter() {

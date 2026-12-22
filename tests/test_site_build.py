@@ -67,7 +67,7 @@ def test_manifest_contract(manifest):
 
 def test_search_index_contract(search_index):
     assert search_index["total"] == 138459
-    assert len(search_index["regions"]) == 235
+    assert len(search_index["regions"]) == 233
     assert len(search_index["keywords"]) >= 30
     assert len(search_index["dongs"]) >= 2000
     kws = {k["k"]: k for k in search_index["keywords"]}
@@ -103,7 +103,7 @@ def test_region_json_fields_and_flags():
 def test_all_region_pages_and_branding():
     region_dir = DIST / "region"
     pages = sorted(region_dir.glob("*.html"))
-    assert len(pages) == 235
+    assert len(pages) == 233
     problems = []
     for p in pages:
         text = p.read_text(encoding="utf-8")
@@ -138,10 +138,10 @@ def test_static_pages_and_sitemap():
         assert k in about, k
     sitemap = (DIST / "sitemap.xml").read_text(encoding="utf-8")
     locs = re.findall(r"<loc>(.*?)</loc>", sitemap)
-    assert len(locs) == 1654  # 홈·about·privacy + 학원 지역 235 + 탭 6개 + 탭별 지역 6×235
-    assert sum("/region/" in u for u in locs) == 235
+    assert len(locs) == 1640  # 홈·about·privacy + 학원 지역 235 + 탭 6개 + 탭별 지역 6×233
+    assert sum("/region/" in u for u in locs) == 233
     for path in ("/care/", "/schools/", "/kids/", "/library/", "/care-sports/", "/safety/"):
-        assert sum(path in u for u in locs) == 236, path
+        assert sum(path in u for u in locs) == 234, path
     robots = (DIST / "robots.txt").read_text(encoding="utf-8")
     assert "Sitemap: https://" in robots
 
@@ -182,9 +182,9 @@ def test_new_tab_indexes_and_region_pages():
         assert 'class="ptabs"' in idx and 'class="mnav"' in idx
         assert "data-locbar" in idx
         pages = list((DIST / tab).glob("*.html"))
-        assert len(pages) == 236, (tab, len(pages))  # index + 235 지역
+        assert len(pages) == 234, (tab, len(pages))  # index + 233 지역
         jsons = list((DIST / "data" / datadir).glob("*.json"))
-        assert len(jsons) == 235, (tab, len(jsons))
+        assert len(jsons) == 233, (tab, len(jsons))
     # 전남·광주 우선 지역 칩
     for tab in ("care", "schools", "kids", "library", "care-sports"):
         idx = (DIST / tab / "index.html").read_text(encoding="utf-8")
@@ -206,7 +206,7 @@ def test_schools_data_contract():
         assert len(ev) == 5 and len(ev[0]) == 8 and ev[1] >= ev[0] and ev[2] != "토요휴업일"
     # 전국 학교 수(전남·광주 포함)
     si = json.loads((DIST / "data" / "schools_index.json").read_text(encoding="utf-8"))
-    assert si["total"] == 12533 and len(si["regions"]) == 235
+    assert si["total"] == 12533 and len(si["regions"]) == 233
     mokpo = next(r for r in si["regions"] if r["slug"] == "전라남도-목포시")
     assert mokpo["n"] == 73 and mokpo["elem"] > 0 and mokpo["meal"] > 0
     # 학교 페이지 마크업
@@ -271,7 +271,7 @@ def test_kids_library_care_data_contract():
     li = json.loads((DIST / "data" / "library_index.json").read_text(encoding="utf-8"))
     ci = json.loads((DIST / "data" / "care_index.json").read_text(encoding="utf-8"))
     assert ki["total"] == 8111 and li["total"] == 3627 and ci["total"] == 120850
-    assert len(ki["regions"]) == 235 and len(li["regions"]) == 235 and len(ci["regions"]) == 235
+    assert len(ki["regions"]) == 233 and len(li["regions"]) == 233 and len(ci["regions"]) == 233
 
 
 def test_five_tab_favorites_contract():
@@ -306,7 +306,7 @@ def test_five_tab_favorites_contract():
 def test_search_hub_contract():
     hub = json.loads((DIST / "data" / "search_hub.json").read_text(encoding="utf-8"))
     assert hub["totals"] == {"a": 138459, "s": 12533, "k": 8111, "l": 3627, "c": 120850, "d": 9628}
-    assert len(hub["regions"]) == 235
+    assert len(hub["regions"]) == 233
     kws = {k["k"]: k for k in hub["kw"]}
     for k in ("초등학교", "중학교", "고등학교", "급식", "학사일정", "유치원", "도서관", "공공도서관", "태권도", "체육시설",
               "돌봄", "지역아동센터", "초등돌봄교실", "공동육아나눔터", "아이돌봄서비스", "틈새돌봄", "청소년수련시설"):
@@ -330,7 +330,7 @@ def test_dolbom_tab_contract():
     di = json.loads((DIST / "data" / "dolbom_index.json").read_text(encoding="utf-8"))
     assert di["total"] == 9628
     assert di["counts"] == {"c": 2488, "e": 5990, "g": 430, "p": 232, "h": 164, "t": 324}
-    assert len(di["regions"]) == 235 and sum(r["n"] for r in di["regions"]) == 9628
+    assert len(di["regions"]) == 233 and sum(r["n"] for r in di["regions"]) == 9628
     payload = json.loads((DIST / "data" / "dolbom" / "전라남도-목포시.json").read_text(encoding="utf-8"))
     assert payload["count"] == len(payload["items"]) == 34
     kinds = {x["k"] for x in payload["items"]}
@@ -341,7 +341,7 @@ def test_dolbom_tab_contract():
     assert "공동육아나눔터" in g["n"] and g["op"] and g["rf"]
     p = next(x for x in payload["items"] if x["k"] == "p")
     assert p["t"] and ("fx" in p)
-    # 전국 유형 모두 235개 지역 JSON에 존재
+    # 전국 유형 모두 233개 지역 JSON에 존재
     all_kinds = set()
     for pth in (DIST / "data" / "dolbom").glob("*.json"):
         all_kinds |= {x["k"] for x in json.loads(pth.read_text(encoding="utf-8"))["items"]}
@@ -357,7 +357,7 @@ def test_dolbom_tab_contract():
     # 기존 /care-sports/ URL 호환 유지
     cs = (DIST / "care-sports" / "index.html").read_text(encoding="utf-8")
     assert "체육" in cs and "/care/" in cs
-    assert list((DIST / "care-sports").glob("*.html")) and len(list((DIST / "care-sports").glob("*.html"))) == 236
+    assert list((DIST / "care-sports").glob("*.html")) and len(list((DIST / "care-sports").glob("*.html"))) == 234
 
 
 def test_safety_tab_contract():
@@ -366,7 +366,7 @@ def test_safety_tab_contract():
     assert si["zones"] == 14162 and si["total"] == 14162
     assert si["cctv"] == 11369 and si["cctv_n"] == 31171
     assert si["by_kind"]["elem"] == 6767 and si["by_kind"]["kids"] == 4175 and si["by_kind"]["day"] == 2932
-    assert len(si["regions"]) == 235 and sum(r["z"] for r in si["regions"]) == 14162
+    assert len(si["regions"]) == 233 and sum(r["z"] for r in si["regions"]) == 14162
     mokpo = next(r for r in si["regions"] if r["slug"] == "전라남도-목포시")
     assert mokpo["z"] == 96 and mokpo["cctv"] == 50 and mokpo["cn"] == 184
     payload = json.loads((DIST / "data" / "safety" / "전라남도-목포시.json").read_text(encoding="utf-8"))
@@ -453,7 +453,7 @@ def test_custom_select_bottom_sheet_picker_contract():
         assert k in js, k
     # 전 HTML 페이지: 피커 스크립트 로드 + 남은 <select 는 #sort 하나뿐(전부 피커가 교체)
     pages = list(DIST.rglob("*.html"))
-    assert len(pages) >= 1650
+    assert len(pages) >= 1630
     no_js, extra_sel = [], []
     for p in pages:
         t = p.read_text(encoding="utf-8")

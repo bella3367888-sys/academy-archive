@@ -161,6 +161,20 @@ def normalize_sigungu(sido: str, sigungu: str, addr: str) -> str:
     return "기타"
 
 
+# 옛 행정구역 명칭 → 현행 표준 명칭 (2026-12-22 검수 #19)
+#  - 충청남도 연기군은 2012년 세종특별자치시로 편입
+#  - 경상북도 군위군은 2023년 대구광역시로 편입
+OLD_REGION_MAP = {
+    ("충청남도", "연기군"): ("세종특별자치시", "세종특별자치시"),
+    ("경상북도", "군위군"): ("대구광역시", "군위군"),
+}
+
+
+def normalize_region_pair(sido: str, sigungu: str) -> tuple[str, str]:
+    """(시·도, 시·군·구) 옛 명칭을 현행 명칭으로 통일한다."""
+    return OLD_REGION_MAP.get((s(sido), s(sigungu)), (sido, sigungu))
+
+
 def norm_name(text: str) -> str:
     return pd.norm_key(text)
 
@@ -266,6 +280,7 @@ def main():
         addr = s(r.get("addr"))
         sido = s(r.get("sido"))
         sigungu = normalize_sigungu(sido, r.get("sigungu", ""), addr)
+        sido, sigungu = normalize_region_pair(sido, sigungu)
         tlist = parse_tuition(s(r.get("tuition_raw", "")))
         neis.append(
             {

@@ -31,6 +31,14 @@ SCHOOLS_DIR = DIST / "schools"
 KIDS_DIR = DIST / "kids"
 LIB_DIR = DIST / "library"
 CARE_DIR = DIST / "care-sports"
+# 옛 행정구역 슬러그 → 현행 슬러그 (2026-12-22 #19: 연기군→세종, 경북 군위군→대구)
+OLD_SLUG_MAP = {"충청남도-연기군": "세종특별자치시-세종특별자치시", "경상북도-군위군": "대구광역시-군위군"}
+
+
+def norm_slug(slug: str) -> str:
+    return OLD_SLUG_MAP.get(slug, slug)
+
+
 DOLBOM_DIR = DIST / "care"
 SAFETY_DIR = DIST / "safety"
 D_SCHOOLS = DATA / "schools"
@@ -1769,10 +1777,11 @@ def build_library(coords, ordered_slugs, today) -> dict:
                 type_btns.append(f'<button type="button" class="fbtn" data-type="{tg}">{tg} <small>{g[tg]:,}</small></button>')
         related = _regions_related(slug, sido, ordered_slugs, stats, "/library/", lambda d: f'{d["count"]:,}곳', coords)
         h1 = f"{sigungu} 도서관·열람실"
-        summary = (f"{E(sido)} {E(sigungu)}에는 도서관이 {len(arr):,}곳 있습니다 (공공도서관 {g.get('공공도서관', 0):,} · 작은도서관 {g.get('작은도서관', 0):,} · 어린이도서관 {g.get('어린이도서관', 0):,}). "
+        etc_txt = (f" · 기타(학교·전문·장애인·대학) {g.get('기타', 0):,}" if g.get('기타') else "")
+        summary = (f"{E(sido)} {E(sigungu)}에는 도서관이 {len(arr):,}곳 있습니다 (공공도서관 {g.get('공공도서관', 0):,} · 작은도서관 {g.get('작은도서관', 0):,} · 어린이도서관 {g.get('어린이도서관', 0):,}{etc_txt}). "
                    f"열람좌석은 모두 {seats:,}석, 장서는 {books:,}권입니다." if arr else f"{E(sido)} {E(sigungu)}에는 등록된 도서관이 없습니다.")
         title = f"{h1} (도서관 {len(arr):,}곳) | {BRAND}"
-        desc = f"{sido} {sigungu} 공공·작은·어린이도서관 {len(arr):,}곳의 평일·주말 운영시간, 휴관일, 열람좌석 수, 장서 수, 대출 규정을 한눈에 확인하세요."
+        desc = f"{sido} {sigungu} 도서관 {len(arr):,}곳(공공·작은·어린이·기타)의 평일·주말 운영시간, 휴관일, 열람좌석 수, 장서 수, 대출 규정을 한눈에 확인하세요."
         cfg = json.dumps({"slug": slug, "sido": sido, "sigungu": sigungu}, ensure_ascii=False)
         crumbs = [("홈", "/"), ("도서관·열람실", "/library/"), (sigungu, "")]
         body = (
@@ -1868,8 +1877,9 @@ def build_library(coords, ordered_slugs, today) -> dict:
     hero = (f'<p class="eyebrow">전국 도서관·열람실 아카이브 · 전국도서관표준데이터</p>'
             f'<h1>우리 동네 도서관,<br>열람실·운영시간 한눈에</h1>'
             f'<p class="lead">전국 <b class="num">{len(rows):,}곳</b> 공공·작은·어린이도서관의 평일·토요일·공휴일 운영시간, 휴관일, 열람좌석 수, 장서 수, 대출 규정을 시·군·구별로 확인하세요. 시험기간 열람실 찾기에 좋습니다.</p>'
-            f'<div class="quick-stats num"><span>전국 도서관 <b>{len(rows):,}</b>곳</span><span>공공 <b>{g_all.get("공공도서관", 0):,}</b> · 작은 <b>{g_all.get("작은도서관", 0):,}</b> · 어린이 <b>{g_all.get("어린이도서관", 0):,}</b></span>'
+            f'<div class="quick-stats num"><span>전국 도서관 <b>{len(rows):,}</b>곳</span><span>공공 <b>{g_all.get("공공도서관", 0):,}</b> · 작은 <b>{g_all.get("작은도서관", 0):,}</b> · 어린이 <b>{g_all.get("어린이도서관", 0):,}</b> · 기타 <b>{g_all.get("기타", 0):,}</b></span>'
             f'<span>열람좌석 <b>{seats_all:,}</b>석</span><span>장서 <b>{books_all:,}</b>권</span></div>'
+            f'<p class="note" style="margin-top:8px">기타 {g_all.get("기타", 0):,}곳은 학교·전문·장애인·대학 도서관입니다. 공공·작은·어린이도서관 합계는 {g_all.get("공공도서관", 0) + g_all.get("작은도서관", 0) + g_all.get("어린이도서관", 0):,}곳입니다.</p>'
             f'<div class="tab-cta"><a href="/library/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 도서관 보기</a></div>')
     faq = [
         ("열람실 좌석이 많은 도서관은 어디서 찾나요?", "<p>지역 페이지의 정렬을 <b>열람석 많은순</b>으로 바꾸면 열람좌석이 많은 도서관부터 볼 수 있습니다. 카드의 열람석 수·평일 운영시간을 함께 확인하세요.</p>"),
@@ -1878,7 +1888,7 @@ def build_library(coords, ordered_slugs, today) -> dict:
     ]
     sources = [
         "<strong>도서관:</strong> 전국도서관표준데이터 (공공데이터포털, 지방자치단체·교육청 제공) — 도서관명·유형·운영시간·휴관일·열람좌석·장서·대출 규정",
-        "<strong>수록:</strong> 전국 도서관 " + f"{len(rows):,}" + "곳 (시·군·구 230개 지역)",
+        "<strong>수록:</strong> 전국 도서관 " + f"{len(rows):,}" + f"곳 (시·군·구 {len(ordered_slugs)}개 지역)" + f" · 공공 {g_all.get('공공도서관', 0):,} · 작은 {g_all.get('작은도서관', 0):,} · 어린이 {g_all.get('어린이도서관', 0):,} · 기타(학교·전문·장애인·대학) {g_all.get('기타', 0):,}",
         "데이터 기준일: " + E(today) + " · 문의: " + E(base.CONTACT_EMAIL),
     ]
     html_text = _index_page(
@@ -1887,7 +1897,7 @@ def build_library(coords, ordered_slugs, today) -> dict:
         fn_count=lambda s: f'{counts.get(s, 0):,}곳', today=today, faq=faq, sources=sources,
         index_path="/data/library_index.json",
         title=f"도서관·열람실 | {BRAND}",
-        desc=f"전국 도서관 {len(rows):,}곳의 운영시간·휴관일·열람좌석·장서·대출 규정을 시·군·구별로 확인하세요.",
+        desc=f"전국 도서관 {len(rows):,}곳(공공·작은·어린이·학교·전문·장애인·대학)의 운영시간·휴관일·열람좌석·장서·대출 규정을 시·군·구별로 확인하세요.",
     )
     (LIB_DIR / "index.html").write_text(html_text, encoding="utf-8")
     return {"stats": stats, "reg_rows": reg_rows}
@@ -2009,8 +2019,9 @@ def build_care(coords, ordered_slugs, today) -> dict:
 
     by_slug = defaultdict(list)
     for r in sports:
-        if r.get("slug") in coords:
-            by_slug[r["slug"]].append({"k": "s", "i": "s" + r["id"][:16], "n": r["name"], "ft": r["ftype"], "fc": r["fcob"], "gb": r["gb"],
+        rs = norm_slug(r.get("slug"))
+        if rs in coords:
+            by_slug[rs].append({"k": "s", "i": "s" + r["id"][:16], "n": r["name"], "ft": r["ftype"], "fc": r["fcob"], "gb": r["gb"],
                                        "a": r["addr"], "lat": r["lat"], "lng": r["lng"], "gf": r["gfa"], "upd": r["upd"]})
     for i, r in enumerate(child):
         if r.get("slug") in coords:

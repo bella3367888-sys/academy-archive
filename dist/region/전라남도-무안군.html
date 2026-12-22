@@ -84,7 +84,7 @@ document.addEventListener('click',e=>{if(!i.contains(e.target)&&!d.contains(e.ta
 <div class="loading" id="loading" style="display:none"></div>
 <div class="list" id="skeleton" aria-hidden="true"><div class="skcard" aria-hidden="true"><span class="skl w30"></span><span class="skl thick w75"></span><span class="skl w60"></span><span class="skl w90"></span></div><div class="skcard" aria-hidden="true"><span class="skl w30"></span><span class="skl thick w75"></span><span class="skl w60"></span><span class="skl w90"></span></div><div class="skcard" aria-hidden="true"><span class="skl w30"></span><span class="skl thick w75"></span><span class="skl w60"></span><span class="skl w90"></span></div><div class="skcard" aria-hidden="true"><span class="skl w30"></span><span class="skl thick w75"></span><span class="skl w60"></span><span class="skl w90"></span></div><div class="skcard" aria-hidden="true"><span class="skl w30"></span><span class="skl thick w75"></span><span class="skl w60"></span><span class="skl w90"></span></div><div class="skcard" aria-hidden="true"><span class="skl w30"></span><span class="skl thick w75"></span><span class="skl w60"></span><span class="skl w90"></span></div></div>
 <div class="list" id="list"></div>
-<div class="empty" id="empty"><strong>조건에 맞는 학원이 없습니다.</strong>검색어나 필터를 바꿔 보세요.</div>
+<div class="empty" id="empty" style="display:none"><strong>조건에 맞는 학원이 없습니다.</strong>검색어나 필터를 바꿔 보세요.</div>
 <button type="button" class="more-btn" id="more" style="display:none"></button>
 
 <section class="card" aria-label="학원 상담 전 체크리스트">
@@ -342,7 +342,7 @@ document.addEventListener('click',e=>{if(!i.contains(e.target)&&!d.contains(e.ta
     shown = end;
     if (shown < view.length) { moreEl.style.display = "block"; moreEl.textContent = "더 보기 (" + (view.length - shown).toLocaleString("ko-KR") + "곳 남음)"; }
     else moreEl.style.display = "none";
-    emptyEl.style.display = view.length ? "none" : "block";
+    emptyEl.style.display = view.length ? "none" : "flex";
     if (reset) syncButtons();
   }
   function anyFilter() {

@@ -36,12 +36,12 @@ window.addEventListener('ageo',()=>{if(d.style.display==='block')show();});
 i.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();mark()}else if(e.key==='ArrowUp'){e.preventDefault();act=act<=0?L().length-1:act-1;const ls=L();ls.forEach((a,k)=>a.classList.toggle('act',k===act));try{ls[act]&&ls[act].scrollIntoView({block:'nearest'})}catch(_){}}else if(e.key==='Enter'){const ls=L(),a=act>=0?ls[act]:ls[0];if(a){e.preventDefault();location.href=a.getAttribute('href')}}else if(e.key==='Escape'){e.preventDefault();open('')}});
 document.addEventListener('click',e=>{if(!i.contains(e.target)&&!d.contains(e.target))open('')})})();</script><div class="locbar" data-locbar data-loc-base="/region/" data-loc-text="좋은학원 보기"></div></div></header><nav class="ptabs" aria-label="우리동네좋은학원 6개 메뉴"><a class="ptab" href="/schools/" title="학교·급식·학사"><span class="pti" aria-hidden="true">🏫</span><span class="ptt">학교·급식</span></a><a class="ptab on" aria-current="page" href="/" title="학원·교습비"><span class="pti" aria-hidden="true">✏️</span><span class="ptt">학원·교습비</span></a><a class="ptab" href="/care/" title="돌봄·아동센터"><span class="pti" aria-hidden="true">🧸</span><span class="ptt">돌봄</span></a><a class="ptab" href="/safety/" title="안전·놀이터"><span class="pti" aria-hidden="true">🚸</span><span class="ptt">안전</span></a><a class="ptab" href="/library/" title="도서관·열람실"><span class="pti" aria-hidden="true">📚</span><span class="ptt">도서관</span></a><a class="ptab" href="/kids/" title="유치원"><span class="pti" aria-hidden="true">🐥</span><span class="ptt">유치원</span></a></nav><div class="wrap" id="main"><nav class="crumb"><a href="/">홈</a> &gt; <span aria-current="page">데이터 안내</span></nav><article class="card" style="padding:26px;">
 <h1 style="margin:0 0 8px;font-size:24px;letter-spacing:-.02em;">데이터 안내</h1>
-<p><strong>우리동네좋은학원</strong>는 전국 학원·교습소의 교육청 등록 현황과 교습비를 시·군·구별로 찾아볼 수 있게 정리한 공개 정보 아카이브입니다. 우리동네+ 생활포털이 운영합니다.</p>
+<p><strong>우리동네좋은학원</strong>은 전국 학원·교습소의 교육청 등록 현황과 교습비를 시·군·구별로 찾아볼 수 있게 정리한 공개 정보 아카이브입니다. 우리동네+ 생활포털이 운영합니다.</p>
 <h2 style="font-size:18px;margin:22px 0 8px;">수록 현황</h2>
 <ul>
   <li>총 등록 학원·교습소: <strong>138,459곳</strong> (학원 95,260곳 · 교습소 43,199곳)</li>
   <li>교습비 공개: <strong>118,877곳</strong> (85.9%)</li>
-  <li>지역: 전국 <strong>235개 시·군·구</strong> · 17개 시·도</li>
+  <li>지역: 전국 <strong>233개 시·군·구</strong> · 17개 시·도</li>
   <li>기준일: 2026-12-22 수집 · 데이터 ⓒ 공공데이터포털 및 각 시·도교육청</li>
 </ul>
 <h2 style="font-size:18px;margin:22px 0 8px;">통합 탭 구성</h2>
@@ -67,7 +67,7 @@ document.addEventListener('click',e=>{if(!i.contains(e.target)&&!d.contains(e.ta
 <ul>
   <li><strong>교육부 나이스(NEIS) 학원·교습소 현황</strong> — 17개 시·도교육청의 학원·교습소 지정 현황과 교습비 공개 내용(과정별 교습비, 정원, 주소, 전화번호)</li>
   <li><strong>한국교육학술정보원 「전국 교육 학원 및 체육시설 현황」</strong> (공공데이터포털, 2026-04-30 기준) — 전국 시설 현황 보강(전화번호·정원·교습과정) 및 교차 확인</li>
-  <li><strong>시·도교육청 파일데이터</strong>(공공데이터포털 및 교육청 자료실) — 서울특별시교육청, 부산광역시교육청, 대구광역시교육청, 인천광역시교육청(동부), 대전광역시교육청, 울산광역시교육청, 경기도교육청, 강원특별자치도교육청, 충청북도교육청, 충청남도교육청, 전북특별자치도교육청, 전남광주통합특별시교육청, 경상북도교육청, 경상남도교육청, 제주특별자치도교육청</li>
+  <li><strong>시·도교육청 파일데이터</strong>(공공데이터포털 및 교육청 자료실, <b>15개 교육청</b> — 세종특별자치시교육청은 파일데이터 미제공으로 NEIS만 반영, 광주·전남은 전남광주통합특별시교육청으로 통합) — 서울특별시교육청, 부산광역시교육청, 대구광역시교육청, 인천광역시교육청(동부), 대전광역시교육청, 울산광역시교육청, 경기도교육청, 강원특별자치도교육청, 충청북도교육청, 충청남도교육청, 전북특별자치도교육청, 전남광주통합특별시교육청(전남·광주), 경상북도교육청, 경상남도교육청, 제주특별자치도교육청</li>
 </ul>
 <h2 style="font-size:18px;margin:22px 0 8px;">교습비 읽는 법</h2>
 <ul>

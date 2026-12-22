@@ -1330,7 +1330,7 @@ REGION_JS = r"""
     shown = end;
     if (shown < view.length) { moreEl.style.display = "block"; moreEl.textContent = "더 보기 (" + (view.length - shown).toLocaleString("ko-KR") + "곳 남음)"; }
     else moreEl.style.display = "none";
-    emptyEl.style.display = view.length ? "none" : "block";
+    emptyEl.style.display = view.length ? "none" : "flex";
     if (reset) syncButtons();
   }
   function anyFilter() {
@@ -1945,7 +1945,7 @@ def build_region_page(key, arr, st, coords, regions, region_stats, ordered_regio
 <div class="loading" id="loading" style="display:none"></div>
 <div class="list" id="skeleton" aria-hidden="true">{skeleton_cards(6)}</div>
 <div class="list" id="list"></div>
-<div class="empty" id="empty"><strong>조건에 맞는 학원이 없습니다.</strong>검색어나 필터를 바꿔 보세요.</div>
+<div class="empty" id="empty" style="display:none"><strong>조건에 맞는 학원이 없습니다.</strong>검색어나 필터를 바꿔 보세요.</div>
 <button type="button" class="more-btn" id="more" style="display:none"></button>
 {ad_slot("Google AdSense 광고 영역 (하단)")}
 <section class="card" aria-label="학원 상담 전 체크리스트">
@@ -2312,7 +2312,7 @@ def main():
         ("목록의 금액은 어떤 기준인가요?",
          "<p>카드에는 해당 학원이 공개한 교습비의 <b>최저~최고 범위</b>를 표시하고, 시세 차트와 비교함의 <b>중위값</b>은 과정별 교습비를 줄 세웠을 때 가운데에 오는 금액입니다. 평균보다 극단값의 영향을 덜 받습니다.</p>"),
         ("『우리동네좋은학원』은 어떤 데이터를 쓰나요?",
-         "<p>교육부 나이스(NEIS) 학원·교습소 현황, 한국교육학술정보원 「전국 교육 학원 및 체육시설 현황」, 그리고 17개 시·도교육청 공개 파일데이터를 정리했습니다. 자세한 출처와 기준은 <a href=\"/about.html\">데이터 안내</a>에서 확인할 수 있습니다.</p>"),
+         "<p>교육부 나이스(NEIS) 학원·교습소 현황, 한국교육학술정보원 「전국 교육 학원 및 체육시설 현황」, 그리고 <b>15개 시·도교육청 공개 파일데이터</b>(세종특별자치시교육청은 파일데이터를 내지 않아 NEIS만 반영, 광주·전남은 전남광주통합특별시교육청으로 통합)를 정리했습니다. 자세한 출처와 기준은 <a href=\"/about.html\">데이터 안내</a>에서 확인할 수 있습니다.</p>"),
     ]
     faq_blocks = "".join(
         f'<details{" open" if i == 0 else ""}><summary>{E(qq)}</summary><div class="faq-a">{aa}</div></details>'
@@ -2402,7 +2402,7 @@ def main():
 
     about_body = f"""
 <h1 style="margin:0 0 8px;font-size:24px;letter-spacing:-.02em;">데이터 안내</h1>
-<p><strong>{BRAND_NAME}</strong>는 전국 학원·교습소의 교육청 등록 현황과 교습비를 시·군·구별로 찾아볼 수 있게 정리한 공개 정보 아카이브입니다. 우리동네+ 생활포털이 운영합니다.</p>
+<p><strong>{BRAND_NAME}</strong>은 전국 학원·교습소의 교육청 등록 현황과 교습비를 시·군·구별로 찾아볼 수 있게 정리한 공개 정보 아카이브입니다. 우리동네+ 생활포털이 운영합니다.</p>
 <h2 style="font-size:18px;margin:22px 0 8px;">수록 현황</h2>
 <ul>
   <li>총 등록 학원·교습소: <strong>{total_count:,}곳</strong> (학원 {sum(1 for a in items if a['type']=='학원'):,}곳 · 교습소 {sum(1 for a in items if a['type']=='교습소'):,}곳)</li>
@@ -2433,7 +2433,7 @@ def main():
 <ul>
   <li><strong>교육부 나이스(NEIS) 학원·교습소 현황</strong> — 17개 시·도교육청의 학원·교습소 지정 현황과 교습비 공개 내용(과정별 교습비, 정원, 주소, 전화번호)</li>
   <li><strong>한국교육학술정보원 「전국 교육 학원 및 체육시설 현황」</strong> (공공데이터포털, 2026-04-30 기준) — 전국 시설 현황 보강(전화번호·정원·교습과정) 및 교차 확인</li>
-  <li><strong>시·도교육청 파일데이터</strong>(공공데이터포털 및 교육청 자료실) — 서울특별시교육청, 부산광역시교육청, 대구광역시교육청, 인천광역시교육청(동부), 대전광역시교육청, 울산광역시교육청, 경기도교육청, 강원특별자치도교육청, 충청북도교육청, 충청남도교육청, 전북특별자치도교육청, 전남광주통합특별시교육청, 경상북도교육청, 경상남도교육청, 제주특별자치도교육청</li>
+  <li><strong>시·도교육청 파일데이터</strong>(공공데이터포털 및 교육청 자료실, <b>15개 교육청</b> — 세종특별자치시교육청은 파일데이터 미제공으로 NEIS만 반영, 광주·전남은 전남광주통합특별시교육청으로 통합) — 서울특별시교육청, 부산광역시교육청, 대구광역시교육청, 인천광역시교육청(동부), 대전광역시교육청, 울산광역시교육청, 경기도교육청, 강원특별자치도교육청, 충청북도교육청, 충청남도교육청, 전북특별자치도교육청, 전남광주통합특별시교육청(전남·광주), 경상북도교육청, 경상남도교육청, 제주특별자치도교육청</li>
 </ul>
 <h2 style="font-size:18px;margin:22px 0 8px;">교습비 읽는 법</h2>
 <ul>
