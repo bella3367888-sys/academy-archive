@@ -36,6 +36,7 @@ from pathlib import Path
 import sys as _sys_x
 _sys_x.path.insert(0, str(Path(__file__).resolve().parent))
 import xlink as XL  # 2026-12-22 전 사이트 공통 교차 링크
+import loccta as LC  # 2026-12-22 홈 맨 위 '📍 내 위치부터 눌러 주세요' 강조 바
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE_URL = os.environ.get("SITE_URL", "https://academy.jeonnampost.kr").strip().rstrip("/")
@@ -2045,7 +2046,7 @@ def main():
     _sys.modules.setdefault("build_academy_site", _sys.modules[__name__])
     import build_extra as extra
     theme_css = (ROOT / "scripts" / "notebook_theme.css").read_text(encoding="utf-8")
-    css_text = SITE_CSS.strip() + "\n" + extra.EXTRA_CSS.strip() + "\n" + theme_css.strip() + "\n" + XL.css() + "\n"
+    css_text = SITE_CSS.strip() + "\n" + extra.EXTRA_CSS.strip() + "\n" + theme_css.strip() + "\n" + XL.css() + "\n" + LC.css(accent="var(--forest)", accent_d="var(--forest-d)", soft="var(--forest-soft)", line="var(--forest-line)", ink="var(--ink)", shadow="rgba(30,58,95,.45)", icon_from="var(--amber-l)", icon_to="var(--amber)") + "\n"
     (CSS_DIR / "site.css").write_text(css_text, encoding="utf-8")
     CSS_VERSION = hashlib.sha256(css_text.encode()).hexdigest()[:10]
     search_js = (ROOT / "scripts" / "search.js").read_text(encoding="utf-8")
@@ -2333,6 +2334,11 @@ def main():
 
     index_body = (
         home_header
+        + LC.bar(
+            "if(window.AGeo){ window.AGeo.activate().catch(function(){}); } else { var q=document.querySelector('[data-loctog=\"near\"]'); if(q) q.click(); }",
+            "var G=window.AGeo; if(!G) return null; var st=G.state(); if(!st.coords||st.mode!=='near') return null; var a=G.active(); return {label:(a&&a.primary&&a.primary.sigungu)||''};",
+            "window.addEventListener('ageo', sync);",
+        )
         + f"""
 <section class="hero nb-hero">
   <div class="nb-hero-txt">

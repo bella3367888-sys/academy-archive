@@ -1442,3 +1442,35 @@ footer .ft-jp:hover{border-color:var(--blue);background:var(--blue-soft)}
  .xl-foot-grid{grid-template-columns:1fr}
 }
 
+
+/* ── 📍 내 위치부터 눌러 주세요 — 홈 맨 위 강조 바 (2026-12-22) ── */
+.loccta{display:flex;align-items:center;gap:10px;margin:10px 0 14px;padding:9px 10px 9px 12px;border-radius:16px;
+ background:linear-gradient(135deg,var(--forest-soft) 0%,#fff 80%);border:1px solid var(--forest-line);
+ box-shadow:0 12px 26px -22px rgba(30,58,95,.45);box-sizing:border-box;position:relative;z-index:2;text-align:left}
+.loccta-ic{flex:0 0 36px;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:18px;line-height:1;
+ background:linear-gradient(150deg,var(--amber-l),var(--amber));color:#fff;
+ box-shadow:0 8px 16px -10px var(--amber)}
+.loccta-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.3}
+.loccta-t{display:block;font-size:14.5px;font-weight:900;letter-spacing:-.02em;color:var(--ink);
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loccta-s{display:block;font-size:11.5px;font-weight:700;letter-spacing:-.02em;color:var(--forest-d);opacity:.92;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loccta-s[hidden]{display:none}
+.loccta-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 15px;border:0;
+ border-radius:999px;background:linear-gradient(180deg,var(--forest),var(--forest-d));color:#fff;font-family:inherit;
+ font-size:13px;font-weight:900;letter-spacing:-.01em;line-height:1.1;cursor:pointer;white-space:nowrap;
+ box-shadow:0 10px 18px -12px var(--forest-d)}
+.loccta-btn:hover{filter:brightness(1.07)}
+.loccta-btn:disabled,.loccta.is-busy .loccta-btn{opacity:.82;cursor:default}
+.loccta-btn:focus-visible{outline:3px solid var(--forest);outline-offset:2px}
+.loccta.is-busy .loccta-ic{animation:loccta-pulse 1s ease-in-out infinite}
+@keyframes loccta-pulse{50%{transform:scale(.9)}}
+.loccta.is-set{padding-top:8px;padding-bottom:8px}
+@media(max-width:420px){
+ .loccta{gap:8px;padding:8px 9px 8px 10px;border-radius:14px;margin:8px 0 12px}
+ .loccta-ic{flex-basis:32px;width:32px;height:32px;border-radius:10px;font-size:16px}
+ .loccta-t{font-size:13.5px}
+ .loccta-s{font-size:10.8px}
+ .loccta-btn{min-height:36px;padding:0 11px;font-size:12.5px}
+}
+
