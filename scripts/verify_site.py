@@ -162,7 +162,7 @@ def run(base: str, tag: str, out_dir: Path):
         pri_txt = page.locator("#priorityGrid .region-chip").first.inner_text()
         check("전남·광주 우선 지역 칩 27개", pri_n == 27 and "목포시" in page.locator("#priorityGrid").inner_text(), f"{pri_n}개·첫칩 {pri_txt}")
         chips_total = page.locator(".sido-block .region-chip").count()
-        check("전국 시·군·구 칩 235개", chips_total == 235, chips_total)
+        check("전국 시·군·구 칩 233개", chips_total == 233, chips_total)
         subj_n = page.locator(".subjcard").count()
         check("과목별로 찾기 카드", subj_n >= 6, f"{subj_n}개")
         # 지우기 버튼
@@ -232,8 +232,10 @@ def run(base: str, tag: str, out_dir: Path):
         page.wait_for_timeout(200)
         # 푸터
         ft = page.locator("footer").inner_text()
-        jp_href = page.locator("footer a.ft-jp").get_attribute("href")
-        check("푸터 전남포스트 본지 링크·이메일", "jeonnampost.kr" in (jp_href or "") and "champ8@naver.com" in ft and BRAND in ft, f"{jp_href} · {len(ft)}자")
+        # 2026-12-22 전남포스트 분리 — 본지 링크(jeonnampost.kr 루트)는 두지 않고 생활포털 교차링크 17곳만 둔다
+        ft_hrefs = page.locator("footer a").evaluate_all("els => els.map(e => e.getAttribute('href') || '')")
+        jp_root = [h for h in ft_hrefs if "jeonnampost.kr" in h and not h.startswith("https://")]
+        check("푸터 이메일·브랜드·전남포스트 루트 링크 없음(분리)", "champ8@naver.com" in ft and BRAND in ft and not jp_root and "17개 생활 정보 사이트" in ft, f"{len(ft)}자 · jp_root={jp_root[:3]}")
         shot(page, "01-home-desktop")
         shot(page, "02-home-desktop-full", full=True)
 
@@ -850,7 +852,7 @@ def run(base: str, tag: str, out_dir: Path):
         sq = sp.locator(".quick-stats").inner_text().replace("\n", " ")
         check("/safety/ 통계(14,162곳 · CCTV 11,369곳 · 31,171대)", all(k in sq.replace(" ", "") for k in ["14,162", "11,369", "31,171"]), sq[:140])
         check("/safety/ 시·도별 CCTV 보유 현황 표 17개 시·도", sp.locator(".sztbl tbody tr").count() >= 17, sp.locator(".sztbl tbody tr").count())
-        check("/safety/ 어린이놀이시설 활용신청 안내", sp.locator('a[href*="15124519"]').count() >= 1 and "어린이놀이시설" in sp.locator("body").inner_text(), sp.locator('a[href*="15124519"]').first.get_attribute("href") if sp.locator('a[href*="15124519"]').count() else "")
+        check("/safety/ 어린이놀이시설 준비 중 안내", "어린이놀이시설(놀이터) 정보는 준비 중입니다." in sp.locator("body").inner_text(), "어린이놀이시설 준비 중")
         shot(sp, "51-safety-index")
         sp.goto(base + "/safety/" + q("전라남도-목포시") + ".html", wait_until="networkidle")
         sp.wait_for_timeout(900)
@@ -972,11 +974,11 @@ def run(base: str, tag: str, out_dir: Path):
         r_idx = req.get(base + "/data/search_index.json")
         idx_json = r_idx.json() if r_idx.ok else {}
         idx_size = len(r_idx.body()) if r_idx.ok else 0
-        check("search_index.json 구조", len(idx_json.get("regions") or []) == 235 and len(idx_json.get("keywords") or []) >= 30 and len(idx_json.get("dongs") or []) >= 2000 and idx_size < 600000,
+        check("search_index.json 구조", len(idx_json.get("regions") or []) == 233 and len(idx_json.get("keywords") or []) >= 30 and len(idx_json.get("dongs") or []) >= 2000 and idx_size < 600000,
               f"regions {len(idx_json.get('regions') or [])} · keywords {len(idx_json.get('keywords') or [])} · dongs {len(idx_json.get('dongs') or [])} · {idx_size/1024:.0f}KB")
         r_geo = req.get(base + "/data/regions_geo.json")
         geo_json = r_geo.json() if r_geo.ok else {}
-        check("regions_geo.json 235개", geo_json.get("count") == 235 and len(geo_json.get("regions") or []) == 235)
+        check("regions_geo.json 233개", geo_json.get("count") == 233 and len(geo_json.get("regions") or []) == 233)
         # 옛 브랜드 잔존 확인
         leftover = []
         for path in ["/", "/about.html", "/privacy.html", "/404.html", "/manifest.webmanifest", "/region/" + q("전라남도-목포시") + ".html"]:

@@ -526,7 +526,8 @@ h2::before{width:8px;height:20px;border-radius:3px;background:linear-gradient(18
 .ic-status.closed{background:#F3F4F6;border-color:#E5E7EB;color:#6B7280}
 .dd{font-weight:800;padding:1px 9px}
 .dd.exam{background:var(--coral-soft);color:#9F1239;border-color:var(--coral-line)}
-.dd.vac{background:var(--blue-soft);color:var(--blue-dd);border-color:var(--blue-line)}
+.dd.vac,.dd.winter,.dd.summer,.dd.spring{background:var(--blue-soft);color:var(--blue-dd);border-color:var(--blue-line)}
+.dd.grad{background:var(--mint-soft);color:#065F46;border-color:var(--mint-line)}
 .dd.event{background:var(--yellow-soft);color:#92400E;border-color:var(--yellow-line)}
 .al{color:#1E40AF;background:var(--blue-soft);border-color:var(--blue-line)}
 .al.hit{color:#92400E;background:#FEF3C7;border-color:#F5C97A}
@@ -717,4 +718,29 @@ footer .ft-jp:hover{border-color:var(--blue);background:var(--blue-soft)}
   .controls{padding:15px 13px 13px}
   .chartcard,.subjchart{padding:18px 15px 14px}
   .dlg-inner{padding:0 16px 18px}
+}
+
+
+/* ── 우리동네+ 통합 허브 1줄 안내 (2026-12-23) ─────────────────── */
+.hubpromo{display:flex;align-items:center;gap:10px;margin:16px 0 0;padding:11px 16px;border:1.5px solid var(--blue-line);border-radius:12px;background:var(--blue-soft);box-shadow:0 3px 0 #E5E7EB;color:var(--blue-dd);text-decoration:none;font-family:var(--font-body);font-size:13.5px;font-weight:700;line-height:1.45;letter-spacing:-.01em;transition:border-color .15s,background .15s}
+.hubpromo:hover{border-color:var(--blue);background:#fff}
+.hubpromo-ic{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9px;background:#fff;border:1.5px solid var(--blue-line);font-size:15px;line-height:1}
+.hubpromo-tx{min-width:0;flex:1;overflow-wrap:anywhere}
+.hubpromo-tx b{font-family:var(--font-head);font-weight:700;color:var(--blue);margin-right:4px}
+.hubpromo-go{color:var(--blue);font-weight:800;white-space:nowrap}
+@media(max-width:480px){.hubpromo{padding:10px 12px;font-size:13px;gap:8px;margin-top:14px}}
+
+/* ── 학원 탭(지역 페이지) 차트 박스 줄바꿈 정리 (2026-12-24) ─────────
+   - 분야별 교습비 시세: '외국어·국제화' 옆 '105곳' 이 다음 줄로 떨어지지 않게 nowrap + 라벨 칸 max-content
+   - 과목별 평균 대비 교습비: 제목·'세로선 = 전국 평균' 배지를 각각 통째로 nowrap (한 글자 꺾임 방지) */
+.subjchart-title{white-space:nowrap}
+.subjchart-tag{white-space:nowrap}
+.chart-lab{flex-wrap:nowrap;min-width:0}
+.chart-lab .badge{white-space:nowrap}
+@media(max-width:760px){
+  .chart-row{grid-template-columns:max-content minmax(44px,1fr) max-content;gap:8px}
+}
+@media(max-width:480px){
+  .chart-head h2{font-size:15.5px;gap:2px 5px}
+  .subjchart-tag{font-size:10px;padding:2px 8px;margin-left:0}
 }

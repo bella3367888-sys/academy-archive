@@ -14,15 +14,16 @@
 """
 
 _CSS = """
-/* ── 📍 내 위치부터 눌러 주세요 — 홈 맨 위 강조 바 (2026-12-22) ── */
-.loccta{display:flex;align-items:center;gap:10px;margin:10px 0 14px;padding:9px 10px 9px 12px;border-radius:16px;
+/* ── 📍 먼저 내 동네를 눌러 주세요 [클릭!] — 홈 맨 위 강조 바 (2026-12-22) ── */
+.loccta{display:flex;align-items:center;justify-content:flex-start;gap:10px;margin:10px 0 14px;padding:9px 10px 9px 12px;border-radius:16px;
  background:linear-gradient(135deg,__SOFT__ 0%,#fff 80%);border:1px solid __LINE__;
  box-shadow:0 12px 26px -22px __SHADOW__;box-sizing:border-box;position:relative;z-index:2;text-align:left}
 .loccta-ic{flex:0 0 36px;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:18px;line-height:1;
  background:linear-gradient(150deg,__ICON_FROM__,__ICON_TO__);color:#fff;
  box-shadow:0 8px 16px -10px __ICON_TO__}
-.loccta-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.3}
-.loccta-t{display:block;font-size:14.5px;font-weight:900;letter-spacing:-.02em;color:__INK__;
+.loccta-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.3}
+.loccta-row{display:flex;align-items:center;justify-content:flex-start;gap:10px;min-width:0}
+.loccta-t{display:block;flex:0 1 auto;min-width:0;font-size:14.5px;font-weight:900;letter-spacing:-.02em;color:__INK__;
  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .loccta-s{display:block;font-size:11.5px;font-weight:700;letter-spacing:-.02em;color:__ACCENT_D__;opacity:.92;
  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -40,6 +41,7 @@ _CSS = """
 @media(max-width:420px){
  .loccta{gap:8px;padding:8px 9px 8px 10px;border-radius:14px;margin:8px 0 12px}
  .loccta-ic{flex-basis:32px;width:32px;height:32px;border-radius:10px;font-size:16px}
+ .loccta-row{gap:8px}
  .loccta-t{font-size:13.5px}
  .loccta-s{font-size:10.8px}
  .loccta-btn{min-height:36px;padding:0 11px;font-size:12.5px}
@@ -58,10 +60,9 @@ def css(accent="var(--accent)", accent_d="var(--accent-d)", soft="var(--soft)",
             .replace("__ICON_FROM__", icon_from).replace("__ICON_TO__", icon_to))
 
 
-_HTML = """<section class="loccta" id="locCta" aria-label="내 위치로 찾기">
+_HTML = """<section class="loccta" id="locCta" aria-label="내 동네로 찾기">
   <span class="loccta-ic" aria-hidden="true">📍</span>
-  <span class="loccta-tx"><b class="loccta-t">내 위치부터 눌러 주세요</b><span class="loccta-s">내 주변 가까운 곳을 바로 찾아 드릴게요</span></span>
-  <button type="button" class="loccta-btn" id="locCtaBtn" aria-label="내 위치 찾기">내 위치 찾기</button>
+  <span class="loccta-tx"><span class="loccta-row"><b class="loccta-t">먼저 내 동네를 눌러 주세요</b><button type="button" class="loccta-btn" id="locCtaBtn" aria-label="내 동네 찾기 클릭">클릭!</button></span><span class="loccta-s">내 주변 가까운 곳을 바로 찾아 드릴게요</span></span>
 </section>
 <script>(function(){
   var el=document.getElementById('locCta'); if(!el||el.dataset.lcb==='1') return; el.dataset.lcb='1';
@@ -78,9 +79,9 @@ _HTML = """<section class="loccta" id="locCta" aria-label="내 위치로 찾기"
       b.textContent='다시 찾기';
     } else if(!el.classList.contains('is-busy')){
       el.classList.remove('is-set');
-      t.textContent='내 위치부터 눌러 주세요';
+      t.textContent='먼저 내 동네를 눌러 주세요';
       s.hidden=false;
-      b.textContent='내 위치 찾기';
+      b.textContent='클릭!';
     }
     el.dataset.state = st ? 'set' : 'unset';
   }

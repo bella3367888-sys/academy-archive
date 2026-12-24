@@ -4,6 +4,8 @@
 2026-12-22 김동균 님 요청 — 14개 생활사이트 + 통합 허브(hub.jeonnampost.kr)를
 모든 사이트 헤더 드롭다운과 푸터, 본문 하단 '관련 생활포털' 추천으로 연결한다.
 2026-12-22 10:30 — 전남포스트(jeonnampost.kr)를 완전 분리(우리동네에서 제외)하고 14개 기준으로 정리.
+2026-12-22 17:20 — 15번째 포털 `housing`(우리동네 임대주택·청약, housing.jeonnampost.kr) 추가 → 15개 기준.
+2026-12-23 — 신규 2개 포털 `fish`(우리동네 수산물 시세)·`food`(우리동네 착한·인증 맛집) 추가 → 17개 기준.
 
 규칙
 - 기본 <select> 금지 → 커스텀 버튼(.xl-btn) + 패널(.xl-panel) 로 구현.
@@ -15,6 +17,8 @@ PORTALS = {
     # 그룹 A · 여행·도구
     "ferry": dict(name="섬배편", url="https://ferry.jeonnampost.kr", emoji="⛴️",
                   tag="목포·신안 섬 여객선·물때", color="#0B4F6C"),
+    "fish": dict(name="우리동네 수산물 시세", url="https://fish.jeonnampost.kr", emoji="🐟",
+                 tag="목포·신안·전남 수협 실경매가", color="#0052CC"),
     "tools": dict(name="모두의도구100+", url="https://tools.jeonnampost.kr", emoji="🧰",
                   tag="생활 계산·업무 도구 106종", color="#4F46E5"),
     # 그룹 B · 건강·돌봄·안전
@@ -44,16 +48,20 @@ PORTALS = {
                  tag="캠핑장·글램핑·휴양림", color="#2D4A3E"),
     "play": dict(name="우리동네박물관·체험관", url="https://play.jeonnampost.kr", emoji="🏛️",
                  tag="박물관·미술관·과학관·무료", color="#312E81"),
+    "housing": dict(name="우리동네 임대주택·청약", url="https://housing.jeonnampost.kr", emoji="🏠",
+                    tag="공공임대 공고·청약·줍줍", color="#16222E", ic="#A9752B"),
+    "food": dict(name="우리동네 착한·인증 맛집", url="https://food.jeonnampost.kr", emoji="🍜",
+                 tag="착한가격·백년가게·인증맛집", color="#9B1D20"),
     # 통합 허브
     "hub": dict(name="우리동네+ 통합 허브", url="https://hub.jeonnampost.kr", emoji="🧭",
-                tag="14개 사이트 통합검색·내 주변", color="#0F2D5C"),
+                tag="17개 사이트 통합검색·내 주변", color="#0F2D5C"),
 }
 
 GROUPS = [
-    ("여행·도구", ["ferry", "tools", "hub"]),
+    ("여행·도구", ["ferry", "fish", "tools", "hub"]),
     ("건강·돌봄·안전", ["med", "care", "health", "memorial"]),
     ("가족·배움·반려", ["academy", "moms", "pet", "job"]),
-    ("돈·복지·나들이", ["welfare", "rate", "camp", "play"]),
+    ("돈·복지·나들이", ["welfare", "rate", "housing", "camp", "play", "food"]),
 ]
 
 # 사이트별 '관련 생활포털' 추천 (key, 한 줄 설명)
@@ -65,16 +73,25 @@ RELATED = {
     "pet": [("health", "약·영양제·증상·검진"), ("camp", "반려견 동반 캠핑 체크")],
     "moms": [("welfare", "출산·육아 지원금"), ("academy", "어린이집·돌봄·유치원")],
     "academy": [("moms", "산후조리원 2주 요금"), ("welfare", "교육·양육 지원금")],
-    "camp": [("ferry", "목포·신안 섬 여행"), ("pet", "반려견 동반 캠핑 체크")],
+    "camp": [("ferry", "목포·신안 섬 여행"), ("fish", "목포·신안 수산물 실경매 시세"),
+             ("food", "착한·인증 맛집"), ("pet", "반려견 동반 캠핑 체크")],
     "memorial": [("care", "요양병원·요양원 돌봄"), ("welfare", "장제급여·복지 지원금")],
     "welfare": [("moms", "출산·육아 지원금"), ("job", "국비 훈련·자부담 0원"),
-                ("rate", "예·적금 최고금리")],
-    "ferry": [("camp", "섬·바다 캠핑"), ("play", "박물관·미술관·과학관")],
-    "tools": [("hub", "14개 사이트 통합검색"), ("welfare", "복지·지원금 찾기")],
+                ("rate", "예·적금 최고금리"), ("housing", "임대주택·청약·줍줍")],
+    "ferry": [("fish", "목포·신안 수산물 실경매 시세"), ("camp", "섬·바다 캠핑"),
+              ("play", "박물관·미술관·과학관")],
+    "fish": [("ferry", "목포·신안 섬 여객선·물때"), ("food", "목포·전남 착한·인증 맛집"),
+             ("camp", "바다·섬 캠핑")],
+    "food": [("play", "박물관·미술관·과학관 무료"), ("ferry", "목포·신안 섬 여행"),
+             ("camp", "캠핑장·글램핑·휴양림")],
+    "tools": [("hub", "17개 사이트 통합검색"), ("welfare", "복지·지원금 찾기")],
     "job": [("welfare", "복지·지원금·소상공인 지원"), ("academy", "학원·학교·유치원·도서관"),
-            ("hub", "14개 사이트 통합검색")],
-    "rate": [("welfare", "복지·지원금"), ("job", "국비 훈련과정")],
-    "play": [("camp", "캠핑장·글램핑·휴양림"), ("ferry", "목포·신안 섬 여행")],
+            ("hub", "17개 사이트 통합검색")],
+    "rate": [("welfare", "복지·지원금"), ("job", "국비 훈련과정"),
+             ("housing", "임대주택·청약·줍줍")],
+    "housing": [("welfare", "복지·지원금·소상공인"), ("rate", "예·적금 최고금리")],
+    "play": [("camp", "캠핑장·글램핑·휴양림"), ("ferry", "목포·신안 섬 여행"),
+             ("food", "착한·인증 맛집")],
     # hub 는 통합 허브라 자체 포털 런처가 있으므로 관련 배너 없음
 }
 
@@ -87,7 +104,7 @@ ACCENT = {
     "med": "#0F766E", "care": "#1E5631", "health": "#2563EB", "memorial": "#2E3440",
     "academy": "#1D4ED8", "moms": "#BE6B78", "pet": "#EA580C", "job": "#4338CA",
     "welfare": "#1E3A8A", "rate": "#0F172A", "camp": "#2D4A3E", "play": "#312E81",
-    "hub": "#0F2D5C",
+    "housing": "#16222E", "food": "#9B1D20", "fish": "#0052CC", "hub": "#0F2D5C",
 }
 
 
@@ -96,7 +113,7 @@ def _a(key: str, site: str, cls: str = "") -> str:
     on = ' aria-current="true"' if key == site else ""
     c = (" " + cls) if cls else ""
     return (f'<a class="xl-item{c}"{on} href="{p["url"]}" title="{p["name"]} — {p["tag"]}">'
-            f'<span class="xl-ic" style="--c:{p["color"]}" aria-hidden="true">{p["emoji"]}</span>'
+            f'<span class="xl-ic" style="--c:{p.get("ic", p["color"])}" aria-hidden="true">{p["emoji"]}</span>'
             f'<span class="xl-tx"><b>{p["name"]}</b><small>{p["tag"]}</small></span></a>')
 
 
@@ -118,7 +135,7 @@ def nav_html(site: str, side: str = "left") -> str:
         f'<div class="xl-panel" id="xlPanel" role="menu" aria-label="우리동네+ 생활포털 전체" hidden>'
         f'<div class="xl-cols">{"".join(cols)}</div>'
         f'<a class="xl-hub" href="{PORTALS["hub"]["url"]}" title="우리동네+ 통합 허브">'
-        f'<span>🧭 우리동네+ 통합 허브 — 14개 사이트 한눈에 보기</span><span aria-hidden="true">→</span></a>'
+        f'<span>🧭 우리동네+ 통합 허브 — 17개 사이트 한눈에 보기</span><span aria-hidden="true">→</span></a>'
         f'</div></div>'
     )
 
@@ -133,7 +150,7 @@ def footer_html(site: str) -> str:
         cols.append(f'<div class="xl-foot-col"><h4>{title}</h4>{links}</div>')
     return (f'<div class="xl-foot" role="navigation" aria-label="우리동네+ 생활포털 바로가기" '
             f'style="--xl-accent:{accent}"><div class="xl-foot-in"><p class="xl-foot-h">'
-            f'<b>우리동네+ 생활포털</b><span>14개 생활 정보 사이트를 한 곳에서</span></p>'
+            f'<b>우리동네+ 생활포털</b><span>17개 생활 정보 사이트를 한 곳에서</span></p>'
             f'<div class="xl-foot-grid">{"".join(cols)}</div></div></div>')
 
 
@@ -147,7 +164,7 @@ def related_html(site: str) -> str:
     for key, why in rel:
         p = PORTALS[key]
         cards.append(
-            f'<a class="xl-rel-card" href="{p["url"]}" style="--c:{p["color"]}">'
+            f'<a class="xl-rel-card" href="{p["url"]}" style="--c:{p.get("ic", p["color"])}">'
             f'<span class="xl-rel-ic" aria-hidden="true">{p["emoji"]}</span>'
             f'<span class="xl-rel-tx"><b>{p["name"]}</b><small>{why} →</small></span></a>')
     return (f'<aside class="xl-rel" aria-label="관련 생활포털" style="--xl-accent:{accent}">'

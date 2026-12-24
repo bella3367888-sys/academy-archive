@@ -99,13 +99,14 @@ CSS_VERSION = ""
 JS_VERSION = ""
 
 # 통합 플랫폼 탭 구성 — key, 경로, 아이콘, 탭 이름, 하단바 짧은 이름(빈 값이면 모바일 하단 5탭에서 제외)
+# 순서는 상단 6개 캠퍼스 메뉴(PTABS_MENU)와 동일하게 둔다 — 상·하단 6탭 순서 일치(2026-12-23).
 TABS = [
+    ("schools", "/schools/", "🏫", "학교·급식·학사", "학교"),
     ("academy", "/", "✏️", "학원·교습비", "학원"),
     ("dolbom", "/care/", "🧸", "돌봄·아동센터", "돌봄"),
-    ("schools", "/schools/", "🏫", "학교·급식·학사", "학교"),
-    ("kids", "/kids/", "🐥", "유치원", "유치원"),
-    ("library", "/library/", "📚", "도서관·열람실", "도서관"),
     ("safety", "/safety/", "🚸", "안전·놀이터", "안전"),
+    ("library", "/library/", "📚", "도서관·열람실", "도서관"),
+    ("kids", "/kids/", "🐥", "유치원", "유치원"),
 ]
 TAB_BY_KEY = {t[0]: t for t in TABS}
 
@@ -710,11 +711,12 @@ footer .ft-jp:hover{border-color:var(--forest-line);background:var(--forest-soft
 /* 분야별 시세 차트 */
 .chartcard{margin:14px 0 18px;padding:18px 20px 14px}
 .chart-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-bottom:10px}
-.chart-head h2{margin:0;font-size:16px}
+.chart-head h2{margin:0;font-size:16px;display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px}
 .chart-head .sub{font-size:11.5px;color:var(--muted);font-weight:600}
 .chart-row{display:grid;grid-template-columns:minmax(118px,1.05fr) minmax(90px,3fr) minmax(92px,auto);align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed #E8EEF6}
 .chart-row:last-child{border-bottom:0}
-.chart-lab{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.chart-lab{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0}
+.chart-lab .badge{white-space:nowrap}
 .chart-lab small{font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap}
 .chart-bar{position:relative;height:12px;border-radius:999px;background:#E8EEF6;overflow:hidden}
 .chart-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#9AB6D6,#294E7E 60%,#1E3A5F);min-width:6px}
@@ -951,7 +953,7 @@ body.has-tray .toast{bottom:106px}
  .hsearch input,.csearch input{font-size:16px;min-height:48px;padding:11px 42px 11px 42px;border-radius:13px}
  .hsearch .bs-ic,.bs-ic{left:14px}
  .csearch .bs-ic{left:13px}
- .chart-row{grid-template-columns:minmax(96px,1.1fr) minmax(50px,2fr) minmax(78px,auto);gap:7px}
+ .chart-row{grid-template-columns:max-content minmax(44px,1fr) max-content;gap:8px}
  .chart-val{font-size:12px}
  .chart-lab .badge{font-size:10.5px;padding:2px 7px}
  .ac-name{font-size:15px}
@@ -1107,7 +1109,8 @@ def top_html(crumbs: list[tuple[str, str]], active: str = "academy", loc_region:
 
 
 def mnav_html(active: str = "academy") -> str:
-    """모바일 하단 고정 6탭: 학원·교습비 · 돌봄·아동센터 · 학교·급식·학사 · 유치원 · 도서관·열람실 · 안전·놀이터."""
+    """모바일 하단 고정 6탭 — 상단 6개 캠퍼스 메뉴와 같은 순서:
+    학교·급식·학사 · 학원·교습비 · 돌봄·아동센터 · 안전·놀이터 · 도서관·열람실 · 유치원."""
     lis = []
     for key, href, icon, label, short in TABS:
         if not short:
@@ -1841,7 +1844,7 @@ def build_region_page(key, arr, st, coords, regions, region_stats, ordered_regio
     subj_chart = ""
     if srows:
         subj_chart = (f'<section class="card subjchart" aria-label="과목별 평균 대비 교습비">'
-                      f'<div class="chart-head"><h2>과목별 평균 대비 교습비 <span class="subjchart-tag">세로선 = 전국 평균</span></h2>'
+                      f'<div class="chart-head"><h2><span class="subjchart-title">과목별 평균 대비 교습비</span><span class="subjchart-tag">세로선 = 전국 평균</span></h2>'
                       f'<span class="sub">{E(sigungu)} · 과목별 등록 교습비 중위값 · 막대가 길수록 비쌉니다</span></div>'
                       f'<div class="subj-bars">{"".join(srows)}</div>'
                       f'<p class="chart-note sc-note">* 학원이 교육청에 등록한 과정별 교습비(월 1.5만~120만 원)를 과목으로 묶어 중위값을 냈습니다. 독서실 일일권·시간권은 뺐습니다. 과목을 누르면 해당 학원만 걸러 보여 드립니다.</p></section>')
@@ -1903,8 +1906,6 @@ def build_region_page(key, arr, st, coords, regions, region_stats, ordered_regio
   <p class="summary">{summary_text}</p>
 </header>
 {kpis}
-{subj_chart}
-{chart_html}
 {ad_slot("Google AdSense 광고 영역 (상단)")}
 <section class="controls card" aria-label="검색과 필터">
   <div class="csearch"><span class="bs-ic">{SEARCH_ICON}</span>
@@ -1949,6 +1950,8 @@ def build_region_page(key, arr, st, coords, regions, region_stats, ordered_regio
 <div class="list" id="list"></div>
 <div class="empty" id="empty" style="display:none"><strong>조건에 맞는 학원이 없습니다.</strong>검색어나 필터를 바꿔 보세요.</div>
 <button type="button" class="more-btn" id="more" style="display:none"></button>
+{subj_chart}
+{chart_html}
 {ad_slot("Google AdSense 광고 영역 (하단)")}
 <section class="card" aria-label="학원 상담 전 체크리스트">
   <h2 style="margin-top:0">학원 상담 전 체크리스트 5가지</h2>
@@ -2321,6 +2324,12 @@ def main():
         for i, (qq, aa) in enumerate(home_faq))
     faq_html = f'<h2 id="faq">자주 묻는 질문 <span class="h2-sub">학원비·교습비 비교</span></h2><div class="faq">{faq_blocks}</div>'
 
+    hub_promo = (
+        '<a class="hubpromo" href="https://hub.jeonnampost.kr" title="우리동네+ 통합 허브 — 17개 생활 정보 사이트 통합검색">'
+        '<span class="hubpromo-ic" aria-hidden="true">🧭</span>'
+        '<span class="hubpromo-tx"><b>우리동네+</b> 학원 말고 병원·배편·지원금·맛집도 찾으세요? '
+        '<span class="hubpromo-go">통합검색 17개 무료 →</span></span></a>')
+
     home_header = (
         f'<a class="skip" href="#main">본문 바로가기</a><header class="top home"><div class="top-in">{BRAND}'
         f'<div class="top-right">{XL.nav_html("academy", "right")}{TOP_PILLS}<a class="top-link" href="/about.html">데이터 안내</a>'
@@ -2354,6 +2363,7 @@ def main():
 <section class="instant-wrap" id="instantList" aria-live="polite" hidden aria-label="내 위치 기준 가까운 학원 목록"></section>
 {feed_section}
 {safety_strip}
+{hub_promo}
 {subject_html}
 {extra_cards}
 {ad_slot("Google AdSense 광고 영역 (메인)")}

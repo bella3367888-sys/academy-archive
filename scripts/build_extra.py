@@ -16,8 +16,10 @@ import json
 import math
 import re
 import shutil
+import unicodedata
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 
 import build_academy_site as base
@@ -139,7 +141,8 @@ EXTRA_CSS = r"""
 .dd-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
 .dd{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;line-height:1.75;border:1px solid transparent;white-space:nowrap}
 .dd.exam{background:#FEF2F2;color:#B91C1C;border-color:#FECACA}
-.dd.vac{background:#EFF6FF;color:#1D4ED8;border-color:#BFDBFE}
+.dd.vac,.dd.winter,.dd.summer,.dd.spring{background:#EFF6FF;color:#1D4ED8;border-color:#BFDBFE}
+.dd.grad{background:#ECFDF5;color:#065F46;border-color:#A7F3D0}
 .dd.event{background:#F5F3FF;color:#6D28D9;border-color:#DDD6FE}
 .dd.today{box-shadow:0 0 0 2px rgba(185,28,28,.18)}
 .dd.sdd{margin-left:4px;font-size:10.5px;line-height:1.6}
@@ -237,19 +240,171 @@ ALLERGY_NAMES = {"1": "난류", "2": "우유", "3": "메밀", "4": "땅콩", "5"
                  "15": "닭고기", "16": "쇠고기", "17": "오징어", "18": "조개류", "19": "잣"}
 
 
+# ---- 학사일정 압축: 방학은 이름이 달라도 한 기간 = 한 사건 ----
+# NEIS 는 같은 겨울방학을 '겨울방학식'(선언일)·'겨울방학'·'동계방학'·'학년말방학' 등으로
+# 조금씩 다르게, 또 주말(토요휴업일)을 빼고 주별로 끊어서 내려준다. 그대로 두면
+# 상세 모달 D-day 배지에 같은 방학이 4개씩 찍히므로 핵심 방학 라벨을 한 구간으로 묶는다.
+_VAC_BRACKET_RE = re.compile(r"[\(\[（【][^\)\]）】]*[\)\]）】]")
+_VAC_GRADE_RE = re.compile(r"(?:\d+(?:,\d+)*(?:[~\-]\d+)?(?:학년|년)|\d+학기|전학년)")
+_VAC_PREFIX = ["겨울방학", "동계방학", "여름방학", "하계방학", "학년말방학", "학기말방학", "겨울학년말",
+               "학년말", "학기말", "새학년준비", "졸업후", "유치원", "초등", "중등", "고등", "종일반",
+               "겨울", "동계", "여름", "하계", "봄", "및", "단기"]
+_VAC_CORE = ("방학", "휴업")
+_VAC_SUFFIX = ["선언식", "선언일", "개학식", "종업식", "방학식", "방학일", "시작일", "휴업일",
+               "선언", "개학", "종업", "종강", "기간", "시작", "휴가", "식", "일", "중", "휴업"]
+_VAC_CORE_CACHE: dict = {}
+
+
+def _vac_clean(name: str) -> str:
+    s = unicodedata.normalize("NFKC", name or "")
+    s = _VAC_BRACKET_RE.sub("", s)
+    s = s.replace(" ", "").replace("\u00a0", "").replace("·", "").replace("ㆍ", "")
+    s = _VAC_GRADE_RE.sub("", s)
+    return s.strip("-_/,.*")
+
+
+def _vac_core(name: str) -> bool:
+    """겨울방학·겨울방학식·겨울방학 선언·동계방학·동계휴업·학년말방학·봄방학처럼 '방학 자체'를
+    가리키는 핵심 라벨인지. '겨울방학 프로그램'·'돌봄교실 방학' 같은 행사·프로그램명은 제외한다."""
+    if name in _VAC_CORE_CACHE:
+        return _VAC_CORE_CACHE[name]
+    n = _vac_clean(name)
+    res = False
+    if n and ("방학" in n or "휴업" in n):
+        if "방학" in n or any(w in n for w in ("겨울", "동계", "여름", "하계")):
+            L = len(n)
+
+            @lru_cache(None)
+            def seg(i: int, stage: int) -> bool:  # stage 0·1 = 접두(계절·학년), 2 = 핵심+접미
+                if i == L:
+                    return stage == 2
+                if stage <= 1:
+                    for p in _VAC_PREFIX:
+                        if n.startswith(p, i) and seg(i + len(p), 1):
+                            return True
+                    for c in _VAC_CORE:
+                        if n.startswith(c, i) and seg(i + len(c), 2):
+                            return True
+                if stage == 2:
+                    for sf in _VAC_SUFFIX:
+                        if n.startswith(sf, i) and seg(i + len(sf), 2):
+                            return True
+                return False
+
+            res = seg(0, 0)
+    _VAC_CORE_CACHE[name] = res
+    return res
+
+
+def _vac_label(name: str, ymd: str) -> str:
+    """방학 구간의 대표 이름 — 시작일 라벨을 정리해 겨울방학 / 겨울방학식 / 학년말방학 …"""
+    raw = unicodedata.normalize("NFKC", name or "").replace(" ", "")
+    n = _vac_clean(name)
+    mm = int(ymd[4:6]) if len(ymd) >= 6 and ymd[4:6].isdigit() else 0
+    if "여름" in raw or "하계" in raw:
+        base = "여름방학" if mm in (6, 7, 8) else "겨울방학"  # 1월을 '여름방학'으로 잘못 적은 학교 데이터 보정
+    elif "겨울" in raw or "동계" in raw:
+        base = "겨울방학" if mm not in (6, 7, 8) else "여름방학"
+    elif "봄" in raw:
+        base = "봄방학"
+    elif "학년말" in raw:
+        base = "학년말방학"
+    elif "학기말" in raw:
+        base = "학기말방학"
+    else:
+        base = "여름방학" if mm in (6, 7, 8) else "겨울방학"
+    return base + "식" if ("방학식" in n or "선언식" in n) else base
+
+
+def _ymd_date(ymd: str) -> date:
+    return date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:8]))
+
+
+def _gap_bridged(prev_end: str, nxt: str, bridge: set) -> bool:
+    """prev_end 다음 날부터 nxt 전날까지가 모두 '다리 놓을 수 있는 날'(주말·공휴일 등)인지."""
+    cur = _ymd_next(prev_end)
+    while cur < nxt:
+        if cur not in bridge:
+            return False
+        cur = _ymd_next(cur)
+    return True
+
+
 def _compress_schedule(events: list) -> list:
-    """날짜별로 내려오는 학사일정을 연속 구간으로 합친다. [시작, 끝, 이름, 학년, 제외구분]"""
-    evs = [e for e in events if e and len(e) >= 2 and e[1] and e[1] != "토요휴업일"]
+    """날짜별로 내려오는 학사일정을 하나의 사건 구간으로 합친다. [시작, 끝, 이름, 학년, 제외구분]
+
+    - 방학(겨울방학·겨울방학식·겨울방학 선언·동계방학·동계휴업·학년말방학·봄방학·여름방학…)은
+      이름이 조금씩 달라도 같은 방학 기간이면 주말·공휴일을 건너 하나로 묶는다(배지 중복 방지).
+      이름은 시작일의 방학 라벨(예: 겨울방학·겨울방학식)을 쓰고, 학년·제외구분은 다수 기준.
+    - 그 밖의 일정은 같은 이름이 연속(주말·공휴일 건너)되면 하나로 합친다.
+    """
+    evs = [(e[0], e[1], e[2] if len(e) > 2 else "", e[3] if len(e) > 3 else "")
+           for e in events if e and len(e) >= 2 and e[1] and e[1] != "토요휴업일"]
+    if not evs:
+        return []
     evs.sort(key=lambda x: (x[0], x[1]))
+
+    byday = defaultdict(list)
+    for d, nm, gr, sb in evs:
+        byday[d].append((nm, sb))
+
+    vac_rows = [r for r in evs if _vac_core(r[1])]
+    vac_dates = sorted({r[0] for r in vac_rows})
+    vac_set = set(vac_dates)
+
+    # 창 안의 주말
+    weekend = set()
+    lo, hi = _ymd_date(evs[0][0]), _ymd_date(evs[-1][0])
+    cur = lo
+    while cur <= hi:
+        if cur.weekday() >= 5:
+            weekend.add(cur.strftime("%Y%m%d"))
+        cur += timedelta(days=1)
+    # 방학 구간을 잇는 다리: 주말 + 방학일 + 그날 일정이 전부 공휴일·휴업일인 날(신정·설연휴 등)
+    vac_bridge = set(vac_set) | weekend
+    for d, rows in byday.items():
+        if all(sb in ("공휴일", "휴업일") for _nm, sb in rows):
+            vac_bridge.add(d)
+    # 일반 일정을 잇는 다리: 주말 + 방학이 아닌 공휴일(성탄절·신정·설연휴 …)
+    other_bridge = set(weekend)
+    for d, rows in byday.items():
+        if d not in vac_set and all(sb == "공휴일" for _nm, sb in rows):
+            other_bridge.add(d)
+
     out = []
-    for e in evs:
-        d, nm = e[0], e[1]
-        gr = e[2] if len(e) > 2 else ""
-        sb = e[3] if len(e) > 3 else ""
-        if out and out[-1][2] == nm and out[-1][3] == gr and out[-1][4] == sb and _ymd_next(out[-1][1]) == d:
-            out[-1][1] = d
-            continue
-        out.append([d, d, nm, gr, sb])
+    # 1) 방학: 핵심 방학 라벨이 연달아(주말·공휴일 건너) 있으면 이름이 달라도 한 구간으로
+    runs = []
+    for d in vac_dates:
+        if runs and _gap_bridged(runs[-1]["end"], d, vac_bridge):
+            runs[-1]["end"] = d
+        else:
+            runs.append({"start": d, "end": d})
+    for r in runs:
+        rows = [x for x in vac_rows if r["start"] <= x[0] <= r["end"]]
+        first = min(rows, key=lambda x: (x[0], x[1]))
+        grs = {x[2] for x in rows}
+        out.append([r["start"], r["end"], _vac_label(first[1], first[0]),
+                    grs.pop() if len(grs) == 1 else "", Counter(x[3] for x in rows).most_common(1)[0][0]])
+
+    # 2) 그 밖의 일정: 같은 이름끼리 연속(주말·공휴일 건너)이면 한 구간으로
+    byname = defaultdict(list)
+    for r in evs:
+        if not _vac_core(r[1]):
+            byname[r[1]].append(r)
+    for nm, rows in byname.items():
+        rows.sort(key=lambda x: x[0])
+        grp = []
+        for r in rows:
+            if grp and _gap_bridged(grp[-1]["end"], r[0], other_bridge):
+                grp[-1]["end"] = max(grp[-1]["end"], r[0])
+                grp[-1]["rows"].append(r)
+            else:
+                grp.append({"start": r[0], "end": r[0], "rows": [r]})
+        for g in grp:
+            grs = {x[2] for x in g["rows"]}
+            out.append([g["start"], g["end"], nm, grs.pop() if len(grs) == 1 else "",
+                        Counter(x[3] for x in g["rows"]).most_common(1)[0][0]])
+    out.sort(key=lambda x: (x[0], x[1], x[2]))
     return out
 
 
@@ -314,13 +469,17 @@ SCHOOLS_JS = COMMON_JS + r"""
   function mealHasHit(meals){ for(var i=0;i<(meals||[]).length;i++){ var ds=meals[i][2]||[]; for(var j=0;j<ds.length;j++) if(dishHits(ds[j]).length) return true; } return false; }
   function algNames(lst){ return lst.map(function(n){ return ALLERGY[n]||n; }).join("·"); }
 
-  /* ---- 시험·방학·행사 D-day ---- */
+  /* ---- 시험·방학·졸업 D-day (계절별 이모지) ---- */
   function ymdToDate(ymd){ return new Date(+ymd.slice(0,4), +ymd.slice(4,6)-1, +ymd.slice(6,8)); }
   var DD_RULES = [
     {k:"exam", ic:"📝", re:/시험|고사|평가|모의고사|수능/},
-    {k:"vac", ic:"🏖️", re:/방학|개학|종업|졸업|입학|시업/},
-    {k:"event", ic:"🎉", re:/체육대회|운동회|축제|수학여행|현장학습|수련|발표회|경진대회|개교기념|재량휴업|휴업일/}
+    {k:"winter", ic:"❄️", re:/겨울.*방학|동계.*방학|겨울.*휴업|동계.*휴업/},
+    {k:"summer", ic:"🏖️", re:/여름.*방학|하계.*방학/},
+    {k:"spring", ic:"🌸", re:/봄.*방학|학년말.*방학|학기말.*방학/},
+    {k:"grad", ic:"🎓", re:/졸업식|종업식|수료식|^졸업(?:$|\()|(?:학년|\d)\s*졸업(?:$|\()|졸업\s*(?:및|,|·|\/)\s*(?:종업|졸업|수료)/},
+    {k:"event", ic:"📅", re:/체육대회|운동회|축제|수학여행|현장학습|수련|발표회|경진대회|개교기념|재량휴업|휴업일|개학|입학|시업/}
   ];
+  var DD_ORDER = {exam:0, winter:1, summer:2, spring:3, grad:4, event:5};
   function ddCat(name){ for(var i=0;i<DD_RULES.length;i++) if(DD_RULES[i].re.test(name||"")) return DD_RULES[i]; return null; }
   function ddInfo(ev){
     if(!ev || !ev[0] || ev[1]<today()) return null;
@@ -328,17 +487,41 @@ SCHOOLS_JS = COMMON_JS + r"""
     var diff=Math.round((ymdToDate(ev[0])-ymdToDate(today()))/86400000);
     var ongoing=(ev[0]<=today() && ev[1]>=today());
     var label=ongoing ? "D-day" : ("D-"+(diff>0?diff:0));
-    return {ev:ev, k:rule.k, ic:rule.ic, label:label, diff:diff, ongoing:ongoing};
+    return {ev:ev, k:rule.k, ic:rule.ic, label:label, diff:diff, ongoing:ongoing, name:ev[2]};
+  }
+  /* 방학 구간이 일정 자료의 마지막 날(CFG.schedTo)까지 이어지면 끝나는 날을 알 수 없어 시작일만 보여 준다 */
+  function ddOpenEnd(ev){
+    if(!CFG.schedTo || !ev || !ev[1] || ev[1].length<8) return false;
+    return Math.round((ymdToDate(CFG.schedTo)-ymdToDate(ev[1]))/86400000) <= 3;
+  }
+  function ddDateText(x){
+    var a=x.ev[0], b=x.ev[1];
+    if(!b || b===a) return mdDisp(a);
+    if((x.k==="winter"||x.k==="summer"||x.k==="spring") && ddOpenEnd(x.ev)) return mdDisp(a);
+    return mdDisp(a)+"~"+mdDisp(b);
   }
   function upcomingDD(it, max, diverse){
     var out=[], s=it.s||[];
     for(var i=0;i<s.length;i++){ var d=ddInfo(s[i]); if(d && d.diff<=45) out.push(d); }
-    out.sort(function(a,b){ if(a.diff!==b.diff) return a.diff-b.diff; return a.ev[0]<b.ev[0]?-1:1; });
+    out.sort(function(a,b){ if(a.diff!==b.diff) return a.diff-b.diff; if(a.ev[0]!==b.ev[0]) return a.ev[0]<b.ev[0]?-1:1; return DD_ORDER[a.k]-DD_ORDER[b.k]; });
+    // 같은 날 졸업식·종업식이 겹치면 '졸업·종업식' 하나로
+    var merged=[], gday={};
+    for(var g=0;g<out.length;g++){
+      var x=out[g];
+      if(x.k==="grad" && x.ev[0]===x.ev[1] && /졸업|종업/.test(x.name)){
+        var o=gday[x.ev[0]];
+        if(o){ if(o.name!==x.name) o.name="졸업·종업식"; continue; }
+        gday[x.ev[0]]=x;
+      }
+      merged.push(x);
+    }
+    // 같은 종류(카테고리)는 배지 1개만 — 방학(겨울/여름/봄)·졸업은 이름이 달라도 하나로
     var seen={}, res=[], rest=[], cats={};
-    for(var j=0;j<out.length;j++){ var key=out[j].ev[2]+"|"+out[j].ev[0]+"|"+out[j].ev[1]; if(seen[key]) continue; seen[key]=1;
-      if(diverse){ if(cats[out[j].k]){ rest.push(out[j]); continue; } cats[out[j].k]=1; }
-      res.push(out[j]); }
+    for(var j=0;j<merged.length;j++){ var y=merged[j]; var key=y.k+"|"+y.name+"|"+y.ev[0]+"|"+y.ev[1]; if(seen[key]) continue; seen[key]=1;
+      if(diverse){ if(cats[y.k]){ if(y.k==="exam"||y.k==="event") rest.push(y); continue; } cats[y.k]=1; }
+      res.push(y); }
     if(diverse && max && res.length<max) res=res.concat(rest);
+    res.sort(function(a,b){ if(a.diff!==b.diff) return a.diff-b.diff; return DD_ORDER[a.k]-DD_ORDER[b.k]; });
     return max ? res.slice(0,max) : res;
   }
 
@@ -379,7 +562,7 @@ SCHOOLS_JS = COMMON_JS + r"""
     }
     if(ns){ main.appendChild(el('div','ic-line', '📅 '+mdDisp(ns[0])+(ns[1]!==ns[0]?'~'+mdDisp(ns[1]):'')+' · '+ns[2])); }
     var dds=upcomingDD(it,1,true);
-    if(dds.length){ var dr=el('div','dd-row'); dds.forEach(function(x){ dr.appendChild(el('span','dd '+x.k+(x.ongoing?' today':''), x.ic+' '+x.ev[2]+' '+x.label)); }); main.appendChild(dr); }
+    if(dds.length){ var dr=el('div','dd-row'); dds.forEach(function(x){ dr.appendChild(el('span','dd '+x.k+(x.ongoing?' today':''), x.ic+' '+(x.name||x.ev[2])+' '+x.label)); }); main.appendChild(dr); }
     main.addEventListener('click', function(){ openDetail(it); });
     art.appendChild(main);
     var acts=el('div','ac-acts');
@@ -451,7 +634,7 @@ SCHOOLS_JS = COMMON_JS + r"""
     box.style.display='flex';
     dds.forEach(function(x){
       var b=el('span','dd '+x.k+(x.ongoing?' today':''));
-      b.textContent=x.ic+' '+(x.ev[2]||'')+' · '+mdDisp(x.ev[0])+' '+x.label;
+      b.textContent=x.ic+' '+(x.name||x.ev[2]||'')+' · '+ddDateText(x)+' '+x.label;
       box.appendChild(b);
     });
   }
@@ -467,7 +650,7 @@ SCHOOLS_JS = COMMON_JS + r"""
         var gtxt = (si.gn[0] && si.gn[1]) ? (fn(si.gn[0])+' · '+fn(si.gn[1])) : (si.gn[0] ? ('남 '+fn(si.gn[0])+'명') : ('여 '+fn(si.gn[1])+'명'));
         grid.appendChild(statCard('🚻','남 · 여학생', gtxt, '남 '+fn(si.gn[0])+'명 · 여 '+fn(si.gn[1])+'명'));
       }
-      grid.appendChild(statCard('🧑‍🏫','교원', (si.tc?fn(si.tc.t):fn(st[3]))+'명', (si.tc?('교사 '+fn(st[3])+' · 남 '+fn(si.tc.m)+' · 여 '+fn(si.tc.w)+' · '):'')+'교원 1인당 학생 '+(st[4]!=null?st[4]+'명':'-')));
+      grid.appendChild(statCard('🧑‍🏫','교원', (si.tc?fn(si.tc.t):fn(st[3]))+'명', (si.tc?('남 '+fn(si.tc.m)+' · 여 '+fn(si.tc.w)+' · '):'')+'수업교원 1인당 학생 '+(st[4]!=null?st[4]+'명':'-')));
     } else if(si.gn){
       has=true; grid.appendChild(statCard('🚻','남 · 여학생', fn(si.gn[0])+' · '+fn(si.gn[1]), '학교알리미 공시'));
     }
@@ -707,12 +890,22 @@ def _meals_pack(rows: list) -> dict:
     return out
 
 
+def _fmt_ju_org(v: str) -> str:
+    """NEIS 관할 교육지원청 문자열에 시·도명 뒤 공백이 빠져 있다('전남광주통합특별시광주동부교육지원청') → 읽기 쉽게 띄어 쓴다."""
+    t = (v or "").strip()
+    if not t:
+        return ""
+    return re.sub(
+        r"^(서울특별시|부산광역시|대구광역시|인천광역시|광주광역시|대전광역시|울산광역시|세종특별자치시|경기도|강원특별자치도|충청북도|충청남도|전북특별자치도|전라남도|경상북도|경상남도|제주특별자치도|전남광주통합특별시)(?=\S)",
+        r"\1 ", t)
+
+
 def _school_pack(it: dict, meals: list, sched: list, cls_info: dict | None = None, major: list | None = None,
                  tt: dict | None = None, si: dict | None = None) -> dict:
     rec = {"i": it["id"], "n": it["name"], "k": _kind_group(it.get("kind", "")), "k2": it.get("kind", ""),
            "f": it.get("fond", ""), "c": it.get("coedu", ""), "a": it.get("addr", ""), "t": it.get("tel", ""),
            "h": it.get("homepage", ""), "y": it.get("hs_type", ""), "dn": it.get("day_night", ""),
-           "o": it.get("ju_org", ""), "z": it.get("zip", ""), "an": it.get("anniv", ""), "ed": it.get("fond_ymd", "")}
+           "o": _fmt_ju_org(it.get("ju_org", "")), "z": it.get("zip", ""), "an": it.get("anniv", ""), "ed": it.get("fond_ymd", "")}
     mp = _meals_pack(meals)
     if mp:
         rec["m"] = mp
@@ -954,7 +1147,7 @@ def build_schools(coords, ordered_slugs, today) -> dict:
         h1 = f"{sigungu} 학교·급식·학사일정"
         title = f"{h1} (학교 {st['count']:,}곳) | {BRAND}"
         desc = f"{sido} {sigungu} 초·중·고·특수학교 {st['count']:,}곳의 위치·전화·홈페이지, 이번 주 급식 식단(알레르기 체크·경고), 시험·방학 D-day 학사일정, 학급·학생·교원·시간표·학교알리미 공시정보를 한눈에 확인하세요."
-        cfg = json.dumps({"slug": slug, "sido": sido, "sigungu": sigungu, "today": today.replace("-", ""), "siYear": si_meta.get("year", ""), "ttFrom": tt_from, "ttTo": tt_to}, ensure_ascii=False)
+        cfg = json.dumps({"slug": slug, "sido": sido, "sigungu": sigungu, "today": today.replace("-", ""), "siYear": si_meta.get("year", ""), "ttFrom": tt_from, "ttTo": tt_to, "schedFrom": sched_from, "schedTo": sched_to}, ensure_ascii=False)
         crumbs = [("홈", "/"), ("학교·급식·학사", "/schools/"), (sigungu, "")]
         body = (
             base.top_html(crumbs, active="schools", tab="schools", loc_region=slug, today=today, loc_base="/schools/", loc_text="학교 보기")
@@ -2576,7 +2769,7 @@ def build_dolbom(coords, ordered_slugs, today) -> dict:
 SAFETY_KINDS = [("초등학교", "초등학교"), ("유치원", "유치원"), ("어린이집", "어린이집"),
                 ("특수학교", "특수학교"), ("기타", "학원·대안·기타")]
 SAFETY_KIND_ORDER = {"초등학교": 0, "유치원": 1, "어린이집": 2, "특수학교": 3, "기타": 4, "놀이시설": 5}
-SAFETY_PLAY_NOTE = "어린이놀이시설(놀이터) 데이터는 행정안전부 오픈API 활용신청 승인 후 이 탭에 함께 표시됩니다."
+SAFETY_PLAY_NOTE = "어린이놀이시설(놀이터) 정보는 준비 중입니다."
 
 
 def _safety_kind(kd: str) -> str:
@@ -2868,9 +3061,7 @@ def build_safety(coords, ordered_slugs, today) -> dict:
     cctv_table = ('<section><div class="sec-head"><h2>시·도별 스쿨존·CCTV 보유 현황</h2><span class="sub">전국어린이보호구역표준데이터 · 지자체 신고값</span></div>'
                   '<div style="overflow-x:auto"><table class="sztbl"><thead><tr><th>시·도</th><th>어린이보호구역</th><th>CCTV 설치 구역</th><th>설치율</th><th>CCTV 대수</th></tr></thead>'
                   f'<tbody>{"".join(sido_rows)}</tbody></table></div></section>')
-    play_note = ("" if total_p else f'<p class="sz-note">🧸 <b>어린이놀이시설(놀이터)</b> — {SAFETY_PLAY_NOTE} '
-                 f'활용신청: <a href="https://www.data.go.kr/data/15124519/openapi.do" target="_blank" rel="noopener">행정안전부_전국어린이놀이시설정보서비스</a>'
-                 f' · 표준데이터: <a href="https://www.data.go.kr/data/15139210/standard.do" target="_blank" rel="noopener">전국어린이놀이시설표준데이터</a></p>')
+    play_note = ("" if total_p else f'<p class="sz-note">🧸 {SAFETY_PLAY_NOTE}</p>')
     hero = (f'<p class="eyebrow">전국 어린이보호구역(스쿨존) 아카이브 · 공공데이터포털 표준데이터</p>'
             f'<h1>우리 동네 어린이보호구역,<br>CCTV·도로폭·관할경찰서 한눈에</h1>'
             f'<p class="lead">전국 <b class="num">{total_z:,}곳</b> 어린이보호구역(스쿨존)의 CCTV 설치 여부와 대수, 관할경찰서, 보호구역 도로폭, 위경도를 시·군·구별로 정리했습니다. '
@@ -2890,12 +3081,12 @@ def build_safety(coords, ordered_slugs, today) -> dict:
          "<p>지자체가 CCTV 설치여부를 'Y'로 신고했지만 설치대수는 입력하지 않은 구역이 있습니다. 이 경우 <b>설치(대수 미상)</b>으로 표시합니다.</p>"),
         ("어린이놀이시설(놀이터)은 왜 안 보이나요?",
          (f"<p><b>어린이놀이시설 {total_p:,}곳</b>이 이 탭에 함께 표시됩니다. 놀이시설명·주소·좌표를 확인할 수 있습니다.</p>" if total_p else
-          "<p>행정안전부의 <b>전국어린이놀이시설정보서비스</b> 오픈API는 활용신청 승인이 있어야 호출할 수 있어 아직 표시되지 않습니다. 활용신청이 승인되면 이 탭에 어린이놀이시설(놀이터)도 함께 붙습니다.</p>")),
+          "<p>어린이놀이시설(놀이터) 정보는 준비 중입니다. 준비가 끝나면 이 탭에서 함께 보실 수 있습니다.</p>")),
     ]
     sources = [
         "<strong>어린이보호구역(스쿨존):</strong> 전국어린이보호구역표준데이터 (공공데이터포털, data.go.kr/data/15012891/standard.do) — " + f"{total_z:,}곳 (중복 정리)",
         "<strong>CCTV:</strong> 지자체 신고값 — 설치 구역 " + f"{total_cctv:,}곳 ({rate_all:.0f}%) · {total_cn:,}대",
-        "<strong>어린이놀이시설:</strong> " + (f"행정안전부_전국어린이놀이시설정보서비스 — {total_p:,}곳" if total_p else "행정안전부_전국어린이놀이시설정보서비스 · 활용신청 승인 후 표시"),
+        "<strong>어린이놀이시설:</strong> " + (f"행정안전부_전국어린이놀이시설정보서비스 — {total_p:,}곳" if total_p else "준비 중"),
         "데이터 기준일: " + E(today) + " · 문의: " + E(base.CONTACT_EMAIL),
     ]
     html_text = _index_page(

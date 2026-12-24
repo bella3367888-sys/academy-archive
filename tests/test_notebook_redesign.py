@@ -164,6 +164,22 @@ def test_region_subject_chart_price_toggle_and_hourly_js(mokpo_html, css):
         assert k in css, k
 
 
+def test_region_charts_below_search_results_and_mobile_nowrap(mokpo_html, css):
+    """2026-12-24: 학원 탭(지역 페이지) 검색 결과 목록 위로 · 두 차트 박스 아래로 + 모바일 꺾임 방지."""
+    controls_i = mokpo_html.find('class="controls card"')
+    list_i = mokpo_html.find('id="list"')
+    more_i = mokpo_html.find('id="more"')
+    subj_i = mokpo_html.find('class="card subjchart"')
+    chart_i = mokpo_html.find('class="card chartcard"')
+    assert 0 < controls_i < list_i < more_i < subj_i < chart_i
+    assert subj_i < mokpo_html.find('학원 상담 전 체크리스트 5가지')
+    assert 'class="subjchart-title"' in mokpo_html
+    assert '.subjchart-title{white-space:nowrap}' in css
+    assert re.search(r"\.subjchart-tag\{[^}]*white-space:nowrap", css)
+    assert '.chart-lab .badge{white-space:nowrap}' in css
+    assert "grid-template-columns:max-content minmax(44px,1fr) max-content" in css
+
+
 def test_mobile_sticky_age_chips_and_switch_bar(css):
     assert "--hdrtop" in css
     assert ".ac-card>.idx-tab" in css
@@ -191,7 +207,7 @@ def test_existing_data_and_navigation_preserved(index_html):
     mnav = index_html[index_html.find('class="mnav"'):]
     mnav = mnav[:mnav.find("</nav>")]
     assert mnav.count("<a ") == 6
-    # 우리동네+ 교차 링크 (14개 포털 + 허브 · 전남포스트 분리)
+    # 우리동네+ 교차 링크 (17개 포털 + 허브 · 전남포스트 분리) — 2026-12-23 fish·food 추가 반영
     for k in ["우리동네+", "hub.jeonnampost.kr", "xl-btn", "xl-panel"]:
         assert k in index_html, k
-    assert "14개 사이트" in index_html and "전남포스트" not in index_html
+    assert "17개 사이트" in index_html and "전남포스트" not in index_html

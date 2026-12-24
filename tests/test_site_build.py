@@ -168,13 +168,35 @@ def test_five_tab_navigation_everywhere(index_html):
     assert mnav.count("<a ") == 6
     for label in ["학원", "돌봄", "학교", "유치원", "도서관", "안전"]:
         assert label in mnav, label
+    # 상단 6탭 순서 == 하단 6탭 순서 (학교 → 학원 → 돌봄 → 안전 → 도서관 → 유치원)
+    ptabs = index_html[index_html.find('class="ptabs"'):]
+    ptabs = ptabs[:ptabs.find("</nav>")]
+    top_hrefs = re.findall(r'href="([^"]+)"', ptabs)
+    bot_hrefs = re.findall(r'href="([^"]+)"', mnav)
+    assert top_hrefs == ["/schools/", "/", "/care/", "/safety/", "/library/", "/kids/"], top_hrefs
+    assert bot_hrefs == top_hrefs, bot_hrefs
     # 학원 지역 페이지에도 5탭이 붙는다
     rp = (DIST / "region" / "전라남도-목포시.html").read_text(encoding="utf-8")
     assert 'class="ptabs"' in rp and 'class="mnav"' in rp
     assert "data-loc-base" in rp
 
 
-def test_new_tab_indexes_and_region_pages():
+def test_mobile_bottom_tabs_match_top_six_order_everywhere():
+    """모든 탭 페이지에서 하단 모바일 6탭 순서가 상단 6탭 순서와 같아야 한다."""
+    expected = ["/schools/", "/", "/care/", "/safety/", "/library/", "/kids/"]
+    pages = [DIST / "index.html"] + [
+        DIST / t / "index.html" for t in ("schools", "care", "safety", "library", "kids", "care-sports")
+    ]
+    for p in pages:
+        html = p.read_text(encoding="utf-8")
+        ptabs = html[html.find('class="ptabs"'):]
+        ptabs = ptabs[:ptabs.find("</nav>")]
+        mnav = html[html.find('class="mnav"'):]
+        mnav = mnav[:mnav.find("</nav>")]
+        top_hrefs = re.findall(r'href="([^"]+)"', ptabs)
+        bot_hrefs = re.findall(r'href="([^"]+)"', mnav)
+        assert top_hrefs == expected, (p, top_hrefs)
+        assert bot_hrefs == expected, (p, bot_hrefs)
     for tab, name, datadir in [("care", "돌봄·아동센터", "dolbom"), ("schools", "학교·급식·학사", "schools"), ("kids", "유치원", "kids"),
                                ("library", "도서관·열람실", "library"), ("care-sports", "체육·돌봄", "care")]:
         idx = (DIST / tab / "index.html").read_text(encoding="utf-8")
@@ -385,8 +407,9 @@ def test_safety_tab_contract():
     assert len(kids_sz) >= 25
     # 안전·놀이터 탭 페이지 마크업
     idx = (DIST / "safety" / "index.html").read_text(encoding="utf-8")
-    for k in ["안전·놀이터", "/data/safety_index.json", "어린이보호구역", "CCTV", "시·도별 스쿨존·CCTV 보유 현황", "15124519/openapi.do", 'href="/safety/"']:
+    for k in ["안전·놀이터", "/data/safety_index.json", "어린이보호구역", "CCTV", "시·도별 스쿨존·CCTV 보유 현황", "어린이놀이시설(놀이터) 정보는 준비 중입니다.", 'href="/safety/"']:
         assert k in idx, k
+    assert "15124519" not in idx and "활용신청" not in idx
     page = (DIST / "safety" / "전라남도-목포시.html").read_text(encoding="utf-8")
     for k in ['id="detail"', 'id="dInfo"', 'var FAV_TYPE = "safety"', 'data-loc-base="/safety/"', "/data/safety/",
               'class="fbtn', 'data-kind="초등학교"', '📍 내 위치 가까운 순', 'id="cctvOnly"', "CCTV 설치 구역만", "/schools/전라남도-목포시.html"]:
@@ -481,3 +504,28 @@ def test_custom_select_bottom_sheet_picker_contract():
     assert re.search(r"@media\(max-width:640px\)\{[^@]*\.apick-modal\{[^}]*align-items:flex-end", css), "모바일 하단 밀착"
     assert re.search(r"@media\(max-width:640px\)\{[^@]*\.apick-modal \.apick-panel\{[^}]*border-radius:20px 20px 0 0", css), "모바일 바텀시트 라운드"
 
+
+
+def test_school_schedule_vacation_merged():
+    """방학 배지 중복 제거 — 같은 겨울방학이 이름·주별로 여러 행이어도 한 사건으로 묶여 배지가 1개만 뜬다."""
+    payload = json.loads((DIST / "data" / "schools" / "전라남도-목포시.json").read_text(encoding="utf-8"))
+    by_name = {x["n"]: x for x in payload["items"]}
+    # 목포덕인고: '겨울방학 선언'(12.31) + 주별 '겨울방학'(1.4·1.11·1.18·1.25~) → 12.31~1.29 '겨울방학' 1건
+    deokin = by_name["목포덕인고등학교"]["s"]
+    vac = [e for e in deokin if "방학" in e[2]]
+    assert len(vac) == 1 and vac[0][0] == "20261231" and vac[0][1] == "20270129" and vac[0][2] == "겨울방학", vac
+    # 목포백련초: '겨울방학식'(1.8) + 주별 '겨울방학'(1.11~) → 1.8~1.29 '겨울방학식' 1건, 졸업식·종업식은 같은 날 각각 유지
+    baek = by_name["목포백련초등학교"]["s"]
+    vac2 = [e for e in baek if "방학" in e[2]]
+    assert len(vac2) == 1 and vac2[0][0] == "20270108" and vac2[0][2] == "겨울방학식", vac2
+    assert any(e[0] == "20270108" and e[2] == "졸업식" for e in baek)
+    assert any(e[0] == "20270108" and e[2] == "종업식" for e in baek)
+    # 전국 학교: 방학 핵심 라벨이 같은 이름으로 2건 이상 남아 배지가 두 번 뜨는 사례가 없어야 한다
+    # (같은 날 겹치는 졸업식·종업식은 페이지 JS 가 '졸업·종업식' 하나로 묶는다)
+    # 페이지 JS 계약: 계절별 이모지(겨울 ❄️·여름 🏖️·봄 🌸·졸업 🎓·일반 📅) + 카테고리 1개 배지 + D-day 표기
+    page = (DIST / "schools" / "전라남도-목포시.html").read_text(encoding="utf-8")
+    for k in ["❄️", "🏖️", "🌸", "🎓", "📅", "겨울.*방학", "여름.*방학", "학년말.*방학", "졸업·종업식", "ddOpenEnd", "ddDateText", '"schedTo"']:
+        assert k in page, k
+    css = (DIST / "css" / "site.css").read_text(encoding="utf-8")
+    for k in [".dd.winter", ".dd.spring", ".dd.grad", ".dd.event"]:
+        assert k in css, k
