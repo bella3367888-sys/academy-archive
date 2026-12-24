@@ -254,6 +254,10 @@ def run(base: str, tag: str, out_dir: Path):
         # ======================= 목포시 페이지 =======================
         h1 = page.locator("h1").inner_text()
         check("목포시 h1", "목포시" in h1 and "학원" in h1, h1.replace("\n", " ")[:60])
+        # 2026-12-24 순서: 검색 결과 목록 → 과목별 평균 대비 차트 → 분야별 시세 차트(아래에 배치)
+        ordr = page.evaluate("""() => { const top = s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top + scrollY) : null; };
+          return {list: top('#list'), more: top('#more'), subj: top('.subjchart'), chart: top('.chartcard'), cards: document.querySelectorAll('#list .ac-card').length}; }""")
+        check("지역 페이지 순서: 검색 결과 목록 → 교습비 차트 두 개(아래)", ordr["list"] is not None and ordr["subj"] is not None and ordr["chart"] is not None and ordr["cards"] > 0 and ordr["list"] < ordr["subj"] < ordr["chart"], ordr)
         # 차트
         rows = page.locator(".chart-row")
         chart_txt = page.locator(".chartcard").inner_text().replace("\n", " ")
@@ -1029,6 +1033,13 @@ def run(base: str, tag: str, out_dir: Path):
         check("모바일 검색 → 목포시 ?q=수학", "목포시" in mp.locator("h1").inner_text() and mp.input_value("#q") == "수학", mp.locator("#resultCount").inner_text())
         ok, ov = overflow_ok(mp)
         check("모바일 지역 페이지 가로 오버플로 없음", ok, ov)
+        # 2026-12-24: 모바일 390px — '과목별 평균 대비 교습비' 제목·'세로선 = 전국 평균' 배지·분류 라벨이 한 줄(줄바꿈 없음)
+        mwc = mp.evaluate("""() => { const tag = document.querySelector('.subjchart-tag'); const ti = document.querySelector('.subjchart-title');
+          const labs = Array.from(document.querySelectorAll('.chartcard .chart-lab')).map(e => { const lh = parseFloat(getComputedStyle(e).lineHeight) || 16; return {t: e.innerText.replace(/\\n/g, ' '), h: Math.round(e.getBoundingClientRect().height), lh: Math.round(lh), one: e.getBoundingClientRect().height <= lh * 1.6}; });
+          return {tag: !!tag && getComputedStyle(tag).whiteSpace === 'nowrap' && tag.getBoundingClientRect().height <= 24,
+                  title: !!ti && getComputedStyle(ti).whiteSpace === 'nowrap' && ti.getBoundingClientRect().height <= 26,
+                  labs: labs.length, labsOk: labs.length >= 6 && labs.every(x => x.one)}; }""")
+        check("모바일 390 교습비 차트 라벨 한 줄(줄바꿈 없음)", mwc["tag"] and mwc["title"] and mwc["labsOk"], mwc)
         mp.screenshot(path=str(out_dir / f"{tag}-15-mokpo-mobile-top.png"))
         report["shots"].append(str(out_dir / f"{tag}-15-mokpo-mobile-top.png"))
         mp.fill("#q", "")
