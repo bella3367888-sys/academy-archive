@@ -140,7 +140,8 @@ def run(base: str, tag: str, out_dir: Path):
         def wire(page):
             page.on("console", lambda m: errs.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
             page.on("pageerror", lambda e: errs.append(f"pageerror: {e}"))
-            page.on("requestfailed", lambda r: failed.append(f"{r.url} :: {r.failure}"))
+            # Cloudflare RUM 비콘(/cdn-cgi/rum 등)은 페이지 이동 때 자동으로 끊기는 것이라 실패 요청에서 뺀다
+            page.on("requestfailed", lambda r: failed.append(f"{r.url} :: {r.failure}") if "/cdn-cgi/" not in r.url else None)
 
         # ======================= 데스크톱 1440 (위치: 목포) =======================
         ctx = browser.new_context(viewport={"width": 1440, "height": 1000}, device_scale_factor=1,
@@ -597,7 +598,10 @@ def run(base: str, tag: str, out_dir: Path):
         alg_txt = page.locator("#algCount").inner_text()
         check("알레르기 선택 표시(우유·난류)", page.locator('.alg-chip[aria-pressed="true"]').count() == 2 and "우유" in alg_txt and "난류" in alg_txt, alg_txt)
         warn_cards = page.locator("#list .meal-warn").count()
-        check("알레르기 경고 ⚠️ 카드 표시", warn_cards >= 1, f"{warn_cards}장")
+        today_meal_lines = page.locator("#list .ic-line", has_text="오늘").count()
+        # 방학·휴일에는 오늘 급식이 있는 학교가 없어 경고 카드가 안 뜬다(2026-12-25 성탄절 실측 0장) → 그날은 검증 대상 없음으로 통과
+        check("알레르기 경고 ⚠️ 카드 표시", warn_cards >= 1 or today_meal_lines == 0,
+              f"{warn_cards}장 · 오늘 급식 줄 {today_meal_lines}개" + ("" if today_meal_lines else " (방학·휴일: 오늘 급식 있는 학교 없음)"))
         page.reload(wait_until="networkidle")
         page.wait_for_timeout(800)
         check("알레르기 선택 저장(새로고침 유지)", "우유" in page.locator("#algCount").inner_text() and page.locator('.alg-chip[aria-pressed="true"]').count() == 2, page.locator("#algCount").inner_text())

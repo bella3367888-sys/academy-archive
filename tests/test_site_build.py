@@ -529,3 +529,14 @@ def test_school_schedule_vacation_merged():
     css = (DIST / "css" / "site.css").read_text(encoding="utf-8")
     for k in [".dd.winter", ".dd.spring", ".dd.grad", ".dd.event"]:
         assert k in css, k
+
+
+def test_tab_region_count_text_matches_actual_regions():
+    """탭 페이지 '총 N개 지역' 표기가 실제 지역 수(233, 연기군→세종·군위군→대구 통합)와 같아야 한다."""
+    idx = json.loads((DIST / "data" / "search_index.json").read_text(encoding="utf-8"))
+    n = len(idx["regions"])
+    assert n == 233
+    for tab in ("schools", "care", "safety", "library", "kids", "care-sports"):
+        h = (DIST / tab / "index.html").read_text(encoding="utf-8")
+        assert "총 235개 지역" not in h, tab
+        assert f"총 {n}개 지역" in h, tab

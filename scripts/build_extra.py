@@ -1392,7 +1392,7 @@ def _index_page(tab_key, tab_name, basepath, label, hero_html, body_extra, count
 <section class="nearhome-wrap" id="nearHome" aria-live="polite" hidden></section>
 <section class="instant-wrap" id="instantList" aria-live="polite" hidden aria-label="내 위치 기준 가까운 목록"></section>
 {body_extra}
-<div class="sec-head" id="regions"><h2>전국 시·군·구 {E(tab_name)} 찾기</h2><span class="sub">총 235개 지역 · 지역명으로 바로 걸러 보세요</span></div>
+<div class="sec-head" id="regions"><h2>전국 시·군·구 {E(tab_name)} 찾기</h2><span class="sub">총 {len(counts)}개 지역 · 지역명으로 바로 걸러 보세요</span></div>
 <div class="tools"><div class="rfilter"><span class="bs-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span>
 <input id="rq" type="search" placeholder="지역명으로 빠르게 찾기 (예: 목포, 강남, 수원)" autocomplete="off" aria-label="지역명 필터"><button type="button" class="bs-clear" data-clear="rq" aria-label="지역명 지우기" style="right:6px;width:28px;height:28px;font-size:16px">×</button></div>
 <span id="rcount" class="num">{rcount}</span></div>
