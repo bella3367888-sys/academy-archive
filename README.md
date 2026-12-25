@@ -17,12 +17,12 @@
 | 📚 도서관·열람실 | `/library/` · `/library/{slug}.html` | 공공데이터포털 표준데이터 `tn_pubr_public_lbrry_api` | 전국 도서관 3,627곳 |
 | 🧸 돌봄·아동센터 | `/care/` · `/care/{slug}.html` | `tn_pubr_public_local_child_center_api`(중복 정리) + 학교알리미 `schoolinfo` 방과후(59) 초등돌봄교실 + 한국건강가정진흥원 전국 공동육아나눔터·아이돌봄서비스 제공기관 + 교육부 틈새돌봄(거점형) + `tn_pubr_public_teen_training_fclt_api`(중복 정리) | 돌봄·아동센터 9,628 (지역아동센터 2,488 · 초등돌봄교실 5,990 · 공동육아나눔터 430 · 아이돌봄서비스 232 · 틈새돌봄 164 · 청소년수련시설 324) |
 | ⚽ 체육시설 (구 탭·호환 유지) | `/care-sports/` · `/care-sports/{slug}.html` | 서울올림픽기념국민체육진흥공단 전국체육시설 정보(정상운영) + 지역아동센터·청소년수련시설(기존 데이터 유지) | 체육시설 117,958 · 지역아동센터 2,568 · 청소년수련시설 325 |
-| 🚸 안전·놀이터 | `/safety/` · `/safety/{slug}.html` | 공공데이터포털 표준데이터「전국어린이보호구역표준데이터」(data.go.kr 15012891) + (활용신청 후) 행정안전부 어린이놀이시설정보서비스 | 어린이보호구역 14,162곳(초등학교 6,767 · 유치원 4,175 · 어린이집 2,932 · 특수학교 177 · 기타 111) · CCTV 설치 11,369곳(80%) · CCTV 31,171대 |
+| 🚸 안전·놀이터 | `/safety/` · `/safety/{slug}.html` | 공공데이터포털 표준데이터「전국어린이보호구역표준데이터」(data.go.kr 15012891) + 행정안전부 전국어린이놀이시설정보서비스(오픈API 15124519 `pfc3/getPfctInfo3`, 전국 전수) | 어린이보호구역 14,162곳(초등학교 6,767 · 유치원 4,175 · 어린이집 2,932 · 특수학교 177 · 기타 111) · CCTV 설치 11,369곳(80%) · CCTV 31,171대 · 어린이놀이시설 85,547곳(주택단지 46,357 · 도시공원 12,539 · 유치원 7,179 · 학교 6,954 · 어린이집 6,846 · 의무 58,102 · 실내 6,795 · 이용금지 499) |
 
 - 공통: 상단 `ptabs`(6탭) · 모바일 하단 6탭(학교·학원·돌봄·안전·도서관·유치원 — 상단 6탭과 같은 순서) · 50px 큰 검색창(통합 검색 `AHub`: `data/search_hub.json`) ·
   `AGeo` 내 위치 기준 가까운 순(`data/regions_geo.json` — 235개 시군구 중심 좌표) · 시·군·구 235개 정적 페이지 + 지역 JSON lazy fetch.
 - 통합 검색: `search.js` 의 `ASearch`(학원 인덱스 `data/search_index.json`) + `AHub`(학교·유치원·도서관·체육돌봄 인덱스 `data/search_hub.json`).
-- 파일 수: 약 3,327개 (Cloudflare Pages 무료 한도 20,000개 이내), dist 약 218MB.
+- 파일 수: 약 3,303개 (Cloudflare Pages 무료 한도 20,000개 이내), dist 약 269MB.
 - 상단 탭 바: 🎓 학원·교습비 · 🧸 돌봄·아동센터 · 🏫 학교·급식·학사 · 🌱 유치원 · 📚 도서관·열람실 · 🚸 안전·놀이터 (6탭). 체육시설은 `/care-sports/` URL 로 호환 유지하며 돌봄 탭·홈에서 연결.
 
 ### 📍 내 위치 즉시 목록 (`scripts/instant.js` · `AInstant`)
@@ -37,11 +37,12 @@
 - 데이터: `python3 scripts/fetch_care_dolbom.py` → `data/dolbom_extra.json`(공동육아나눔터 430 · 아이돌봄서비스 232 · 틈새돌봄 164) + 기존 `child_centers.json`(중복 80건 정리 2,488) · `schoolinfo.json` 초등돌봄교실(5,990교) · `teen_facilities.json`(중복 1건 정리 324).
 - 지역아동센터 표준데이터 원본에 일부 시군구(예: 목포시)가 빠져 있어 해당 지역은 0곳으로 표시될 수 있습니다(원본 결측).
 
-### 🚸 안전·놀이터 탭 (2026-12-21 신규)
-- `/safety/` 전용 탭(상단 6번째 탭 · 홈 탭 카드): 시설종류 칩(`초등학교`·`유치원`·`어린이집`·`특수학교`·`기타`) + `📹 CCTV 설치 구역만` + 정렬(이름순·내 위치 가까운 순·CCTV 많은 순) + ★ 찜(`safety:…`) + 상세 모달(CCTV 설치여부·대수, 관할경찰서, 보호구역 도로폭, 위경도, 관리기관, 기준일) + 시·도별 스쿨존·CCTV 보유 현황 표.
+### 🚸 안전·놀이터 탭 (2026-12-21 신규 · 2026-12-25 어린이놀이시설 연동)
+- `/safety/` 전용 탭(상단 6번째 탭 · 홈 탭 카드): 시설종류 칩(`전체`·`초등학교`·`유치원`·`어린이집`·`특수학교`·`기타`·`🧸 놀이시설`) + `📹 CCTV 설치 구역만`(스쿨존) + 정렬(이름순·내 위치 가까운 순·CCTV 많은 순) + ★ 찜(`safety:…`) + 상세 모달 + 시·도별 스쿨존·CCTV·놀이시설 보유 현황 표.
+- **🧸 어린이놀이시설 하위 필터(2026-12-25)**: `🧸 놀이시설` 칩을 고르면 **설치장소** 칩(지역별 상위 8개: 주택단지·도시공원·유치원·학교·어린이집·놀이제공영업소 … + 기타)과 **운영상태** 칩(`전체`·`운영`·`이용금지`)이 펼쳐지고, 검색창은 놀이시설명·주소·설치장소·행정동까지 찾습니다. 카드 배지 `🧸 놀이시설` + `실내/실외`(+ `⛔ 이용금지`), 상세 모달은 설치장소·도로명/지번주소·행정동·위경도·실내외·설치 의무·공공/민간·운영 상태·설치일·관리번호를 표시합니다. 목포시는 스쿨존 96곳 + 놀이시설 423곳 = 519곳(주택단지 240 · 도시공원 68 · 유치원 35 · 학교 34 · 어린이집 27 · 이용금지 4).
 - **학교·유치원 연동 배지**: 같은 시·군·구 스쿨존을 이름 일치 → 없으면 좌표 반경 150m 이내로 매칭해 학교(`/schools/`)·유치원(`/kids/`) 카드와 상세 모달에 `🚸 어린이보호구역 · CCTV N대` 배지 + 관할경찰서·도로폭·좌표를 표시합니다. 목포시는 학교 34곳(73곳 중)·유치원 37곳(46곳 중)이 연결됩니다.
-- 데이터: `python3 scripts/fetch_safety.py` → `data/safety_extra.json` (전국 스쿨존 14,162곳, 중복 정리) + `data/safety_meta.json`. data.go.kr 표준데이터 배포 API(`/download/columList.json`→`/download/standard.json`)로 로그인 없이 수집.
-- **어린이놀이시설(놀이터)**: 표준데이터 페이지(15139210)에는 파일 다운로드가 없고(행 0), 행정안전부_전국어린이놀이시설정보서비스(15124519, `https://apis.data.go.kr/1741000/pfc3/getPfctInfo3`)는 활용신청이 필요해 현재 키로는 403(`SERVICE_KEY_IS_NOT_REGISTERED_ERROR`)입니다. 활용신청 승인([data.go.kr/data/15124519/openapi.do](https://www.data.go.kr/data/15124519/openapi.do), 자동승인) 후 `python3 scripts/fetch_safety.py --force` 를 다시 돌리면 놀이시설도 같은 탭에 `놀이시설` 칩으로 붙습니다.
+- 데이터: `python3 scripts/fetch_safety.py` → `data/safety_extra.json` (전국 스쿨존 14,162곳 + 어린이놀이시설 85,547곳) + `data/safety_meta.json`. 스쿨존은 data.go.kr 표준데이터 배포 API(`/download/columList.json`→`/download/standard.json`)로 로그인 없이 수집.
+- **어린이놀이시설 수집(2026-12-25)**: 행정안전부_전국어린이놀이시설정보서비스(오픈API 15124519, `https://apis.data.go.kr/1741000/pfc3/getPfctInfo3`, 활용신청 자동승인 완료). 이 API 는 `pageNo`·`numOfRows`·`pageUnit` 을 **무시**하고(항상 1페이지 10건), 페이지는 **`pageIndex`**, 페이지 크기는 **`recordCountPerPage`**(최대 1000, 2000 이상은 1000으로 잘림)로 넘깁니다. 지역 필터 파라미터는 없어 **전국 전수 85,549행**을 `recordCountPerPage=1000`으로 86페이지 수집(페이지당 1초 간격·3회 재시도, `data/raw/safety_raw/playground_pages/page_NNNN.json` 재개 가능 캐시, `--budget` 초 단위 시간 예산으로 나눠 받기) → 같은 `pfctSn` 중복 2행(검사설계일만 다른 행) 정리 후 **85,547곳**을 시·군·구 233곳에 매칭(미매칭 0). 좌표 없는 시설 79곳은 위경도 `-`로 표시.
 
 ### 통합 탭 수집 스크립트
 ```bash
@@ -55,7 +56,7 @@ python3 scripts/fetch_schoolinfo.py     # 학교알리미 OpenAPI 공시정보 (
 python3 scripts/fetch_kids.py           # 유치원알리미 공시정보 (전국 261개 시군구) → data/kinder.json
 python3 scripts/fetch_library.py        # 도서관·지역아동센터·청소년수련시설·전국체육시설 → data/*.json
 python3 scripts/fetch_care_dolbom.py    # 전국 공동육아나눔터·아이돌봄서비스 제공기관·틈새돌봄 파일데이터 → data/dolbom_extra.json
-python3 scripts/fetch_safety.py         # 전국 어린이보호구역(스쿨존·CCTV) 표준데이터(+ 놀이시설 API 시도) → data/safety_extra.json
+python3 scripts/fetch_safety.py         # 전국 어린이보호구역(스쿨존·CCTV) 표준데이터 + 어린이놀이시설 85,547곳(15124519, 전국 전수) → data/safety_extra.json
 python3 scripts/build_academy_site.py   # dist/ 통합 탭 전체 빌드 (build_extra.py 가 6개 탭 + 학원 생성)
 ```
 
@@ -190,3 +191,10 @@ Cloudflare Pages 프로젝트 `academy-archive` (production branch `main`, https
 - **#6 sitemap**: `/region/` 233개 포함, `academy.jeonnampost.kr` 단일 호스트, 총 **1,640 URL**(3 + 탭 6 + 지역 233 + 탭별 지역 1,398).
 - **네이버 서치어드바이저 소유확인**: `<meta name="naver-site-verification" content="a781e4e18e2ee1be56207b329c29144f582105be" />` 를 공통 `<head>` 에 추가.
 - **배포**: Cloudflare Pages `academy-archive` production `f6709770-9746-4bd9-b7f2-b71e9faf88b5` · dist 약 3,303파일 · **pytest 33 passed** · 라이브 HTTP 200 확인.
+
+## 2026-12-25 어린이놀이시설(15124519) 전국 전수 연동
+
+- **수집**: `fetch_safety.py` — `getPfctInfo3` 파라미터 확인 결과 `pageIndex`(페이지)·`recordCountPerPage`(페이지 크기, 최대 1000)만 동작하고 `pageNo`/`numOfRows`/`pageUnit`·지역 필터는 무시됨. 전국 85,549행을 86페이지로 나눠 1초 간격으로 수집(`--budget` 초, 페이지 캐시로 재개) → `pfctSn` 중복 2행 정리 후 **85,547곳**(시·군·구 233곳 매칭 100%, 미매칭 0). 전남 3,535 · 광주 2,714 · 목포 423곳.
+- **메타**: `data/safety_meta.json` 에 `playgrounds`, `playgrounds_raw_rows`(85,549), `playgrounds_stale_removed`(2), `playgrounds_by_place/oper/duty/pub/ino/sido`, `playgrounds_scope`, `playgrounds_no_coords`(79) 기록.
+- **화면**: `🧸 놀이시설` 칩 선택 시 설치장소(상위 8개+기타)·운영상태(전체/운영/이용금지) 하위 칩, 카드 배지·메타, 상세 모달(설치장소·주소·행정동·좌표·실내외·의무·공공민간·운영상태·설치일·관리번호). `/safety/` 허브는 히어로·통계(스쿨존 14,162 + 놀이시설 85,547)·시·도별 표(놀이시설 열 추가)·FAQ·출처 갱신. `safety_index.json` 은 `total`(99,709=스쿨존+놀이시설)·`zones`·`playgrounds` 유지, 지역 행에 `p` 추가(`n`=z+p).
+- **검증**: `pytest` 36 passed · `verify_site.py` 로컬 253/253 · `verify_notebook.py` 77/77 · `verify_instant.py` 32/32. 스크린샷 `screenshots/safety-playground-desktop.png` · `screenshots/safety-playground-mobile.png` · `screenshots/safety-schoolzone-desktop.png` · `screenshots/safety-schoolzone-mobile.png`.

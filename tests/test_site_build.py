@@ -385,17 +385,22 @@ def test_dolbom_tab_contract():
 def test_safety_tab_contract():
     """🚸 안전·놀이터(/safety/) — 전국 어린이보호구역(스쿨존·CCTV) + 학교·유치원 안전 배지."""
     si = json.loads((DIST / "data" / "safety_index.json").read_text(encoding="utf-8"))
-    assert si["zones"] == 14162 and si["total"] == 14162
+    assert si["zones"] == 14162 and si["playgrounds"] == 85547 and si["total"] == 14162 + 85547
     assert si["cctv"] == 11369 and si["cctv_n"] == 31171
     assert si["by_kind"]["elem"] == 6767 and si["by_kind"]["kids"] == 4175 and si["by_kind"]["day"] == 2932
-    assert len(si["regions"]) == 233 and sum(r["z"] for r in si["regions"]) == 14162
+    assert len(si["regions"]) == 233 and sum(r["z"] for r in si["regions"]) == 14162 and sum(r["p"] for r in si["regions"]) == 85547
     mokpo = next(r for r in si["regions"] if r["slug"] == "전라남도-목포시")
-    assert mokpo["z"] == 96 and mokpo["cctv"] == 50 and mokpo["cn"] == 184
+    assert mokpo["z"] == 96 and mokpo["p"] == 423 and mokpo["n"] == 519 and mokpo["cctv"] == 50 and mokpo["cn"] == 184
     payload = json.loads((DIST / "data" / "safety" / "전라남도-목포시.json").read_text(encoding="utf-8"))
-    assert payload["count"] == len(payload["items"]) == 96
+    assert payload["count"] == len(payload["items"]) == 96 + 423
     z0 = payload["items"][0]
     assert {"k", "i", "n", "kd", "a", "lat", "lng", "pol", "cy", "cn", "w", "ref"} <= set(z0)
     assert any(x["cy"] == "Y" and x["cn"] for x in payload["items"])
+    # 2026-12-25: 행정안전부 어린이놀이시설(15124519) 전국 전수 연동 — 이름·주소·설치일·설치장소·운영상태
+    p0 = next(x for x in payload["items"] if x["k"] == "p")
+    assert {"k", "i", "n", "a", "lat", "lng", "place", "duty", "pub", "oper", "ino", "instl", "rgn", "sn"} <= set(p0)
+    assert p0["place"] and p0["oper"] in ("운영", "이용금지") and len(p0["instl"]) == 10
+    assert sum(1 for x in payload["items"] if x["k"] == "p") == 423
     # 학교·유치원 카드 연동 데이터(같은 시·군·구 스쿨존, 이름 또는 150m 이내 좌표)
     sc = json.loads((DIST / "data" / "schools" / "전라남도-목포시.json").read_text(encoding="utf-8"))
     schools_sz = [x for x in sc["items"] if x.get("sz")]
@@ -407,12 +412,13 @@ def test_safety_tab_contract():
     assert len(kids_sz) >= 25
     # 안전·놀이터 탭 페이지 마크업
     idx = (DIST / "safety" / "index.html").read_text(encoding="utf-8")
-    for k in ["안전·놀이터", "/data/safety_index.json", "어린이보호구역", "CCTV", "시·도별 스쿨존·CCTV 보유 현황", "어린이놀이시설(놀이터) 정보는 준비 중입니다.", 'href="/safety/"']:
+    for k in ["안전·놀이터", "/data/safety_index.json", "어린이보호구역", "CCTV", "시·도별 스쿨존·CCTV·놀이시설 보유 현황", "어린이놀이시설", "85,547", "15124519", 'href="/safety/"']:
         assert k in idx, k
-    assert "15124519" not in idx and "활용신청" not in idx
+    assert "활용신청" not in idx and "어린이놀이시설(놀이터) 정보는 준비 중입니다." not in idx
     page = (DIST / "safety" / "전라남도-목포시.html").read_text(encoding="utf-8")
     for k in ['id="detail"', 'id="dInfo"', 'var FAV_TYPE = "safety"', 'data-loc-base="/safety/"', "/data/safety/",
-              'class="fbtn', 'data-kind="초등학교"', '📍 내 위치 가까운 순', 'id="cctvOnly"', "CCTV 설치 구역만", "/schools/전라남도-목포시.html"]:
+              'class="fbtn', 'data-kind="초등학교"', '📍 내 위치 가까운 순', 'id="cctvOnly"', "CCTV 설치 구역만", "/schools/전라남도-목포시.html",
+              'data-kind="놀이시설"', 'id="playFilters"', 'id="playOper"', 'class="fbtn pbtn', 'class="fbtn obtn', 'id="resultLabel"']:
         assert k in page, k
     # 학교·유치원 페이지 안전 배지·상세 모달 연동
     for tab in ("schools", "kids"):
@@ -441,7 +447,7 @@ def test_instant_list_on_location_hubs_and_home():
         ("kids", "/data/kids_index.json", "유치원"),
         ("library", "/data/library_index.json", "도서관·열람실"),
         ("care", "/data/dolbom_index.json", "돌봄·아동센터"),
-        ("safety", "/data/safety_index.json", "안전·스쿨존"),
+        ("safety", "/data/safety_index.json", "안전·놀이터"),
         ("care-sports", "/data/care_index.json", "체육·돌봄"),
     ]:
         idx = (DIST / tab / "index.html").read_text(encoding="utf-8")

@@ -670,6 +670,9 @@ select.apick-native,.apick-native{position:absolute!important;width:1px!importan
 .sztbl thead th{font-size:11.5px;color:var(--muted);font-weight:700}
 .sztbl td b{color:var(--forest-d)}
 .sz-note{font-size:12px;color:#7C5A2A;background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:9px 12px;line-height:1.6;margin:10px 0}
+.chiprow.sz-sub{margin-top:6px;padding-top:8px;border-top:1px dashed var(--border)}
+.chiprow.sz-sub[hidden]{display:none}
+.chiprow.sz-sub .fbtn{font-size:12px;padding:5px 10px}
 /* =====================================================================
    우리동네좋은학원 — NOTEBOOK THEME (모눈 공책 학군 매거진 + 교습비 비교 피드)
    2026-12-22 Phase 3 리디자인

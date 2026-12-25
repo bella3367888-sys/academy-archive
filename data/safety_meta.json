@@ -1,9 +1,11 @@
 {
- "fetched_at": "2026-12-21 14:58:27",
+ "fetched_at": "2026-12-25 19:22:12",
  "zones": 14162,
  "zones_cctv_installed": 11369,
  "zones_cctv_total": 31171,
- "playgrounds": 0,
+ "playgrounds": 85547,
+ "playgrounds_raw_rows": 85549,
+ "playgrounds_stale_removed": 2,
  "by_kind": {
   "초등학교": 6767,
   "유치원": 4175,
@@ -29,13 +31,88 @@
    "pk": "15124519",
    "endpoint": "https://apis.data.go.kr/1741000/pfc3/getPfctInfo3",
    "status": {
-    "ok": false,
+    "ok": true,
     "url": "https://apis.data.go.kr/1741000/pfc3/getPfctInfo3",
     "apply_url": "https://www.data.go.kr/data/15124519/openapi.do",
     "standard_url": "https://www.data.go.kr/data/15139210/standard.do",
-    "message": "SERVICE_KEY_IS_NOT_REGISTERED_ERROR — 등록되지 않은 서비스키",
-    "code": "30"
+    "message": "",
+    "scope": "전국",
+    "progress": {
+     "pages_done": 86,
+     "totalPageCnt": 86,
+     "totalCnt": 85549,
+     "recordCountPerPage": 1000
+    },
+    "count": 85549,
+    "totalCnt": 85549,
+    "pages": 86
    }
   }
- ]
+ ],
+ "playgrounds_by_place": {
+  "주택단지": 46357,
+  "도시공원": 12539,
+  "유치원": 7179,
+  "학교": 6954,
+  "어린이집": 6846,
+  "놀이제공영업소": 1897,
+  "식품접객업소": 1345,
+  "종교시설": 475,
+  "아동복지시설": 425,
+  "주상복합": 363,
+  "야영장": 186,
+  "육아종합지원센터": 147,
+  "자연휴양림": 144,
+  "박물관": 109,
+  "학원": 107,
+  "하천": 91,
+  "목욕장업소": 91,
+  "대규모점포": 85,
+  "공공도서관": 54,
+  "유아교육진흥원": 48,
+  "의료기관": 30,
+  "도로휴게시설": 29,
+  "유원지": 18,
+  "과학관": 9,
+  "수목원": 7,
+  "공공하수처리시설": 6,
+  "정원": 6
+ },
+ "playgrounds_by_oper": {
+  "운영": 85048,
+  "이용금지": 499
+ },
+ "playgrounds_by_duty": {
+  "의무": 58102,
+  "비의무": 27445
+ },
+ "playgrounds_by_pub": {
+  "민간": 57722,
+  "공공": 27825
+ },
+ "playgrounds_by_ino": {
+  "실외": 78752,
+  "실내": 6795
+ },
+ "playgrounds_by_sido": {
+  "서울특별시": 10958,
+  "부산광역시": 4522,
+  "대구광역시": 3982,
+  "인천광역시": 4798,
+  "광주광역시": 2714,
+  "대전광역시": 2370,
+  "울산광역시": 2044,
+  "세종특별자치시": 1014,
+  "경기도": 23624,
+  "강원특별자치도": 3282,
+  "충청북도": 3192,
+  "충청남도": 4297,
+  "전북특별자치도": 3619,
+  "전라남도": 3535,
+  "경상북도": 4728,
+  "경상남도": 5777,
+  "제주특별자치도": 1091
+ },
+ "playgrounds_scope": "전국 전수 (API totalCnt 기준, pageIndex·recordCountPerPage=1000으로 86페이지 수집)",
+ "playgrounds_no_coords": 79
 }

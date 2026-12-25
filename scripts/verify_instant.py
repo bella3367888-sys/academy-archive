@@ -65,7 +65,7 @@ HUBS = [
     ("/schools/", "학교·급식·학사", "73", None, None, False),
     ("/kids/", "유치원", "46", None, None, True),
     ("/care/", "돌봄·아동센터", "34", None, None, True),
-    ("/safety/", "안전·스쿨존", "96", None, None, True),
+    ("/safety/", "안전·놀이터", "519", None, None, True),
 ]
 
 
@@ -152,7 +152,7 @@ def run(base: str, tag: str, out_dir: Path):
         fav_btn.click()
         page.wait_for_timeout(200)
         check("/library/ 다른 시·군·구 선택 링크·SEO 지역 링크 유지",
-              page.locator('#nearHome a[href="#regions"]').count() >= 1 and page.locator("#priorityGrid .region-chip").count() == 27 and page.locator(".sido-block .region-chip").count() == 235,
+              page.locator('#nearHome a[href="#regions"]').count() >= 1 and page.locator("#priorityGrid .region-chip").count() == 27 and page.locator(".sido-block .region-chip").count() == 233,
               page.locator(".sido-block .region-chip").count())
         grid_before = page.locator("#instantList").bounding_box()
         page.locator('[data-loctog="nation"]').first.click()

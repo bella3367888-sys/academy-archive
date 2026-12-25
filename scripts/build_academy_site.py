@@ -2202,6 +2202,9 @@ def main():
         dol_idx = {}
     dc = dol_idx.get("counts") or {}
     scctv, scctv_n = safe_idx.get("cctv", 0), safe_idx.get("cctv_n", 0)
+    sz_n = safe_idx.get("zones", extra_counts.get("safety", 0))
+    sp_n = safe_idx.get("playgrounds", 0)
+    sz_rate = (scctv / sz_n * 100) if sz_n else 0
     safety_strip = f'''<section class="safety-strip" aria-label="돌봄·도서관·스쿨존 안전 브리핑">
   <div class="sec-head"><h2>돌봄·도서관·스쿨존 안전 브리핑</h2><span class="sub">학원 밖 우리 아이가 머무는 곳 · 전국 공공데이터</span></div>
   <div class="strip-grid">
@@ -2225,8 +2228,8 @@ def main():
       <span class="mc-top"><span class="mc-k">스쿨존 주의</span>
         <svg class="mc-art" viewBox="0 0 48 48" aria-hidden="true"><rect x="17" y="3" width="14" height="25" rx="6" fill="#1E293B"/><circle cx="24" cy="10" r="3.2" fill="#FB7185"/><circle cx="24" cy="16.5" r="3.2" fill="#FCD34D"/><circle cx="24" cy="23" r="3.4" fill="#34D399"/><path d="M24 28v14" stroke="#1E3A8A" stroke-width="3" stroke-linecap="round"/><rect x="2" y="40" width="44" height="7" rx="3" fill="#FB7185"/><path d="M8 41l4 5M18 41l4 5M28 41l4 5M38 41l4 5" stroke="#fff" stroke-width="2.5"/></svg></span>
       <span class="mc-t">어린이보호구역 · 스쿨존</span>
-      <span class="mc-n num">{extra_counts.get("safety", 0):,}<small>곳</small></span>
-      <span class="mc-d">이 중 CCTV 설치 {scctv:,}곳({scctv / extra_counts.get("safety", 1) * 100:.0f}%) · CCTV {scctv_n:,}대. 통학로 CCTV·관할경찰서·보호구역 도로폭까지 확인하세요.</span>
+      <span class="mc-n num">{sz_n:,}<small>곳</small></span>
+      <span class="mc-d">CCTV 설치 {scctv:,}곳({sz_rate:.0f}%) · CCTV {scctv_n:,}대. 어린이놀이시설 <b>{sp_n:,}</b>곳도 함께 — 통학로 CCTV·보호구역 도로폭·놀이터 좌표까지 확인하세요.</span>
       <span class="mc-alert">⚠️ 스쿨존 CCTV {scctv:,}곳 ({scctv_n:,}대)</span>
       <span class="mc-go">우리 아이 통학로 확인 →</span>
     </a>
@@ -2434,7 +2437,7 @@ def main():
   <li><strong>🏫 학교·급식·학사</strong> (<a href="/schools/">/schools/</a>) — 전국 초·중·고·특수학교 기본정보, 이번 주 급식 식단(알레르기 표시), 이번 달·다음 달 학사일정 (교육부 나이스 NEIS)</li>
   <li><strong>🌱 유치원</strong> (<a href="/kids/">/kids/</a>) — 전국 유치원 설립유형·정원·원아·통학차량·방과후 과정·교직원·급식 운영 (유치원알리미 공시정보)</li>
   <li><strong>📚 도서관·열람실</strong> (<a href="/library/">/library/</a>) — 전국 공공·작은·어린이도서관 운영시간·휴관일·열람석·장서·대출 규정 (전국도서관표준데이터)</li>
-  <li><strong>🚸 안전·놀이터</strong> (<a href="/safety/">/safety/</a>) — 전국 어린이보호구역(스쿨존) 14,162곳의 CCTV 설치 여부·대수·관할경찰서·도로폭·좌표. 학교·유치원 카드와 상세 화면에 <b>🚸 어린이보호구역 · CCTV N대</b> 배지로 표시 (전국어린이보호구역표준데이터)</li>
+  <li><strong>🚸 안전·놀이터</strong> (<a href="/safety/">/safety/</a>) — 전국 어린이보호구역(스쿨존) 14,162곳의 CCTV 설치 여부·대수·관할경찰서·도로폭·좌표 + 행정안전부 어린이놀이시설 85,547곳의 설치장소·설치일·운영상태·좌표. 학교·유치원 카드와 상세 화면에 <b>🚸 어린이보호구역 · CCTV N대</b> 배지로 표시 (전국어린이보호구역표준데이터)</li>
   <li><strong>⚽ 체육시설</strong> (<a href="/care-sports/">/care-sports/</a>) — 전국 체육시설(정상운영) 117,958곳. 돌봄 시설은 위 🧸 돌봄·아동센터 탭에서 유형별로 봅니다.</li>
 </ul>
 <h2 style="font-size:18px;margin:22px 0 8px;">편리한 기능</h2>

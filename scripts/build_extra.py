@@ -185,6 +185,9 @@ EXTRA_CSS = r"""
 .sztbl thead th{font-size:11.5px;color:var(--muted);font-weight:700}
 .sztbl td b{color:var(--forest-d)}
 .sz-note{font-size:12px;color:#7C5A2A;background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:9px 12px;line-height:1.6;margin:10px 0}
+.chiprow.sz-sub{margin-top:6px;padding-top:8px;border-top:1px dashed var(--border)}
+.chiprow.sz-sub[hidden]{display:none}
+.chiprow.sz-sub .fbtn{font-size:12px;padding:5px 10px}
 """
 
 
@@ -2780,7 +2783,8 @@ SAFETY_JS = COMMON_JS + r"""
 (function(){
   var CFG = window.__SAFETY__ || {};
   var ITEMS=[], VIEW=[], shown=0, PAGE=30, cur=null;
-  var state={ q:"", kind:"ALL", cctvOnly:false, sort:"name" };
+  var state={ q:"", kind:"ALL", cctvOnly:false, sort:"name", place:"ALL", oper:"ALL" };
+  var TOPP = (CFG && CFG.places) || [];
   var $ = function(s){ return document.querySelector(s); };
   var KIND_CLS={ "초등학교":"k-sz-elem", "유치원":"k-sz-kids", "어린이집":"k-sz-day", "특수학교":"k-sz-spec", "기타":"k-sz-etc", "놀이시설":"k-sz-play" };
   var FAV_TYPE = "safety";
@@ -2789,16 +2793,18 @@ SAFETY_JS = COMMON_JS + r"""
   function kindNm(it){ return it.k==="p" ? "놀이시설" : (it.kd||"기타"); }
   function cctvTxt(it){ if(it.k==="p") return ""; if(it.cy==="Y") return it.cn ? ("📹 CCTV "+num(it.cn)+"대") : "📹 CCTV 설치"; return "📹 CCTV 없음"; }
   function cctvLine(it){ if(it.k==="p") return "어린이놀이시설"; if(it.cy==="Y") return "CCTV "+(it.cn?(num(it.cn)+"대 설치"):"설치(대수 미상)"); return "CCTV 미설치"; }
-  function line(it){ if(it.k==="p") return "놀이시설"+(it.ino?(" · "+it.ino):""); return [it.pol||"관할경찰서 미등록", it.w?("보호구역 도로폭 "+it.w+"m"):"", cctvLine(it)].filter(Boolean).join(" · "); }
-  function hay(it){ return (it.n+" "+(it.a||"")+" "+(it.jb||"")+" "+(it.kd||"")+" "+(it.pol||"")+" "+(it.org||"")).toLowerCase(); }
+  function line(it){ if(it.k==="p") return [it.ino||"", it.oper||"", it.instl?("설치 "+it.instl):""].filter(Boolean).join(" · "); return [it.pol||"관할경찰서 미등록", it.w?("보호구역 도로폭 "+it.w+"m"):"", cctvLine(it)].filter(Boolean).join(" · "); }
+  function hay(it){ return (it.n+" "+(it.a||"")+" "+(it.jb||"")+" "+(it.kd||"")+" "+(it.pol||"")+" "+(it.org||"")+" "+(it.place||"")+" "+(it.oper||"")+" "+(it.ino||"")+" "+(it.rgn||"")).toLowerCase(); }
   function favSnap(it){ return { k:FAV_TYPE, id:it.i, name:it.n, cat:kindNm(it), type:(it.k==="p"?"어린이놀이시설":"어린이보호구역"), meta:line(it), addr:it.a||"", phone:"", href:location.pathname+"#"+encodeURIComponent(it.i), label:(CFG.sido||"")+" "+(CFG.sigungu||"") }; }
   function toggleFav(it){ if(window.AStore) AStore.toggleFav(favSnap(it)); }
   var listEl=$("#list"), moreEl=$("#more"), emptyEl=$("#empty"), skelEl=$("#skeleton"), countEl=$("#resultCount"), qEl=$("#q"), sortEl=$("#sort"), resetEl=$("#resetBtn"), cctvEl=$("#cctvOnly"), afEl=$("#activeFilters");
   function coords(){var G=window.AGeo; if(G){ var c=G.coords(); if(c) return {lat:c.lat, lng:c.lng}; } if(CFG.lat&&CFG.lng) return {lat:CFG.lat, lng:CFG.lng}; return null; }
   function dist(it, c){ if(!c||!it.lat||!it.lng) return 1e9; var R=6371, r=Math.PI/180, dp=(it.lat-c.lat)*r, dl=(it.lng-c.lng)*r, a=Math.sin(dp/2)*Math.sin(dp/2)+Math.cos(c.lat*r)*Math.cos(it.lat*r)*Math.sin(dl/2)*Math.sin(dl/2); return 2*R*Math.asin(Math.sqrt(a)); }
+  function placeMatch(it){ if(state.place==="ALL") return true; if(state.place==="__etc") return TOPP.indexOf(it.place||"")<0; return (it.place||"")===state.place; }
   function match(it){
     if(state.kind!=="ALL"){ if(state.kind==="놀이시설"){ if(it.k!=="p") return false; } else if(it.k==="p" || kindKey(it)!==state.kind) return false; }
-    if(state.cctvOnly && !(it.k==="z" && it.cy==="Y")) return false;
+    if(it.k==="p"){ if(state.kind==="놀이시설"){ if(!placeMatch(it)) return false; if(state.oper!=="ALL" && (it.oper||"")!==state.oper) return false; } }
+    else if(state.cctvOnly && !(it.k==="z" && it.cy==="Y")) return false;
     if(state.q){ var ks=state.q.toLowerCase().split(/\s+/).filter(Boolean); for(var i=0;i<ks.length;i++) if(it._hay.indexOf(ks[i])<0) return false; }
     return true;
   }
@@ -2812,11 +2818,12 @@ SAFETY_JS = COMMON_JS + r"""
     var top=el('div','ac-top'), bd=el('div','ac-badges');
     bd.appendChild(el('span','badge '+(KIND_CLS[kindKey(it)]||'k-sz-etc'), (it.k==="p"?'🧸 ':'🚸 ')+kindNm(it)));
     if(it.k==="z") bd.appendChild(el('span','badge '+(it.cy==="Y"?'sz':'ghost'), cctvTxt(it)));
+    if(it.k==="p"){ if(it.ino) bd.appendChild(el('span','badge ghost', it.ino)); if(it.oper && it.oper!=="운영") bd.appendChild(el('span','badge ghost', '⛔ '+it.oper)); }
     top.appendChild(bd);
     var c=coords(); if(c&&it.lat&&it.lng){ var dd=dist(it,c); if(dd<1e8) top.appendChild(el('span','ac-price dist', dd<1? (Math.round(dd*1000)+'m') : (dd.toFixed(1)+'km'))); }
     main.appendChild(top);
     main.appendChild(el('div','ac-name', it.n));
-    main.appendChild(el('div','ac-meta', kindNm(it)+(it.k==="z"&&it.pol?(' · '+it.pol):'')));
+    main.appendChild(el('div','ac-meta', kindNm(it)+(it.k==="p" ? (it.place?(' · '+it.place):'') : (it.pol?(' · '+it.pol):''))));
     main.appendChild(el('div','ic-line', line(it)));
     main.appendChild(el('div','ac-addr', it.a||''));
     main.addEventListener('click', function(){ openDetail(it); });
@@ -2836,21 +2843,28 @@ SAFETY_JS = COMMON_JS + r"""
     if(window.AStore) AStore.syncFavButtons(listEl);
     if(shown<VIEW.length){ moreEl.style.display='block'; moreEl.textContent='더 보기 ('+(VIEW.length-shown).toLocaleString('ko-KR')+'곳 남음)'; } else moreEl.style.display='none';
     emptyEl.style.display=VIEW.length?'none':'flex'; }
-  function chipStates(){ document.querySelectorAll('.fbtn').forEach(function(b){ var on=b.getAttribute('data-kind')===state.kind; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on?'true':'false'); });
+  function chipStates(){
+    document.querySelectorAll('.fbtn[data-kind]').forEach(function(b){ var on=b.getAttribute('data-kind')===state.kind; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on?'true':'false'); });
+    document.querySelectorAll('.pbtn').forEach(function(b){ var on=b.getAttribute('data-place')===state.place; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on?'true':'false'); });
+    document.querySelectorAll('.obtn').forEach(function(b){ var on=b.getAttribute('data-oper')===state.oper; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on?'true':'false'); });
+    var isPlay=state.kind==='놀이시설';
+    var pf=$('#playFilters'), po=$('#playOper'), ct=$('#cctvWrap');
+    if(pf) pf.hidden=!isPlay; if(po) po.hidden=!isPlay; if(ct) ct.hidden=isPlay;
     if(cctvEl) cctvEl.checked=state.cctvOnly;
-    if(sortEl.value!==state.sort) sortEl.value=state.sort; resetEl.hidden=!(state.q||state.kind!=='ALL'||state.cctvOnly); }
-  function syncUrl(){ var p=new URLSearchParams(); if(state.q)p.set('q',state.q); if(state.kind!=='ALL')p.set('kind',state.kind); if(state.cctvOnly)p.set('cctv','1'); if(state.sort!=='name')p.set('sort',state.sort);
+    if(sortEl.value!==state.sort) sortEl.value=state.sort; resetEl.hidden=!(state.q||state.kind!=='ALL'||state.cctvOnly||state.place!=='ALL'||state.oper!=='ALL'); }
+  function syncUrl(){ var p=new URLSearchParams(); if(state.q)p.set('q',state.q); if(state.kind!=='ALL')p.set('kind',state.kind); if(state.cctvOnly)p.set('cctv','1'); if(state.sort!=='name')p.set('sort',state.sort); if(state.place!=='ALL')p.set('place',state.place); if(state.oper!=='ALL')p.set('oper',state.oper);
     var qs=p.toString(); try{ history.replaceState(null,'', location.pathname+(qs?'?'+qs:'')+(location.hash||'')); }catch(e){} }
   function apply(reset){ VIEW=sortList(ITEMS.filter(match)); if(reset!==false) render(true); countEl.textContent=VIEW.length.toLocaleString('ko-KR'); chipStates(); syncUrl();
-    if(afEl) afEl.textContent = ((state.q||state.kind!=='ALL'||state.cctvOnly) ? ('전체 '+ITEMS.length.toLocaleString('ko-KR')+'곳 중 '+VIEW.length.toLocaleString('ko-KR')+'곳 표시') : '전국어린이보호구역표준데이터 기준 · CCTV 설치대수는 지자체 신고값'); }
-  function loadFromUrl(){ var p=new URLSearchParams(location.search); if(p.get('q')){ state.q=p.get('q'); qEl.value=state.q; } if(p.get('kind')) state.kind=p.get('kind'); if(p.get('cctv')==='1') state.cctvOnly=true; if(p.get('sort')) state.sort=p.get('sort'); }
+    var rl=document.getElementById('resultLabel'); if(rl) rl.textContent = state.kind==='놀이시설' ? '어린이놀이시설' : (state.kind==='ALL' ? '어린이보호구역·놀이시설' : '어린이보호구역');
+    if(afEl) afEl.textContent = ((state.q||state.kind!=='ALL'||state.cctvOnly||state.place!=='ALL'||state.oper!=='ALL') ? ('전체 '+ITEMS.length.toLocaleString('ko-KR')+'곳 중 '+VIEW.length.toLocaleString('ko-KR')+'곳 표시') : '공공데이터포털 · 어린이보호구역표준데이터 + 행정안전부 어린이놀이시설정보서비스'); }
+  function loadFromUrl(){ var p=new URLSearchParams(location.search); if(p.get('q')){ state.q=p.get('q'); qEl.value=state.q; } if(p.get('kind')) state.kind=p.get('kind'); if(p.get('cctv')==='1') state.cctvOnly=true; if(p.get('sort')) state.sort=p.get('sort'); if(p.get('place')) state.place=p.get('place'); if(p.get('oper')) state.oper=p.get('oper'); }
   function openDetail(it){
     cur=it; var dlg=$('#detail'); $('#dName').textContent=it.n;
     var b=$('#dBadges'); b.textContent=''; b.appendChild(el('span','badge '+(KIND_CLS[kindKey(it)]||'k-sz-etc'), (it.k==="p"?'🧸 ':'🚸 ')+kindNm(it)));
     if(it.k==="z") b.appendChild(el('span','badge '+(it.cy==="Y"?'sz':'ghost'), cctvTxt(it)));
     var lat=it.lat?Number(it.lat).toFixed(6):'-', lng=it.lng?Number(it.lng).toFixed(6):'-';
     var rows;
-    if(it.k==="p"){ rows=[["시설종류","어린이놀이시설"],["주소",it.a||"-"],["위도·경도",lat+", "+lng],["실내·실외",it.ino||"-"],["데이터 기준일",it.ref||"-"]]; }
+    if(it.k==="p"){ rows=[["시설 구분","어린이놀이시설"],["설치장소",it.place||"-"],["도로명주소",it.a||"-"],["지번주소",it.jb||"-"],["행정동",it.rgn||"-"],["위도·경도",lat+", "+lng],["실내·실외",it.ino||"-"],["설치 의무",it.duty||"-"],["공공·민간",it.pub||"-"],["운영 상태",it.oper||"-"],["설치일",it.instl||"-"],["관리번호",it.sn||"-"]]; }
     else { rows=[["시설종류", it.kd||"-"],["대상시설명", it.n],["도로명주소", it.a||"-"],["지번주소", it.jb||"-"],["위도·경도", lat+", "+lng],["관할경찰서", it.pol||"미등록"],["관리기관", it.org||"-"],["CCTV 설치여부", it.cy==="Y"?"설치":"미설치"],["CCTV 설치대수", it.cy==="Y" ? (it.cn ? num(it.cn)+"대" : "대수 미상") : "0대"],["보호구역 도로폭", it.w ? it.w+"m" : "-"],["어린이보호구역 지정여부", it.zy==="Y"?"지정":(it.zy==="N"?"미지정":"표준데이터 참조")],["데이터 기준일", it.ref||"-"]]; }
     var info=$('#dInfo'); info.textContent=''; rows.forEach(function(r){ var tr=document.createElement('tr'); tr.appendChild(el('th','',r[0])); tr.appendChild(el('td','',String(r[1]))); info.appendChild(tr); });
     var qq=encodeURIComponent((it.n+' '+(it.a||'')).trim()); $('#dMapN').href='https://map.naver.com/p/search/'+qq; $('#dMapK').href='https://map.kakao.com/link/search/'+qq;
@@ -2865,8 +2879,10 @@ SAFETY_JS = COMMON_JS + r"""
     qEl.addEventListener('input', function(){ state.q=qEl.value.trim(); apply(); });
     sortEl.addEventListener('change', function(){ state.sort=sortEl.value; apply(); });
     if(cctvEl) cctvEl.addEventListener('change', function(){ state.cctvOnly=cctvEl.checked; apply(); });
-    document.querySelectorAll('.fbtn').forEach(function(btn){ btn.addEventListener('click', function(){ state.kind=btn.getAttribute('data-kind'); apply(); }); });
-    resetEl.addEventListener('click', function(){ state.q=''; state.kind='ALL'; state.cctvOnly=false; state.sort='name'; qEl.value=''; apply(); });
+    document.querySelectorAll('.fbtn[data-kind]').forEach(function(btn){ btn.addEventListener('click', function(){ state.kind=btn.getAttribute('data-kind'); apply(); }); });
+    document.querySelectorAll('.pbtn').forEach(function(btn){ btn.addEventListener('click', function(){ state.place=btn.getAttribute('data-place'); apply(); }); });
+    document.querySelectorAll('.obtn').forEach(function(btn){ btn.addEventListener('click', function(){ state.oper=btn.getAttribute('data-oper'); apply(); }); });
+    resetEl.addEventListener('click', function(){ state.q=''; state.kind='ALL'; state.cctvOnly=false; state.sort='name'; state.place='ALL'; state.oper='ALL'; qEl.value=''; apply(); });
     moreEl.addEventListener('click', function(){ render(false); });
     $('#dClose').addEventListener('click', closeDetail);
     $('#dFav').addEventListener('click', function(){ if(cur) toggleFav(cur); });
@@ -2905,8 +2921,11 @@ def build_safety(coords, ordered_slugs, today) -> dict:
         slug = p.get("slug")
         if slug not in coords:
             continue
-        by_slug[slug].append({"k": "p", "i": p["i"], "n": p["n"], "kd": "놀이시설", "a": p.get("a", ""),
-                              "lat": p.get("lat"), "lng": p.get("lng"), "ino": p.get("ino", ""), "ref": p.get("ref", "")})
+        by_slug[slug].append({"k": "p", "i": p["i"], "n": p["n"], "kd": "놀이시설", "a": p.get("a", ""), "jb": p.get("jb", ""),
+                              "lat": p.get("lat") or 0, "lng": p.get("lng") or 0,
+                              "place": p.get("place", ""), "duty": p.get("duty", ""), "pub": p.get("pub", ""),
+                              "oper": p.get("oper", ""), "ino": p.get("ino", ""), "instl": p.get("instl", ""),
+                              "rgn": p.get("rgn", ""), "sn": p.get("sn", "")})
 
     stats = {}
     for slug in ordered_slugs:
@@ -2929,64 +2948,91 @@ def build_safety(coords, ordered_slugs, today) -> dict:
                    "updated": today, "playgrounds": bool(raw_plays), "items": arr_sorted}
         (D_SAFETY / f"{slug}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
+        plays = [x for x in arr if x["k"] == "p"]
+        plc = Counter((x.get("place") or "기타") for x in plays)
+        top_places = [pn for pn, _ in plc.most_common(8)]
+        oper_cnt = Counter((x.get("oper") or "-") for x in plays)
         kind_btns = [f'<button type="button" class="fbtn active" data-kind="ALL" aria-pressed="true">전체 <small>{len(arr):,}</small></button>']
         for kd, nm in SAFETY_KINDS:
             cnt = {"초등학교": st["elem"], "유치원": st["kids"], "어린이집": st["day"], "특수학교": st["spec"], "기타": st["etc"]}[kd]
             if cnt:
                 kind_btns.append(f'<button type="button" class="fbtn" data-kind="{E(kd)}" aria-pressed="false">{E(nm)} <small>{cnt:,}</small></button>')
         if st["p"]:
-            kind_btns.append(f'<button type="button" class="fbtn" data-kind="놀이시설" aria-pressed="false">놀이시설 <small>{st["p"]:,}</small></button>')
+            kind_btns.append(f'<button type="button" class="fbtn" data-kind="놀이시설" aria-pressed="false">🧸 놀이시설 <small>{st["p"]:,}</small></button>')
+        play_place_btns = [f'<button type="button" class="fbtn pbtn active" data-place="ALL" aria-pressed="true">전체 <small>{len(plays):,}</small></button>']
+        for pn in top_places:
+            play_place_btns.append(f'<button type="button" class="fbtn pbtn" data-place="{E(pn)}" aria-pressed="false">{E(pn)} <small>{plc[pn]:,}</small></button>')
+        rest_places = sum(v for k, v in plc.items() if k not in top_places)
+        if rest_places:
+            play_place_btns.append(f'<button type="button" class="fbtn pbtn" data-place="__etc" aria-pressed="false">기타 {len(plc) - len(top_places)}종 <small>{rest_places:,}</small></button>')
+        play_oper_btns = [f'<button type="button" class="fbtn obtn active" data-oper="ALL" aria-pressed="true">전체 <small>{len(plays):,}</small></button>']
+        for onm, oc in sorted(oper_cnt.items(), key=lambda kv: (0 if kv[0] == "운영" else 1, kv[0])):
+            play_oper_btns.append(f'<button type="button" class="fbtn obtn" data-oper="{E(onm)}" aria-pressed="false">{E(onm)} <small>{oc:,}</small></button>')
         rate = (st["cctv"] / st["z"] * 100) if st["z"] else 0
         kpis = f'<div class="kpi"><div class="num">{st["z"]:,}</div><div class="lbl">🚸 어린이보호구역</div></div>'
         kpis += f'<div class="kpi"><div class="num">{st["cctv"]:,}</div><div class="lbl">CCTV 설치 구역 ({rate:.0f}%)</div></div>'
         kpis += f'<div class="kpi"><div class="num">{st["cn"]:,}</div><div class="lbl">CCTV 설치 대수</div></div>'
         kpis += f'<div class="kpi"><div class="num">{st["elem"]:,} · {st["kids"]:,} · {st["day"]:,}</div><div class="lbl">초등학교 · 유치원 · 어린이집</div></div>'
         if st["p"]:
-            kpis += f'<div class="kpi"><div class="num">{st["p"]:,}</div><div class="lbl">어린이놀이시설</div></div>'
+            kpis += f'<div class="kpi"><div class="num">{st["p"]:,}</div><div class="lbl">🧸 어린이놀이시설</div></div>'
         related = _regions_related(slug, sido, ordered_slugs, stats, "/safety/", lambda d: f'{d["count"]:,}곳', coords)
-        h1 = f"{sigungu} 어린이보호구역·스쿨존"
+        h1 = f"{sigungu} 어린이보호구역·어린이놀이시설" if st["p"] else f"{sigungu} 어린이보호구역·스쿨존"
+        play_summary = ""
+        if st["p"]:
+            top_txt = " · ".join(f"{E(pn)} {plc[pn]:,}" for pn in top_places[:4])
+            play_summary = f" 어린이놀이시설은 {st['p']:,}곳이며 설치장소는 {top_txt} 순입니다."
+            if oper_cnt.get("이용금지"):
+                play_summary += f" 이 중 이용금지 {oper_cnt['이용금지']:,}곳입니다."
         summary = ((f"{E(sido)} {E(sigungu)}에는 어린이보호구역(스쿨존)이 {st['z']:,}곳 있습니다. 이 가운데 {st['cctv']:,}곳( {rate:.0f}% )에 CCTV가 설치되어 있으며 모두 {st['cn']:,}대입니다. "
                     f"대상시설은 초등학교 {st['elem']:,} · 유치원 {st['kids']:,} · 어린이집 {st['day']:,} · 특수학교 {st['spec']:,}곳이며, 시설별로 관할경찰서·보호구역 도로폭·위경도를 함께 볼 수 있습니다."
-                    + (f" 어린이놀이시설 {st['p']:,}곳도 함께 표시합니다." if st["p"] else "")) if st["z"] else
-                   f"{E(sido)} {E(sigungu)}에는 등록된 어린이보호구역이 없습니다. 다른 지역을 선택해 주세요.")
-        title = f"{h1} (어린이보호구역 {st['z']:,}곳 · CCTV {st['cctv']:,}곳) | {BRAND}"
+                    + play_summary) if st["z"] else
+                   (f"{E(sido)} {E(sigungu)}에는 등록된 어린이보호구역이 없습니다." + (f" 어린이놀이시설 {st['p']:,}곳은 아래에서 볼 수 있습니다." if st["p"] else " 다른 지역을 선택해 주세요.")))
+        title = (f"{h1} (스쿨존 {st['z']:,}곳 · 놀이시설 {st['p']:,}곳)" if st["p"] else f"{h1} (어린이보호구역 {st['z']:,}곳 · CCTV {st['cctv']:,}곳)") + f" | {BRAND}"
         desc = (f"{sido} {sigungu} 어린이보호구역 {st['z']:,}곳의 CCTV 설치 여부·대수, 관할경찰서, 보호구역 도로폭, 위치 좌표."
-                f" 초등학교·유치원·어린이집 스쿨존을 내 위치 기준 가까운 순으로 확인하세요.")
-        cfg = json.dumps({"slug": slug, "sido": sido, "sigungu": sigungu, "lat": coords[slug]["lat"], "lng": coords[slug]["lng"]}, ensure_ascii=False)
+                + (f" 어린이놀이시설 {st['p']:,}곳의 설치장소·설치일·운영상태·좌표도 함께." if st["p"] else "")
+                + " 초등학교·유치원·어린이집 스쿨존을 내 위치 기준 가까운 순으로 확인하세요.")
+        cfg = json.dumps({"slug": slug, "sido": sido, "sigungu": sigungu, "lat": coords[slug]["lat"], "lng": coords[slug]["lng"],
+                          "places": top_places}, ensure_ascii=False)
         crumbs = [("홈", "/"), ("안전·놀이터", "/safety/"), (sigungu, "")]
         play_note = "" if raw_plays else f'<p class="sz-note">🧸 {SAFETY_PLAY_NOTE}</p>'
         body = (
-            base.top_html(crumbs, active="safety", tab="safety", loc_region=slug, today=today, loc_base="/safety/", loc_text="어린이보호구역 보기")
+            base.top_html(crumbs, active="safety", tab="safety", loc_region=slug, today=today, loc_base="/safety/", loc_text="안전·놀이터 보기")
             + f"""
 <header class="region-head">
-  <h1>{E(h1)} <span class="h1-sub">🚸 스쿨존 {st['z']:,}곳 · CCTV 설치 {st['cctv']:,}곳 · {st['cn']:,}대</span></h1>
+  <h1>{E(h1)} <span class="h1-sub">🚸 스쿨존 {st['z']:,}곳 · CCTV 설치 {st['cctv']:,}곳 · {st['cn']:,}대{(' · 🧸 놀이시설 ' + format(st['p'], ',') + '곳') if st['p'] else ''}</span></h1>
   <p class="summary">{summary}</p>
 </header>
 <div class="kpis">
   {kpis}
 </div>
-<section class="controls card" aria-label="어린이보호구역 검색과 필터">
+<section class="controls card" aria-label="어린이보호구역·어린이놀이시설 검색과 필터">
   <div class="csearch"><span class="bs-ic">{base.SEARCH_ICON}</span>
-    <input id="q" type="search" placeholder="시설명·주소·경찰서 검색 (예: 초등학교, 유치원, 목포경찰서)" autocomplete="off" aria-label="어린이보호구역 시설명·주소 검색">
+    <input id="q" type="search" placeholder="시설명·주소·설치장소 검색 (예: 초등학교, 유치원, 주택단지, 목포경찰서)" autocomplete="off" aria-label="어린이보호구역·어린이놀이시설 시설명·주소 검색">
     <button type="button" class="bs-clear" data-clear="q" aria-label="검색어 지우기">×</button></div>
   <div class="ctl-row">
     <select id="sort" aria-label="정렬"><option value="name">이름순</option><option value="dist">📍 내 위치 가까운 순</option><option value="cctv">CCTV 많은 순</option></select>
-    <label class="toggle sz-toggle"><input type="checkbox" id="cctvOnly"> 📹 CCTV 설치 구역만</label>
+    <span id="cctvWrap"><label class="toggle sz-toggle"><input type="checkbox" id="cctvOnly"> 📹 CCTV 설치 구역만</label></span>
     <button type="button" class="creset" id="resetBtn" hidden>필터 초기화</button>
   </div>
   <div class="chiprow" role="group" aria-label="시설종류 필터"><span class="chip-l">시설종류</span>
     {"".join(kind_btns)}
   </div>
+  <div class="chiprow sz-sub" id="playFilters" role="group" aria-label="어린이놀이시설 설치장소 필터" hidden><span class="chip-l">설치장소</span>
+    {"".join(play_place_btns)}
+  </div>
+  <div class="chiprow sz-sub" id="playOper" role="group" aria-label="어린이놀이시설 운영상태 필터" hidden><span class="chip-l">운영상태</span>
+    {"".join(play_oper_btns)}
+  </div>
 </section>
-<div class="result-bar"><span>어린이보호구역 <strong id="resultCount">{len(arr):,}</strong>곳</span><span class="note" id="activeFilters">전국어린이보호구역표준데이터 기준 · CCTV 설치대수는 지자체 신고값</span></div>
+<div class="result-bar"><span><span id="resultLabel">어린이보호구역·놀이시설</span> <strong id="resultCount">{len(arr):,}</strong>곳</span><span class="note" id="activeFilters">공공데이터포털 · 어린이보호구역표준데이터 + 행정안전부 어린이놀이시설정보서비스</span></div>
 <div class="loading" id="loading" style="display:none"></div>
 <div class="list" id="skeleton" aria-hidden="true">{base.skeleton_cards(6)}</div>
 <div class="list" id="list"></div>
-<div class="empty" id="empty" style="display:none"><strong>조건에 맞는 어린이보호구역이 없습니다.</strong>검색어나 시설종류 필터를 바꿔 보세요.</div>
+<div class="empty" id="empty" style="display:none"><strong>조건에 맞는 어린이보호구역·어린이놀이시설이 없습니다.</strong>검색어나 시설종류·설치장소 필터를 바꿔 보세요.</div>
 <button type="button" class="more-btn" id="more" style="display:none"></button>
 {play_note}
-<section class="card" aria-label="어린이보호구역 안내">
-  <h2 style="margin-top:0">어린이보호구역(스쿨존) 읽는 법</h2>
+<section class="card" aria-label="어린이보호구역·어린이놀이시설 안내">
+  <h2 style="margin-top:0">어린이보호구역·어린이놀이시설 읽는 법</h2>
   <details class="guide"><summary>CCTV·도로폭·관할경찰서 안내 <span>펼쳐 보기</span></summary>
     <ul>
       <li><b>어린이보호구역(스쿨존)</b>은 지방자치단체가 산업통상·어린이 보호를 위해 지정한 구역으로, 전국어린이보호구역표준데이터(지자체 제출, 기준일 반기 갱신)를 기준으로 합니다.</li>
@@ -2996,10 +3042,19 @@ def build_safety(coords, ordered_slugs, today) -> dict:
       <li>학교·유치원 탭의 카드에 <b>🚸 어린이보호구역 · CCTV N대</b> 배지가 붙으면 그 학교·유치원과 연결된 스쿨존이 있다는 뜻입니다.</li>
     </ul>
   </details>
+  <details class="guide"><summary>어린이놀이시설(놀이터) 안내 <span>펼쳐 보기</span></summary>
+    <ul>
+      <li><b>어린이놀이시설</b>은 행정안전부 어린이놀이시설 안전관리시스템에 등록된 전국 85,547곳입니다(원본 85,549행 중 중복 2행 정리).</li>
+      <li><b>설치장소</b>: 주택단지·도시공원·유치원·학교·어린이집·놀이제공영업소 등. 시설종류 칩에서 <b>🧸 놀이시설</b>을 고르면 설치장소·운영상태로 다시 걸러 볼 수 있습니다.</li>
+      <li><b>설치 의무</b>는 어린이놀이시설 안전관리법상 의무 설치 대상인지(의무/비의무), <b>공공·민간</b>은 설치·관리 주체 구분입니다.</li>
+      <li><b>운영 상태</b>가 '이용금지'인 시설은 안전점검·정비 등으로 현재 이용이 제한된 곳입니다. 방문 전 현장 안내를 확인하세요.</li>
+      <li><b>설치일</b>·<b>실내·실외</b>·관리번호를 상세 화면에서 확인할 수 있습니다.</li>
+    </ul>
+  </details>
   <div class="tab-cta"><a href="/schools/{slug}.html">🏫 {E(sigungu)} 학교·급식 보기</a><a href="/kids/{slug}.html">🌱 {E(sigungu)} 유치원 보기</a></div>
 </section>
 {related}
-<p class="note" style="margin-top:22px;">* 전국어린이보호구역표준데이터(공공데이터포털 · 지방자치단체 제공) 기준입니다. 보호구역 지정·해제와 CCTV 설치는 지자체 사정에 따라 달라질 수 있으니, 실제 운영은 관할 지자체·경찰서에 확인해 주세요.</p>
+<p class="note" style="margin-top:22px;">* 어린이보호구역(스쿨존)·어린이놀이시설 정보는 공공데이터포털(전국어린이보호구역표준데이터 · 행정안전부_전국어린이놀이시설정보서비스) 기준입니다. 보호구역 지정·해제와 CCTV 설치, 놀이시설 운영 상태는 지자체 사정에 따라 달라질 수 있으니, 실제 운영은 관할 지자체·경찰서에 확인해 주세요.</p>
 <dialog class="detail" id="detail" aria-labelledby="dName">
   <div class="dlg-inner">
     <div class="dlg-bar"><button type="button" class="dlg-close" id="dClose" aria-label="닫기">✕</button></div>
@@ -3012,7 +3067,7 @@ def build_safety(coords, ordered_slugs, today) -> dict:
       <a class="btn ghost" id="dMapN" target="_blank" rel="noopener">🟢 네이버 지도</a>
       <a class="btn ghost" id="dMapK" target="_blank" rel="noopener">🟡 카카오맵</a>
     </div>
-    <p class="dlg-note">* 전국어린이보호구역표준데이터 기준입니다. CCTV 설치대수·도로폭은 지자체 신고값입니다.</p>
+    <p class="dlg-note">* 어린이보호구역은 전국어린이보호구역표준데이터(지자체 신고값), 어린이놀이시설은 행정안전부_전국어린이놀이시설정보서비스 기준입니다.</p>
   </div>
 </dialog>
 <script>window.__SAFETY__ = {cfg};</script>
@@ -3045,33 +3100,46 @@ def build_safety(coords, ordered_slugs, today) -> dict:
 
     counts = {r["slug"]: r["n"] for r in reg_rows}
     rate_all = (total_cctv / total_z * 100) if total_z else 0
-    # 시·도별 CCTV 보유 현황
+    # 시·도별 CCTV·놀이시설 보유 현황
     sido_rows = []
-    by_sido = defaultdict(lambda: {"z": 0, "cctv": 0, "cn": 0})
+    by_sido = defaultdict(lambda: {"z": 0, "cctv": 0, "cn": 0, "p": 0})
     for r in reg_rows:
         b = by_sido[r["sido"]]
         b["z"] += r["z"]
         b["cctv"] += r["cctv"]
         b["cn"] += r["cn"]
+        b["p"] += r["p"]
     for sido in sorted(by_sido, key=lambda x: (SIDO_ORDER.index(x) if x in SIDO_ORDER else 99, x)):
         b = by_sido[sido]
-        if not b["z"]:
+        if not b["z"] and not b["p"]:
             continue
-        sido_rows.append(f'<tr><td><b>{E(sido)}</b></td><td>{b["z"]:,}</td><td>{b["cctv"]:,}</td><td>{b["cctv"] / b["z"] * 100:.0f}%</td><td>{b["cn"]:,}대</td></tr>')
-    cctv_table = ('<section><div class="sec-head"><h2>시·도별 스쿨존·CCTV 보유 현황</h2><span class="sub">전국어린이보호구역표준데이터 · 지자체 신고값</span></div>'
-                  '<div style="overflow-x:auto"><table class="sztbl"><thead><tr><th>시·도</th><th>어린이보호구역</th><th>CCTV 설치 구역</th><th>설치율</th><th>CCTV 대수</th></tr></thead>'
+        sido_rows.append(f'<tr><td><b>{E(sido)}</b></td><td>{b["z"]:,}</td><td>{b["cctv"]:,}</td><td>{b["cctv"] / b["z"] * 100:.0f}%</td><td>{b["cn"]:,}대</td><td>{b["p"]:,}</td></tr>')
+    cctv_table = ('<section><div class="sec-head"><h2>시·도별 스쿨존·CCTV·놀이시설 보유 현황</h2><span class="sub">전국어린이보호구역표준데이터 · 행정안전부 어린이놀이시설정보서비스</span></div>'
+                  '<div style="overflow-x:auto"><table class="sztbl"><thead><tr><th>시·도</th><th>어린이보호구역</th><th>CCTV 설치 구역</th><th>설치율</th><th>CCTV 대수</th><th>어린이놀이시설</th></tr></thead>'
                   f'<tbody>{"".join(sido_rows)}</tbody></table></div></section>')
+    pmeta = _load(ROOT / "data" / "safety_meta.json", {}) or {}
+    p_place = pmeta.get("playgrounds_by_place", {}) or {}
+    p_oper = pmeta.get("playgrounds_by_oper", {}) or {}
+    p_duty = pmeta.get("playgrounds_by_duty", {}) or {}
+    p_pub = pmeta.get("playgrounds_by_pub", {}) or {}
+    p_ino = pmeta.get("playgrounds_by_ino", {}) or {}
+    p_raw = int(pmeta.get("playgrounds_raw_rows") or total_p)
+    p_top_txt = " · ".join(f"{E(k)} {v:,}" for k, v in list(p_place.items())[:5])
+    p_oper_no = int(p_oper.get("이용금지", 0))
     play_note = ("" if total_p else f'<p class="sz-note">🧸 {SAFETY_PLAY_NOTE}</p>')
-    hero = (f'<p class="eyebrow">전국 어린이보호구역(스쿨존) 아카이브 · 공공데이터포털 표준데이터</p>'
-            f'<h1>우리 동네 어린이보호구역,<br>CCTV·도로폭·관할경찰서 한눈에</h1>'
+    hero = (f'<p class="eyebrow">전국 어린이보호구역(스쿨존)·어린이놀이시설 아카이브 · 공공데이터포털</p>'
+            f'<h1>우리 동네 어린이보호구역·놀이시설,<br>CCTV·도로폭·관할경찰서 한눈에</h1>'
             f'<p class="lead">전국 <b class="num">{total_z:,}곳</b> 어린이보호구역(스쿨존)의 CCTV 설치 여부와 대수, 관할경찰서, 보호구역 도로폭, 위경도를 시·군·구별로 정리했습니다. '
             f'CCTV가 설치된 구역은 <b class="num">{total_cctv:,}곳</b>({rate_all:.0f}%), CCTV는 모두 <b class="num">{total_cn:,}대</b>입니다. '
+            f'행정안전부에 등록된 <b class="num">{total_p:,}곳</b> 어린이놀이시설(놀이터)도 같은 탭에서 설치장소·설치일·운영상태·좌표까지 볼 수 있습니다. '
             f'학교·유치원 탭의 카드에서도 연결된 스쿨존의 <b>🚸 어린이보호구역 · CCTV N대</b> 배지를 바로 볼 수 있습니다.</p>'
-            f'<div class="quick-stats num" aria-label="전국 어린이보호구역 통계">'
+            f'<div class="quick-stats num" aria-label="전국 어린이보호구역·어린이놀이시설 통계">'
             f'<span>어린이보호구역 <b>{total_z:,}</b>곳</span><span>CCTV 설치 <b>{total_cctv:,}</b>곳 ({rate_all:.0f}%)</span>'
             f'<span>CCTV <b>{total_cn:,}</b>대</span><span>초등학교 <b>{kinds_all["elem"]:,}</b> · 유치원 <b>{kinds_all["kids"]:,}</b> · 어린이집 <b>{kinds_all["day"]:,}</b></span>'
-            f'<span>특수학교 <b>{kinds_all["spec"]:,}</b>곳</span></div>'
-            f'<div class="tab-cta"><a href="/safety/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 어린이보호구역 보기</a></div>')
+            f'<span>특수학교 <b>{kinds_all["spec"]:,}</b>곳</span>'
+            + (f'<span>어린이놀이시설 <b>{total_p:,}</b>곳</span><span>실내 <b>{int(p_ino.get("실내", 0)):,}</b> · 실외 <b>{int(p_ino.get("실외", 0)):,}</b></span><span>의무 <b>{int(p_duty.get("의무", 0)):,}</b> · 비의무 <b>{int(p_duty.get("비의무", 0)):,}</b></span><span>이용금지 <b>{p_oper_no:,}</b>곳</span>' if total_p else '')
+            + '</div>'
+            + f'<div class="tab-cta"><a href="/safety/{base.region_slug("전라남도", "목포시")}.html">📍 목포시 어린이보호구역·놀이시설 보기</a></div>')
     faq = [
         ("어린이보호구역(스쿨존) 데이터는 어디서 가져오나요?",
          "<p>공공데이터포털의 <b>전국어린이보호구역표준데이터</b>(지방자치단체 제공)를 받아 정리했습니다. 대상시설명·시설종류·도로명주소·위경도·관할경찰서·CCTV 설치여부·설치대수·보호구역 도로폭·기준일자를 담고 있습니다.</p>"),
@@ -3079,25 +3147,27 @@ def build_safety(coords, ordered_slugs, today) -> dict:
          "<p>같은 시·군·구 안에서 학교(또는 유치원) 이름과 스쿨존 대상시설명이 같으면 먼저 연결하고, 이름이 다르면 학교 좌표에서 <b>반경 150m 이내</b>의 스쿨존을 찾아 연결합니다. 배지에는 CCTV 설치 대수가 함께 표시되고, 상세 화면에서 관할경찰서·도로폭·좌표를 볼 수 있습니다.</p>"),
         ("CCTV 대수가 비어 있는 구역이 있는 이유는?",
          "<p>지자체가 CCTV 설치여부를 'Y'로 신고했지만 설치대수는 입력하지 않은 구역이 있습니다. 이 경우 <b>설치(대수 미상)</b>으로 표시합니다.</p>"),
-        ("어린이놀이시설(놀이터)은 왜 안 보이나요?",
-         (f"<p><b>어린이놀이시설 {total_p:,}곳</b>이 이 탭에 함께 표시됩니다. 놀이시설명·주소·좌표를 확인할 수 있습니다.</p>" if total_p else
-          "<p>어린이놀이시설(놀이터) 정보는 준비 중입니다. 준비가 끝나면 이 탭에서 함께 보실 수 있습니다.</p>")),
+        ("어린이놀이시설(놀이터)은 어디서 보나요?",
+         (f"<p>행정안전부_전국어린이놀이시설정보서비스(공공데이터포털 15124519)로 <b>전국 어린이놀이시설 {total_p:,}곳</b>을 받아 같은 탭에 넣었습니다(원본 {p_raw:,}행 중 중복 {max(p_raw - total_p, 0)}행 정리). 시·군·구 페이지에서 <b>🧸 놀이시설</b> 칩을 고르면 설치장소·운영상태별로 거를고 놀이시설명·주소·설치일·좌표를 확인할 수 있습니다. 설치장소는 {p_top_txt} 순입니다.</p>" if total_p else
+          "<p>어린이놀이시설(놀이터) 정보는 준비 중입니다.</p>")),
+        ("어린이놀이시설의 '이용금지'는 무엇인가요?",
+         (f"<p>행정안전부 어린이놀이시설 안전관리시스템의 운영 상태가 '이용금지'인 시설은 안전점검·정비 등으로 현재 이용이 제한된 곳입니다. 전국 {p_oper_no:,}곳이 도 있습니다. 방문 전 현장 안내를 확인하세요.</p>" if total_p else "<p>현재 해당 없음.</p>")),
     ]
     sources = [
         "<strong>어린이보호구역(스쿨존):</strong> 전국어린이보호구역표준데이터 (공공데이터포털, data.go.kr/data/15012891/standard.do) — " + f"{total_z:,}곳 (중복 정리)",
         "<strong>CCTV:</strong> 지자체 신고값 — 설치 구역 " + f"{total_cctv:,}곳 ({rate_all:.0f}%) · {total_cn:,}대",
-        "<strong>어린이놀이시설:</strong> " + (f"행정안전부_전국어린이놀이시설정보서비스 — {total_p:,}곳" if total_p else "준비 중"),
+        "<strong>어린이놀이시설:</strong> " + (f"행정안전부_전국어린이놀이시설정보서비스 (공공데이터포털 15124519, data.go.kr/data/15124519/openapi.do) — {total_p:,}곳 (전국 전수 · 실내 {int(p_ino.get('실내', 0)):,} · 실외 {int(p_ino.get('실외', 0)):,} · 의무 {int(p_duty.get('의무', 0)):,} · 공공 {int(p_pub.get('공공', 0)):,} · 이용금지 {p_oper_no:,})" if total_p else "준비 중"),
         "데이터 기준일: " + E(today) + " · 문의: " + E(base.CONTACT_EMAIL),
     ]
     html_text = _index_page(
-        tab_key="safety", tab_name="안전·놀이터", basepath="/safety/", label="어린이보호구역",
+        tab_key="safety", tab_name="안전·놀이터", basepath="/safety/", label="안전·놀이터",
         hero_html=hero, body_extra=cctv_table + play_note + base.ad_slot("Google AdSense 광고 영역 (안전·놀이터 메인)"),
         counts=counts, ordered_slugs=ordered_slugs, coords=coords,
         fn_count=lambda s: f'{counts.get(s, 0):,}곳', today=today, faq=faq, sources=sources,
         index_path="/data/safety_index.json",
         title=f"안전·놀이터 | {BRAND}",
-        desc=f"전국 어린이보호구역(스쿨존) {total_z:,}곳의 CCTV 설치 여부·대수, 관할경찰서, 보호구역 도로폭, 위치 좌표를 시·군·구별로. 학교·유치원 카드의 🚸 안전 배지와 연동.",
-        near_name="안전·스쿨존",
+        desc=f"전국 어린이보호구역(스쿨존) {total_z:,}곳의 CCTV 설치 여부·대수, 관할경찰서, 보호구역 도로폭, 위치 좌표와 어린이놀이시설 {total_p:,}곳의 설치장소·설치일·운영상태를 시·군·구별로. 학교·유치원 카드의 🚸 안전 배지와 연동.",
+        near_name="안전·놀이터",
     )
     (SAFETY_DIR / "index.html").write_text(html_text, encoding="utf-8")
     return {"stats": stats, "reg_rows": reg_rows, "totals": {"z": total_z, "cctv": total_cctv, "cn": total_cn, "p": total_p}}
@@ -3230,7 +3300,9 @@ def tab_cards_html(counts: dict) -> str:
         ("library", "/library/", "📚", "도서관·열람실",
          f"전국 도서관 {counts.get('library', 0):,}곳", "운영시간·휴관일·열람석·장서"),
         ("safety", "/safety/", "🚸", "안전·놀이터",
-         f"전국 스쿨존 {counts.get('safety', 0):,}곳", "어린이보호구역 CCTV·관할경찰서·도로폭·좌표"),
+         (f"전국 스쿨존 {counts.get('safety_zones', counts.get('safety', 0)):,}곳 · 놀이시설 {counts.get('safety_play', 0):,}곳"
+          if counts.get("safety_play") else f"전국 스쿨존 {counts.get('safety', 0):,}곳"),
+         "어린이보호구역 CCTV·관할경찰서·도로폭 + 어린이놀이시설 설치장소·설치일·운영상태"),
     ]
     out = []
     for key, href, icon, name, num, desc in cards:
@@ -3248,6 +3320,9 @@ def compute_counts() -> dict:
                     ("care", "care_index.json"), ("dolbom", "dolbom_index.json"), ("safety", "safety_index.json")):
         d = _load(DATA / fn, {}) or {}
         out[key] = d.get("total", 0)
+        if key == "safety":
+            out["safety_zones"] = d.get("zones", out[key])
+            out["safety_play"] = d.get("playgrounds", 0)
     return out
 
 

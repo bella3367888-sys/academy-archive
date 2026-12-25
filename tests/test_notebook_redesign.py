@@ -199,7 +199,8 @@ def test_existing_data_and_navigation_preserved(index_html):
     assert hub["totals"]["s"] == 12533 and hub["totals"]["k"] == 8111 and hub["totals"]["l"] == 3627
     assert hub["totals"]["d"] == 9628
     si_safety = json.loads((DIST / "data" / "safety_index.json").read_text(encoding="utf-8"))
-    assert si_safety["total"] == 14162
+    assert si_safety["zones"] == 14162 and si_safety["playgrounds"] == 85547
+    assert si_safety["total"] == 14162 + 85547
     # 6탭 상단·하단 내비
     ptabs = index_html[index_html.find('class="ptabs"'):]
     ptabs = ptabs[:ptabs.find("</nav>")]
