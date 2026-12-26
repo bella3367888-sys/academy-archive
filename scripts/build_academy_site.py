@@ -2526,8 +2526,8 @@ def main():
 <h2 style="font-size:18px;margin:22px 0 8px;">10. 개인정보보호책임자</h2>
 <ul>
   <li>성명: 김동균</li>
-  <li>소속: 우리동네+ 운영자</li>
-  <li>연락처: champ8@naver.com</li>
+  <li>소속: 바른유통 개인사업자</li>
+  <li>연락처: <a href="mailto:{E(CONTACT_EMAIL)}">{E(CONTACT_EMAIL)}</a> / <a href="tel:010-3635-6777">010-3635-6777</a></li>
 </ul>
 <p>개인정보 처리에 관한 일반 문의: <a href="mailto:{E(CONTACT_EMAIL)}">{E(CONTACT_EMAIL)}</a></p>
 <h2 style="font-size:18px;margin:22px 0 8px;">11. 아동의 개인정보</h2>
