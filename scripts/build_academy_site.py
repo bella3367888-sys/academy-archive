@@ -98,11 +98,16 @@ POPULAR_Q = ["목포 수학", "강남구 영어", "옥암동", "피아노", "독
 CSS_VERSION = ""
 JS_VERSION = ""
 
+# 모든 페이지 <head> 끝에 넣는 스크롤 최상단 복원 스크립트 (2026-12-30) — 뒤로/앞으로 가기·bfcache 복원 때도 맨 위에서 시작.
+SCROLL_TOP_RESTORE = ("<script>(function(){try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(e){}"
+                      "function _wt(){try{if(!location.hash)window.scrollTo(0,0);}catch(e){}}"
+                      "window.addEventListener('pageshow',_wt);window.addEventListener('popstate',_wt);})();</script>")
+
 # 통합 플랫폼 탭 구성 — key, 경로, 아이콘, 탭 이름, 하단바 짧은 이름(빈 값이면 모바일 하단 5탭에서 제외)
-# 순서는 상단 6개 캠퍼스 메뉴(PTABS_MENU)와 동일하게 둔다 — 상·하단 6탭 순서 일치(2026-12-23).
+# 순서는 상단 6개 캠퍼스 메뉴(PTABS_MENU)와 동일하게 둔다 — 상·하단 6탭 순서 일치(2026-12-30: 학원·교습비가 1번 탭).
 TABS = [
-    ("schools", "/schools/", "🏫", "학교·급식·학사", "학교"),
     ("academy", "/", "✏️", "학원·교습비", "학원"),
+    ("schools", "/schools/", "🏫", "학교·급식·학사", "학교"),
     ("dolbom", "/care/", "🧸", "돌봄·아동센터", "돌봄"),
     ("safety", "/safety/", "🚸", "안전·놀이터", "안전"),
     ("library", "/library/", "📚", "도서관·열람실", "도서관"),
@@ -110,10 +115,10 @@ TABS = [
 ]
 TAB_BY_KEY = {t[0]: t for t in TABS}
 
-# 첫 화면 6개 캠퍼스 메뉴 — 학부모가 가장 먼저 찾는 순서(학교·급식 → 학원 → 돌봄 → 안전 → 도서관 → 유치원)
+# 첫 화면 6개 캠퍼스 메뉴 — 학원·교습비가 1번 탭(홈 /), 그다음 학교·급식 → 돌봄 → 안전 → 도서관 → 유치원
 PTABS_MENU = [
-    ("schools", "/schools/", "🏫", "학교·급식"),
     ("academy", "/", "✏️", "학원·교습비"),
+    ("schools", "/schools/", "🏫", "학교·급식"),
     ("dolbom", "/care/", "🧸", "돌봄"),
     ("safety", "/safety/", "🚸", "안전"),
     ("library", "/library/", "📚", "도서관"),
@@ -1091,7 +1096,7 @@ def head_html(title: str, desc: str, canonical: str, json_ld: str = "", robots: 
 <meta property="og:type" content="website"><meta property="og:site_name" content="{BRAND_NAME}">
 <meta property="og:image" content="{ogimg}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/png"><meta property="og:image:alt" content="{E(OG_IMAGE_ALT)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{E(title)}"><meta name="twitter:description" content="{E(desc)}"><meta name="twitter:image" content="{ogimg}"><meta name="twitter:image:alt" content="{E(OG_IMAGE_ALT)}">
-{font}{ads}{json_ld}<link rel="stylesheet" href="/css/site.css?v={CSS_VERSION}"><script src="/js/search.js?v={JS_VERSION}"></script><script src="/js/app.js?v={JS_VERSION}"></script><script src="/js/instant.js?v={JS_VERSION}"></script><script src="/js/picker.js?v={JS_VERSION}"></script></head><body>"""
+{font}{ads}{json_ld}<link rel="stylesheet" href="/css/site.css?v={CSS_VERSION}"><script src="/js/search.js?v={JS_VERSION}"></script><script src="/js/app.js?v={JS_VERSION}"></script><script src="/js/instant.js?v={JS_VERSION}"></script><script src="/js/picker.js?v={JS_VERSION}"></script>{SCROLL_TOP_RESTORE}</head><body>"""
 
 
 def top_html(crumbs: list[tuple[str, str]], active: str = "academy", loc_region: str = "", today: str = "",

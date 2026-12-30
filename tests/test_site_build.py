@@ -168,12 +168,12 @@ def test_five_tab_navigation_everywhere(index_html):
     assert mnav.count("<a ") == 6
     for label in ["학원", "돌봄", "학교", "유치원", "도서관", "안전"]:
         assert label in mnav, label
-    # 상단 6탭 순서 == 하단 6탭 순서 (학교 → 학원 → 돌봄 → 안전 → 도서관 → 유치원)
+    # 상단 6탭 순서 == 하단 6탭 순서 (학원 → 학교 → 돌봄 → 안전 → 도서관 → 유치원)
     ptabs = index_html[index_html.find('class="ptabs"'):]
     ptabs = ptabs[:ptabs.find("</nav>")]
     top_hrefs = re.findall(r'href="([^"]+)"', ptabs)
     bot_hrefs = re.findall(r'href="([^"]+)"', mnav)
-    assert top_hrefs == ["/schools/", "/", "/care/", "/safety/", "/library/", "/kids/"], top_hrefs
+    assert top_hrefs == ["/", "/schools/", "/care/", "/safety/", "/library/", "/kids/"], top_hrefs
     assert bot_hrefs == top_hrefs, bot_hrefs
     # 학원 지역 페이지에도 5탭이 붙는다
     rp = (DIST / "region" / "전라남도-목포시.html").read_text(encoding="utf-8")
@@ -183,7 +183,7 @@ def test_five_tab_navigation_everywhere(index_html):
 
 def test_mobile_bottom_tabs_match_top_six_order_everywhere():
     """모든 탭 페이지에서 하단 모바일 6탭 순서가 상단 6탭 순서와 같아야 한다."""
-    expected = ["/schools/", "/", "/care/", "/safety/", "/library/", "/kids/"]
+    expected = ["/", "/schools/", "/care/", "/safety/", "/library/", "/kids/"]
     pages = [DIST / "index.html"] + [
         DIST / t / "index.html" for t in ("schools", "care", "safety", "library", "kids", "care-sports")
     ]
