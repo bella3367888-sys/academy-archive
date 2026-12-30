@@ -1,0 +1,490 @@
+/* ==========================================================================
+   academy_override.css — 우리동네 좋은학원 (https://academy.jeonnampost.kr)
+   기반: 우리동네+ 통합 허브 시안 A+ (정제 아이보리 #F8F6F2 · 화이트 카드 · 헤어라인)
+   강조: 정제 스쿨 블루 #1D4B8F (딥 #153A70 · 소프트 #EBF2FA · 앰버 #9A5B06)
+   로드 위치: /css/site.css 뒤 <link rel="stylesheet"> 1줄
+   보존: 17:57 UX 조정 — 1번 탭 학원·교습비(/) 활성(.ptab.on · .mnav a.on ·
+         aria-current="page") 순서 및 스크롤 최상단 복원 100% 보존
+   ========================================================================== */
+
+:root {
+  /* 통합 허브 A+ 정제 아이보리·잉크 팔레트 */
+  --canvas: #F8F6F2;
+  --surface: #FFFFFF;
+  --surface-2: #EFECE6;
+  --line: #E5E0D8;
+  --line-strong: #CEC6BA;
+
+  --ink: #1C1917;
+  --ink-2: #4A453F;
+  --ink-3: #665E56;
+
+  /* 기존 academy 변수 매핑 */
+  --bg: #F8F6F2;
+  --paper: #FFFFFF;
+  --paper-2: #F8F6F2;
+  --card: #FFFFFF;
+  --muted: #4A453F;
+  --soft: #665E56;
+  --border: #E5E0D8;
+  --chip: #EFECE6;
+
+  /* 도메인 강조색 — 기존 원색 블루(#1D4ED8)를 정제된 스쿨 블루로 톤다운 */
+  --blue: #1D4B8F;
+  --blue-d: #153A70;
+  --blue-dd: #102B54;
+  --blue-soft: #EBF2FA;
+  --blue-line: #C4D7EC;
+  --blue-tint: #DCE8F6;
+
+  --navy: #1D4B8F;
+  --navy-d: #153A70;
+  --navy-dd: #102B54;
+  --navy-soft: #EBF2FA;
+  --navy-line: #C4D7EC;
+  --navy-bg: #DCE8F6;
+
+  --forest: #1D4B8F;
+  --forest-d: #153A70;
+  --forest-soft: #EBF2FA;
+  --forest-line: #C4D7EC;
+  --forest-bg: #DCE8F6;
+  --forest-sh: rgba(29, 75, 143, .24);
+
+  /* 보조 강조 — 부드러운 노트 앰버 */
+  --yellow: #C9821E;
+  --yellow-d: #9A5B06;
+  --yellow-l: #F3D19C;
+  --yellow-soft: #FDF5E6;
+  --yellow-line: #EED4A6;
+
+  --amber: #C9821E;
+  --amber-d: #9A5B06;
+  --amber-l: #F3D19C;
+  --amber-soft: #FDF5E6;
+  --amber-line: #EED4A6;
+
+  --gold: #C9821E;
+  --gold-d: #9A5B06;
+  --gold-soft: #FDF5E6;
+  --gold-line: #EED4A6;
+
+  --good: #166534;
+  --good-bg: #ECFDF5;
+  --good-line: #B6E3CB;
+  --bad: #B91C1C;
+  --bad-bg: #FEF2F2;
+  --bad-line: #F5CACA;
+
+  /* 두꺼운 하드 섀도 제거 → 얇은 헤어라인 + 은은한 그림자 */
+  --shadow: 0 1px 2px rgba(28, 25, 23, .04), 0 8px 20px -14px rgba(28, 25, 23, .14);
+}
+
+/* ── 전역 가독성·가로 넘침 방지 ── */
+html {
+  -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
+}
+body {
+  background: var(--canvas);
+  color: var(--ink-2);
+  font-family: var(--font-body);
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4, p, li, a, button, span, label, th, td {
+  word-break: keep-all;
+}
+img, svg {
+  max-width: 100%;
+}
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* ── 상단 헤더 (header.top) ── */
+header.top {
+  background: color-mix(in srgb, var(--canvas) 92%, #FFFFFF);
+  backdrop-filter: saturate(1.2) blur(12px);
+  -webkit-backdrop-filter: saturate(1.2) blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.top-in {
+  max-width: 1120px;
+  padding: 10px 18px 6px;
+}
+.brand {
+  color: var(--ink);
+  font-weight: 800;
+  letter-spacing: -.03em;
+  min-height: 44px;
+}
+.brand em {
+  color: var(--blue);
+}
+.top-link {
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.top-link:hover {
+  color: var(--blue-d);
+}
+.top-pill {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 13px;
+  min-height: 36px;
+  padding: 5px 11px;
+}
+.top-pill:hover {
+  background: var(--blue-soft);
+  border-color: var(--blue-line);
+  color: var(--blue-d);
+}
+.std-badge {
+  background: var(--surface-2);
+  color: var(--ink-3);
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+
+/* ── 6개 메뉴 탭 (.ptabs — 1번 탭 학원·교습비 활성 보존) ── */
+.ptabs {
+  max-width: 1120px;
+  gap: 6px;
+}
+.ptab {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 8px 12px;
+  box-shadow: none;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.ptab:hover {
+  background: var(--blue-soft);
+  border-color: var(--blue-line);
+  color: var(--blue-d);
+  transform: none;
+}
+.ptab .pti {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.ptab.on,
+.ptab[aria-current="page"] {
+  background: var(--blue);
+  border-color: var(--blue);
+  border-bottom-color: var(--blue-d);
+  color: #FFFFFF;
+  font-weight: 700;
+  box-shadow: 0 4px 12px -8px rgba(21, 58, 112, .45);
+}
+.ptab.on .pti,
+.ptab[aria-current="page"] .pti {
+  background: rgba(255, 255, 255, .18);
+  border-color: rgba(255, 255, 255, .28);
+}
+
+/* ── 본문 래퍼 ── */
+.wrap {
+  max-width: 1120px;
+}
+
+/* ── 히어로 (.nb-hero) ── */
+.nb-hero {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+.nb-hero .eyebrow,
+.eyebrow {
+  color: var(--blue-d);
+  background: var(--blue-soft);
+  border: 1px solid var(--blue-line);
+  font-size: 13px;
+  font-weight: 700;
+}
+.nb-hero h1 {
+  color: var(--ink);
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1.24;
+}
+.nb-hero .lead,
+.lead {
+  color: var(--ink-2);
+  font-size: 15.5px;
+  line-height: 1.6;
+}
+.hsearch {
+  background: var(--surface);
+  border: 1.5px solid color-mix(in srgb, var(--blue) 38%, var(--line-strong));
+  border-radius: 14px;
+  box-shadow: 0 6px 18px -14px rgba(21, 58, 112, .22);
+}
+.hsearch:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 4px rgba(29, 75, 143, .14);
+}
+.quick-stats {
+  color: var(--ink-3);
+  font-size: 13.5px;
+}
+.quick-stats b {
+  color: var(--ink);
+}
+
+/* ── 내 위치 CTA (.loccta) — 과한 그라데이션 제거 ── */
+.loccta {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+.loccta-ic {
+  background: var(--amber-soft);
+  color: var(--amber-d);
+  border: 1px solid var(--amber-line);
+  box-shadow: none;
+}
+.loccta-t {
+  color: var(--ink);
+  font-weight: 800;
+}
+.loccta-s {
+  color: var(--blue-d);
+  font-size: 12.5px;
+}
+.loccta-btn {
+  background: var(--blue);
+  color: #FFFFFF;
+  box-shadow: none;
+  min-height: 40px;
+}
+.loccta-btn:hover {
+  background: var(--blue-d);
+  filter: none;
+}
+
+/* ── 카드류 (.card, .tabcard, .mcard, .sido-card, .subjcard, .nearcard) ── */
+.card,
+.tabcard,
+.mcard,
+.sido-card,
+.subjcard,
+.nearcard,
+.feed-panel,
+.source-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+.tabcard:hover,
+.mcard:hover,
+.sido-card:hover,
+.subjcard:hover {
+  border-color: var(--blue-line);
+  background: var(--blue-soft);
+  transform: none;
+}
+.tc-t,
+.mc-t,
+.sec-head h2,
+.sido-card .top {
+  color: var(--ink);
+}
+.tc-d,
+.mc-d,
+.h2-sub,
+.feed-meta,
+.ff-note,
+.faq-a {
+  color: var(--ink-3);
+  line-height: 1.55;
+}
+.tc-n,
+.mc-n {
+  color: var(--blue-d);
+  font-weight: 700;
+}
+
+/* ── 과목·지역 탭 및 칩 ── */
+.age-tab,
+.dtab,
+.rtab,
+.region-chip,
+.pqchips a {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  min-height: 38px;
+}
+.age-tab.on,
+.dtab.on,
+.rtab.on,
+.region-chip.on {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+/* ── 허브 연동 배너 (.hubpromo) ── */
+.hubpromo {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--ink-2);
+  box-shadow: var(--shadow);
+}
+.hubpromo:hover {
+  background: var(--blue-soft);
+  border-color: var(--blue-line);
+}
+.hubpromo-ic {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.hubpromo-tx b,
+.hubpromo-go {
+  color: var(--blue-d);
+}
+
+/* ── 푸터 (footer) ── */
+footer {
+  background: var(--surface-2);
+  border-top: 1px solid var(--line);
+  color: var(--ink-3);
+}
+footer a {
+  color: var(--ink-2);
+}
+footer a:hover {
+  color: var(--blue-d);
+}
+
+/* ── 모바일 하단 6탭 (.mnav — 1번 탭 학원 활성 보존) ── */
+@media (max-width: 719px) {
+  .mnav {
+    background: color-mix(in srgb, var(--canvas) 95%, #FFFFFF);
+    backdrop-filter: saturate(1.2) blur(12px);
+    -webkit-backdrop-filter: saturate(1.2) blur(12px);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 16px -12px rgba(28, 25, 23, .14);
+    gap: 2px;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  .mnav a {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 52px;
+    padding: 5px 2px;
+    border-radius: 10px;
+    color: var(--ink-3);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .mnav a .mni {
+    font-size: 17px;
+    line-height: 1.15;
+  }
+  .mnav a.on,
+  .mnav a[aria-current="page"] {
+    background: var(--blue);
+    color: #FFFFFF;
+    font-weight: 800;
+    box-shadow: none;
+  }
+}
+
+/* ── 모바일 390px / 380px 반응형 안전장치 ── */
+@media (max-width: 719px) {
+  .top-in {
+    padding: 8px 14px 4px;
+    gap: 8px;
+  }
+  .top-search {
+    padding: 0 14px 8px;
+  }
+  .ptabs {
+    gap: 4px;
+  }
+  .ptab {
+    font-size: 12.5px;
+    min-height: 44px;
+    padding: 6px 5px;
+    gap: 4px;
+    border-radius: 10px;
+  }
+  .ptab .pti {
+    width: 22px;
+    height: 22px;
+    font-size: 13px;
+    border-radius: 6px;
+  }
+  .nb-hero {
+    border-radius: 16px;
+  }
+  .quick-stats {
+    gap: 4px 12px;
+    font-size: 12.5px;
+  }
+  .loccta-t,
+  .loccta-s {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 380px) {
+  .ptab {
+    font-size: 11.5px;
+    padding: 5px 3px;
+    gap: 3px;
+  }
+  .ptab .pti {
+    width: 19px;
+    height: 19px;
+    font-size: 11.5px;
+  }
+  .mnav a {
+    font-size: 11px;
+    padding: 5px 1px;
+  }
+  .mnav a .mni {
+    font-size: 16px;
+  }
+  .top-pills {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .top-pill {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  .loccta {
+    flex-wrap: wrap;
+  }
+  .loccta-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .hubpromo-go {
+    white-space: normal;
+  }
+}

@@ -103,6 +103,11 @@ SCROLL_TOP_RESTORE = ("<script>(function(){try{if('scrollRestoration' in history
                       "function _wt(){try{if(!location.hash)window.scrollTo(0,0);}catch(e){}}"
                       "window.addEventListener('pageshow',_wt);window.addEventListener('popstate',_wt);})();</script>")
 
+# 2026-12-30 리디자인 A조(우리동네+ 시안 A+) — site.css 뒤 override → patch 순서로 링크 1줄씩.
+# 빌드가 dist/css/ 로 함께 복사하므로 자동 재빌드 뒤에도 리디자인이 유지된다.
+REDESIGN_CSS = ("academy_override.css", "academy_patch.css")
+REDESIGN_LINKS = "".join(f'<link rel="stylesheet" href="/css/{n}?v=20261230">' for n in REDESIGN_CSS)
+
 # 통합 플랫폼 탭 구성 — key, 경로, 아이콘, 탭 이름, 하단바 짧은 이름(빈 값이면 모바일 하단 5탭에서 제외)
 # 순서는 상단 6개 캠퍼스 메뉴(PTABS_MENU)와 동일하게 둔다 — 상·하단 6탭 순서 일치(2026-12-30: 학원·교습비가 1번 탭).
 TABS = [
@@ -1096,7 +1101,7 @@ def head_html(title: str, desc: str, canonical: str, json_ld: str = "", robots: 
 <meta property="og:type" content="website"><meta property="og:site_name" content="{BRAND_NAME}">
 <meta property="og:image" content="{ogimg}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/png"><meta property="og:image:alt" content="{E(OG_IMAGE_ALT)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{E(title)}"><meta name="twitter:description" content="{E(desc)}"><meta name="twitter:image" content="{ogimg}"><meta name="twitter:image:alt" content="{E(OG_IMAGE_ALT)}">
-{font}{ads}{json_ld}<link rel="stylesheet" href="/css/site.css?v={CSS_VERSION}"><script src="/js/search.js?v={JS_VERSION}"></script><script src="/js/app.js?v={JS_VERSION}"></script><script src="/js/instant.js?v={JS_VERSION}"></script><script src="/js/picker.js?v={JS_VERSION}"></script>{SCROLL_TOP_RESTORE}</head><body>"""
+{font}{ads}{json_ld}<link rel="stylesheet" href="/css/site.css?v={CSS_VERSION}">{REDESIGN_LINKS}<script src="/js/search.js?v={JS_VERSION}"></script><script src="/js/app.js?v={JS_VERSION}"></script><script src="/js/instant.js?v={JS_VERSION}"></script><script src="/js/picker.js?v={JS_VERSION}"></script>{SCROLL_TOP_RESTORE}</head><body>"""
 
 
 def top_html(crumbs: list[tuple[str, str]], active: str = "academy", loc_region: str = "", today: str = "",
@@ -2056,6 +2061,8 @@ def main():
     theme_css = (ROOT / "scripts" / "notebook_theme.css").read_text(encoding="utf-8")
     css_text = SITE_CSS.strip() + "\n" + extra.EXTRA_CSS.strip() + "\n" + theme_css.strip() + "\n" + XL.css() + "\n" + LC.css(accent="var(--forest)", accent_d="var(--forest-d)", soft="var(--forest-soft)", line="var(--forest-line)", ink="var(--ink)", shadow="rgba(30,58,95,.45)", icon_from="var(--amber-l)", icon_to="var(--amber)") + "\n"
     (CSS_DIR / "site.css").write_text(css_text, encoding="utf-8")
+    for _name in REDESIGN_CSS:  # 2026-12-30 리디자인 override·패치 CSS → dist/css/
+        shutil.copyfile(ASSETS / _name, CSS_DIR / _name)
     CSS_VERSION = hashlib.sha256(css_text.encode()).hexdigest()[:10]
     search_js = (ROOT / "scripts" / "search.js").read_text(encoding="utf-8")
     app_js = (ROOT / "scripts" / "app.js").read_text(encoding="utf-8") + "\n" + XL.js()

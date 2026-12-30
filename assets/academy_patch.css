@@ -1,0 +1,163 @@
+/* ==========================================================================
+   academy_patch.css — academy_override.css 뒤에 <link> 1줄 추가 (2026-12-30 A조 검증 패치)
+   잡은 결함: 14px 미만 840/943(89.1%) — 개선 전과 동일 · 11px 이하 23~29 ·
+              44px 미만 터치 327→372(악화) · mnav 11.5px(360px 11px)
+   ※ 배포 전 미리보기 검증용 — 아직 실서비스에 반영하지 않음.
+   ========================================================================== */
+
+/* 1) 14px 미만 잔존 텍스트 → 14px 하한 ------------------------------- */
+/* 지역 칩(260개)과 그 안 건수, 지역 탭, 시군구 카드, 목록 메타·배지, 매거진·안내 */
+.region-chip,
+.region-chip small,
+.rtab,
+.dtab,
+.dtab small,
+.age-tab,
+.pq,
+.pqchips a,
+.ptab,
+.ptab .ptt,
+.ptab .pti,
+.ptt,
+.pti,
+.cnt,
+.meta,
+.ql,
+.ql span,
+.idx-tab,
+.sb-n,
+.sb-val small.sb-n,
+.sb-val small.down,
+.down,
+.sub,
+.sec-head .sub,
+.sc-go,
+.subjcard .sc-go,
+.tc-n,
+.tc-d,
+.tabcard .tc-n,
+.tabcard .tc-d,
+.mc-k,
+.mc-n,
+.mc-n small,
+.mc-d,
+.mc-go,
+.ag-short,
+.mc-alert,
+.num,
+.h2-sub,
+.ff-note,
+.feed-foot .ff-note,
+.ff-link,
+.ft-by,
+.quick-stats,
+.quick-stats b,
+.quick-stats span,
+.eyebrow,
+.nb-hero .eyebrow,
+.top-pill,
+.top-link,
+.std-badge,
+.loccta-t,
+.loccta-s,
+.loccta-btn,
+.locbtn,
+.lochint,
+.locbar .locbtn,
+.locbar .lochint,
+.skip,
+.hubpromo,
+.hubpromo-tx,
+.hubpromo-go,
+.xl-foot,
+.xl-foot-h b,
+.xl-foot-h span,
+.xl-foot-col h4,
+.xl-foot-col a,
+.xl-rel-h,
+.xl-rel-h span,
+.xl-rel-tx b,
+.xl-rel-tx small,
+.sido-card .cnt,
+.sido-card .meta,
+.tabcard .tc-n,
+.tabcard .tc-d,
+.feed-meta,
+.faq-a p,
+.faq-a b,
+.source-box,
+.source-box li,
+.source-box strong,
+footer,
+footer a,
+footer p,
+footer small,
+footer li,
+footer span {
+  font-size: 14px;
+}
+
+/* 원본에서 더 구체적인 선택자로 굳어 있던 잔존분 */
+.hero .quick-stats,
+.hero .quick-stats span,
+.hero .quick-stats b,
+.mcard .mc-k,
+.mcard .mc-d,
+.mcard .mc-go,
+.mcard .mc-n small,
+.feed-foot .ff-link,
+.feed-foot .ff-note { font-size: 14px; }
+
+/* 모바일에서 override 가 탭·하단바 글자를 12.5/11.5/11px 로 줄인 부분 되돌림 */
+@media (max-width: 719px) {
+  .ptab { font-size: 14px; }
+  .ptab .pti { width: 24px; height: 24px; font-size: 14px; }
+  .mnav a { font-size: 13px; }          /* 하단 탭바는 허브 기준 13px (잘림 0) */
+  .mnav a .mni { font-size: 18px; }
+  .quick-stats { font-size: 14px; }
+}
+@media (max-width: 380px) {
+  .ptab { font-size: 14px; }
+  .ptab .pti { width: 22px; height: 22px; font-size: 14px; }
+  .mnav a { font-size: 13px; }
+  .top-pill { font-size: 14px; }
+  .hero .eyebrow { font-size: 14px; }
+}
+
+/* 2) 44px 미만 터치 타깃 ------------------------------------------- */
+.region-chip,
+.rtab,
+.dtab,
+.age-tab,
+.pq,
+.pqchips a,
+.ql,
+.locbar .locbtn,
+.locbar .loctab,
+.locbar .loctog,
+.top-pill,
+.loccta-btn,
+.locbtn,
+.skip,
+.xl-btn,
+.xl-foot-col a,
+footer a,
+#rq {
+  min-height: 44px;
+}
+.region-chip,
+.rtab,
+.dtab,
+.age-tab,
+.pq,
+.pqchips a,
+.ql {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.xl-foot-col a,
+footer a {
+  display: inline-flex;
+  align-items: center;
+}
