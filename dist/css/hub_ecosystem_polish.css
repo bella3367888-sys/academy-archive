@@ -1,0 +1,88 @@
+/* ==========================================================================
+   우리동네+ 18곳 통합 디자인 시스템 초고도화 시트 (hub_ecosystem_polish.css)
+   작성일: 2026-12-31
+   적용 위치: 각 사이트의 기존 *_override.css / *_patch.css 맨 뒤(</head> 직전)
+   원칙: 기능·ID·레이아웃 구조 무변경, 토큰·가독성·접근성·깊이감만 통합 고도화
+   ========================================================================== */
+
+:root {
+  /* 1. 핵심 컬러 토큰 (시안 A+ 정제 아이보리 기준) */
+  --wp-bg: #F8F6F2;
+  --wp-bg-subtle: #F7F4EF;
+  --wp-surface: #FFFFFF;
+  --wp-line: #E5E0D8;
+  --wp-line-strong: #D6CFC4;
+  --wp-ink: #11100E;
+  --wp-ink-muted: #57534E;
+
+  /* 2. 통합 타이포그래피 & 가독성 기준 */
+  --wp-font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --wp-fs-min: 12px;
+  --wp-fs-body: 15px;
+  --wp-lh-body: 1.55;
+
+  /* 3. 통합 라운드 스케일 */
+  --wp-radius-xs: 6px;
+  --wp-radius-sm: 10px;
+  --wp-radius-md: 14px;
+  --wp-radius-lg: 18px;
+  --wp-radius-pill: 9999px;
+
+  /* 4. 통합 깊이감(Elevation) — 과도한 그림자 억제·후반 11곳 균형 보정 */
+  --wp-shadow-card: 0 1px 2px rgba(17, 16, 14, 0.04), 0 0 0 1px rgba(229, 224, 216, 0.65);
+  --wp-shadow-hover: 0 6px 18px rgba(17, 16, 14, 0.07), 0 0 0 1px rgba(214, 207, 196, 0.9);
+  --wp-shadow-sheet: 0 12px 32px rgba(17, 16, 14, 0.14);
+
+  /* 5. 터치·포커스·모션 토큰 */
+  --wp-tap-min: 44px;
+  --wp-focus-ring: 0 0 0 2px #FFFFFF, 0 0 0 4px #11100E;
+  --wp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --wp-dur: 160ms;
+}
+
+/* 기본 한국어 줄바꿈 & 렌더링 품질 통일 */
+html, body {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* 숫자 열 정렬 안정화 (요금·금리·시세·건수·기한) */
+.num, .price, .tnum, .kpi-val, .rate-val, td.num, th.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 공통 접근성: 키보드 포커스 링 (rate·med·food·play·tools 누락 보완 포함) */
+:where(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
+  outline: none;
+  box-shadow: var(--wp-focus-ring);
+  border-radius: var(--wp-radius-xs);
+}
+
+/* 공통 접근성: 모션 민감 사용자 배려 (hub 외 17곳 누락 보완) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 모바일 하단 내비·주요 링크 터치 안전선 보강 */
+@media (max-width: 720px) {
+  :where(.mnav a, .bnav-btn, .bottom-nav a, .bottom-nav button, .ptab, .tab-btn) {
+    min-height: var(--wp-tap-min);
+  }
+}
+
+/* 협소 화면(360px~390px) 가로 넘침 예방 가드 */
+@media (max-width: 390px) {
+  html, body {
+    overflow-x: clip;
+  }
+  img, svg, iframe, video {
+    max-width: 100%;
+  }
+}

@@ -1,0 +1,15 @@
+/* 우리동네 좋은학원 (academy.jeonnampost.kr) 개별 초고도화 패치 — 1번 탭 보존 */
+:root {
+  --ink: #11100E;
+}
+
+.ptab,
+.ptab .pti,
+.mnav a {
+  font-size: 12px;
+  min-height: 44px;
+}
+
+.ptab.on {
+  font-weight: 700;
+}
