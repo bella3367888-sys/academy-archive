@@ -29,6 +29,7 @@ import os
 import re
 import shutil
 import statistics
+import urllib.parse
 from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
@@ -1078,6 +1079,52 @@ i.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();mark
 document.addEventListener('click',e=>{if(!i.contains(e.target)&&!d.contains(e.target))open('')})})();</script>"""
 
 
+# ---------------------------------------------------------------------------
+# 2026-12-31 SEO — 지역 페이지 정적 HTML(시설 이름 목록 + 조건부 빈 결과 문구)
+# ---------------------------------------------------------------------------
+SSR_REGION_N = 20
+SSR_CSS = (
+    ".ssr-facilities{margin:14px 0 6px}"
+    ".ssr-title{font-size:17px;font-weight:800;margin:0 0 10px;letter-spacing:-.02em;color:var(--ink)}"
+    ".ssr-ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}"
+    ".ssr-ul li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:10px 13px;border:1px solid var(--border);border-radius:12px;background:var(--card)}"
+    ".ssr-link{font-size:15.5px;font-weight:700;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}"
+    ".ssr-link:hover{color:var(--forest-d);text-decoration:underline}"
+    ".ssr-sub{font-size:13.5px;color:var(--muted);overflow-wrap:anywhere}"
+    ".ssr-foot{margin:10px 0 0;font-size:13px;color:var(--muted)}"
+)
+
+
+def ssr_region_block(path: str, slug: str, sigungu: str, label: str, items: list, empty_head: str, empty_sub: str):
+    """지역 페이지 정적 HTML — (시설 목록 블록, 빈 결과 문구 HTML) 을 돌려준다.
+
+    · items: [(이름, 상세 해시 id, 한 줄 설명), ...] — 이미 기본 정렬 순서.
+    · 결과가 있을 때: 상위 SSR_REGION_N곳을 같은 페이지 해시 상세 링크(#{id})로 정적 HTML에 넣고,
+      빈 결과 문구(#empty)는 텍스트 없이 둔다(JS가 필터로 0곳일 때 채워 넣는다).
+    · 결과가 0곳일 때: 목록 블록 없이 #empty 문구를 보이게 출력한다.
+    """
+    if not items:
+        empty_html = f'<div class="empty" id="empty" style="display:flex"><strong>{E(empty_head)}</strong>{E(empty_sub)}</div>'
+        return "", empty_html
+    shown = items[:SSR_REGION_N]
+    rows = []
+    for nm, rid, meta in shown:
+        href = f"/{path}/{slug}.html#" + urllib.parse.quote(str(rid), safe="")
+        rows.append(
+            f'<li><a class="ssr-link" href="{E(href)}">{E(nm)}</a>'
+            + (f'<span class="ssr-sub">{E(meta)}</span>' if meta else "")
+            + "</li>")
+    total = len(items)
+    block = (
+        f'<section class="card ssr-facilities no-js-only" id="ssrList" aria-label="{E(sigungu)} {E(label)} 목록">'
+        f'<h2 class="ssr-title">{E(sigungu)} {E(label)} {total:,}곳 <span class="ssr-sub">· 상위 {len(shown)}곳 이름과 상세 링크</span></h2>'
+        f'<ul class="ssr-ul">{"".join(rows)}</ul>'
+        f'<p class="ssr-foot">전체 {total:,}곳은 위 검색·필터에서 찾아볼 수 있습니다.</p></section>'
+    )
+    empty_html = '<div class="empty" id="empty" style="display:none"></div>'
+    return block, empty_html
+
+
 def head_html(title: str, desc: str, canonical: str, json_ld: str = "", robots: str = "index,follow") -> str:
     ads = adsense_head_tag()
     can = f'<link rel="canonical" href="{E(canonical)}">' if canonical else ""
@@ -1104,7 +1151,7 @@ def head_html(title: str, desc: str, canonical: str, json_ld: str = "", robots: 
 <meta property="og:type" content="website"><meta property="og:site_name" content="{BRAND_NAME}">
 <meta property="og:image" content="{ogimg}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/png"><meta property="og:image:alt" content="{E(OG_IMAGE_ALT)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{E(title)}"><meta name="twitter:description" content="{E(desc)}"><meta name="twitter:image" content="{ogimg}"><meta name="twitter:image:alt" content="{E(OG_IMAGE_ALT)}">
-{font}{ads}{json_ld}<link rel="stylesheet" href="/css/site.css?v={CSS_VERSION}">{REDESIGN_LINKS}{POLISH_LINKS}<script src="/js/search.js?v={JS_VERSION}"></script><script src="/js/app.js?v={JS_VERSION}"></script><script src="/js/instant.js?v={JS_VERSION}"></script><script src="/js/picker.js?v={JS_VERSION}"></script>{SCROLL_TOP_RESTORE}</head><body>"""
+{font}{ads}{json_ld}<link rel="stylesheet" href="/css/site.css?v={CSS_VERSION}">{REDESIGN_LINKS}{POLISH_LINKS}<script src="/js/search.js?v={JS_VERSION}"></script><script src="/js/app.js?v={JS_VERSION}"></script><script src="/js/instant.js?v={JS_VERSION}"></script><script src="/js/picker.js?v={JS_VERSION}"></script>{SCROLL_TOP_RESTORE}<script>document.documentElement.classList.add('js')</script><style>html.js .no-js-only{{display:none!important}}</style><noscript><style>#skeleton{{display:none!important}}</style></noscript></head><body>"""
 
 
 def top_html(crumbs: list[tuple[str, str]], active: str = "academy", loc_region: str = "", today: str = "",
@@ -1161,6 +1208,7 @@ REGION_JS = r"""
   var ITEMS = [], view = [], shown = 0, PAGE = 40, currentIt = null;
   var state = { q: "", cat: "ALL", dong: "", smart: {}, noReading: false, sort: "price_asc", feeOnly: false, age: "all", priceMode: "month" };
   var $ = function (sel) { return document.querySelector(sel); };
+  var EMPTY_HTML = (window.AcademyEmptyMsg || {})["region"] || "";
   var listEl = $("#list"), moreEl = $("#more"), emptyEl = $("#empty"), skeletonEl = $("#skeleton");
   var countEl = $("#resultCount"), searchEl = $("#q"), sortEl = $("#sort"), feeEl = $("#feeOnly");
   var resetEl = $("#resetBtn"), afEl = $("#activeFilters");
@@ -1348,6 +1396,7 @@ REGION_JS = r"""
     shown = end;
     if (shown < view.length) { moreEl.style.display = "block"; moreEl.textContent = "더 보기 (" + (view.length - shown).toLocaleString("ko-KR") + "곳 남음)"; }
     else moreEl.style.display = "none";
+    if (!view.length && emptyEl && !emptyEl.firstChild) emptyEl.innerHTML = EMPTY_HTML;
     emptyEl.style.display = view.length ? "none" : "flex";
     if (reset) syncButtons();
   }
@@ -1811,6 +1860,18 @@ def build_region_page(key, arr, st, coords, regions, region_stats, ordered_regio
         ]
 
     arr_sorted = sorted(arr, key=lambda a: (0 if a.get("tmin") else 1, a.get("tmin") or 0, a["name"]))
+    # 2026-12-31 SEO — 지역 페이지 정적 시설 목록(상위 20곳 · 해시 상세 링크) + 조건부 빈 결과 문구
+    ssr_items = []
+    for a in arr_sorted:
+        tmin, tmax = a.get("tmin") or 0, a.get("tmax") or 0
+        if tmin:
+            pay = f"교습비 {tmin:,}원" + (f"~{tmax:,}원" if tmax and tmax != tmin else "")
+        else:
+            pay = "교습비 미공개"
+        meta = " · ".join(x for x in [a.get("cat") or "", a.get("type") or "", pay, a.get("dong") or ""] if x)
+        ssr_items.append((a["name"], a["id"], meta))
+    ssr_block, empty_html = ssr_region_block("region", slug, sigungu, "학원·교습소", ssr_items,
+                                             "조건에 맞는 학원이 없습니다.", "검색어나 필터를 바꿔 보세요.")
     payload = {
         "slug": slug, "label": label, "sido": sido, "sigungu": sigungu,
         "count": st["count"], "withTuition": st["with_tuition"], "updated": today,
@@ -1960,8 +2021,9 @@ def build_region_page(key, arr, st, coords, regions, region_stats, ordered_regio
   <span class="note" id="activeFilters">교습비는 교육청 등록 기준 · 과정·기간에 따라 다를 수 있음</span></div>
 <div class="loading" id="loading" style="display:none"></div>
 <div class="list" id="skeleton" aria-hidden="true">{skeleton_cards(6)}</div>
+{ssr_block}
 <div class="list" id="list"></div>
-<div class="empty" id="empty" style="display:none"><strong>조건에 맞는 학원이 없습니다.</strong>검색어나 필터를 바꿔 보세요.</div>
+{empty_html}
 <button type="button" class="more-btn" id="more" style="display:none"></button>
 {subj_chart}
 {chart_html}
@@ -2063,6 +2125,7 @@ def main():
     import build_extra as extra
     theme_css = (ROOT / "scripts" / "notebook_theme.css").read_text(encoding="utf-8")
     css_text = SITE_CSS.strip() + "\n" + extra.EXTRA_CSS.strip() + "\n" + theme_css.strip() + "\n" + XL.css() + "\n" + LC.css(accent="var(--forest)", accent_d="var(--forest-d)", soft="var(--forest-soft)", line="var(--forest-line)", ink="var(--ink)", shadow="rgba(30,58,95,.45)", icon_from="var(--amber-l)", icon_to="var(--amber)") + "\n"
+    css_text = css_text + "\n" + SSR_CSS.strip() + "\n"
     (CSS_DIR / "site.css").write_text(css_text, encoding="utf-8")
     for _name in REDESIGN_CSS + POLISH_CSS:  # 2026-12-30 리디자인 override·패치 CSS + 2026-12-31 보완 CSS → dist/css/
         shutil.copyfile(ASSETS / _name, CSS_DIR / _name)

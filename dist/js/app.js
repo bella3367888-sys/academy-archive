@@ -443,6 +443,19 @@
   setTimeout(syncHeaderTop, 1200);
 })();
 
+/* 2026-12-31 SEO — 지역 페이지 #empty 문구.
+   정적 HTML(#empty)에는 결과가 0곳일 때만 문구를 넣고, 결과가 있을 때는 비워 둔 뒤
+   JS 필터·검색으로 0곳이 되면 여기서 문구를 채운다(문구가 페이지 HTML에 상시 박히지 않게 외부 JS에 둠). */
+window.AcademyEmptyMsg = window.AcademyEmptyMsg || {
+  region: "<strong>조건에 맞는 학원이 없습니다.</strong>검색어나 필터를 바꿔 보세요.",
+  schools: "<strong>조건에 맞는 학교가 없습니다.</strong>검색어나 필터를 바꿔 보세요.",
+  kids: "<strong>조건에 맞는 유치원이 없습니다.</strong>검색어나 필터를 바꿔 보세요.",
+  library: "<strong>조건에 맞는 도서관이 없습니다.</strong>검색어나 필터를 바꿔 보세요.",
+  sports: "<strong>조건에 맞는 시설이 없습니다.</strong>검색어나 필터를 바꿔 보세요.",
+  dolbom: "<strong>조건에 맞는 돌봄·아동센터가 없습니다.</strong>검색어나 유형 필터를 바꿔 보세요.",
+  safety: "<strong>조건에 맞는 어린이보호구역·어린이놀이시설이 없습니다.</strong>검색어나 시설종류·설치장소 필터를 바꿔 보세요."
+};
+
 
 /* 우리동네+ 공통 교차 링크 드롭다운 열기/닫기 — 뷰포트 기준 fixed 배치(모바일 좌우 잘림 방지) */
 (function(){

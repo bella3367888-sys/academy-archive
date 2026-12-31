@@ -434,6 +434,7 @@ SCHOOLS_JS = COMMON_JS + r"""
   var ITEMS = [], VIEW = [], shown = 0, PAGE = 30, cur = null;
   var state = { q: "", kind: "ALL", mealOnly: false, sort: "name", avoid: false };
   var $ = function(s){ return document.querySelector(s); };
+  var EMPTY_HTML = (window.AcademyEmptyMsg || {})["schools"] || "";
   var KIND_CLS = {"초등학교":"k-elem","중학교":"k-mid","고등학교":"k-high","특수학교":"k-spec","기타":"k-etc"};
   var MEAL_NM = {"1":"조식","2":"중식","3":"석식"};
   var ALLERGY = %ALLERGY%; var MAJOR = %MAJOR%;
@@ -583,6 +584,7 @@ SCHOOLS_JS = COMMON_JS + r"""
     listEl.appendChild(frag); shown=end;
     if(window.AStore) AStore.syncFavButtons(listEl);
     if(shown<VIEW.length){ moreEl.style.display='block'; moreEl.textContent='더 보기 ('+(VIEW.length-shown).toLocaleString('ko-KR')+'곳 남음)'; } else moreEl.style.display='none';
+    if(!VIEW.length && emptyEl && !emptyEl.firstChild) emptyEl.innerHTML = EMPTY_HTML;
     emptyEl.style.display = VIEW.length?'none':'flex';
   }
   function chipStates(){
@@ -1131,6 +1133,10 @@ def build_schools(coords, ordered_slugs, today) -> dict:
                    "ttFrom": tt_from, "ttTo": tt_to, "siYear": si_meta.get("year", ""),
                    "today": today.replace("-", ""), "updated": today, "items": items}
         (D_SCHOOLS / f"{slug}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        # 2026-12-31 SEO — 정적 시설 이름 목록(상위 20곳 · 해시 상세 링크) + 조건부 빈 결과 문구
+        ssr_rows = [(x["n"], x["i"], " · ".join(v for v in [x.get("k") or "", x.get("a") or ""] if v)) for x in items]
+        ssr_block, empty_html = base.ssr_region_block("schools", slug, sigungu, "학교", ssr_rows,
+                                                      "조건에 맞는 학교가 없습니다.", "검색어나 필터를 바꿔 보세요.")
 
         kinds = st["kinds"]
         kind_btns = [f'<button type="button" class="fbtn active" data-kind="ALL">전체 <small>{st["count"]:,}</small></button>']
@@ -1198,9 +1204,10 @@ def build_schools(coords, ordered_slugs, today) -> dict:
 </section>
 <div class="result-bar"><span>학교 <strong id="resultCount">{st['count']:,}</strong>곳</span><span class="note" id="activeFilters">급식 식단은 나이스(NEIS) 등록 기준 · 이번 주(최근~예정) 기준</span></div>
 <div class="loading" id="loading" style="display:none"></div>
+{ssr_block}
 <div class="list" id="skeleton" aria-hidden="true">{base.skeleton_cards(6)}</div>
 <div class="list" id="list"></div>
-<div class="empty" id="empty" style="display:none"><strong>조건에 맞는 학교가 없습니다.</strong>검색어나 필터를 바꿔 보세요.</div>
+{empty_html}
 <button type="button" class="more-btn" id="more" style="display:none"></button>
 <section class="card" aria-label="급식·학사 안내">
   <h2 style="margin-top:0">급식·학사일정 읽는 법</h2>
@@ -1473,6 +1480,7 @@ KIDS_JS = COMMON_JS + r"""
   var ITEMS=[], VIEW=[], shown=0, PAGE=30, cur=null;
   var state={ q:"", est:"ALL", smart:{}, sort:"name" };
   var $ = function(s){ return document.querySelector(s); };
+  var EMPTY_HTML = (window.AcademyEmptyMsg || {})["kids"] || "";
   var EST_CLS={ "공립":"k-elem", "사립":"k-kids", "국립":"k-spec" };
   var FAV_TYPE = "kids";
   function szBadge(z){ var t='🚸 어린이보호구역'; if(z.cy==='Y') t+=' · CCTV '+(z.cn?z.cn+'대':'설치'); else t+=' · CCTV 없음'; return t; }
@@ -1550,6 +1558,7 @@ KIDS_JS = COMMON_JS + r"""
     listEl.appendChild(frag); shown=end;
     if(window.AStore) AStore.syncFavButtons(listEl);
     if(shown<VIEW.length){ moreEl.style.display='block'; moreEl.textContent='더 보기 ('+(VIEW.length-shown).toLocaleString('ko-KR')+'곳 남음)'; } else moreEl.style.display='none';
+    if(!VIEW.length && emptyEl && !emptyEl.firstChild) emptyEl.innerHTML = EMPTY_HTML;
     emptyEl.style.display=VIEW.length?'none':'flex'; }
   function chipStates(){ document.querySelectorAll('.fbtn').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-est')===state.est); });
     document.querySelectorAll('.schip').forEach(function(b){ var k=b.getAttribute('data-smart'); b.classList.toggle('active', !!state.smart[k]); b.setAttribute('aria-pressed', state.smart[k]?'true':'false'); });
@@ -1634,6 +1643,10 @@ def build_kids(coords, ordered_slugs, today) -> dict:
         stats[slug]["withZone"] = sum(1 for x in items if x.get("sz"))
         payload = {"slug": slug, "sido": sido, "sigungu": sigungu, "count": len(items), "updated": today, "items": items}
         (D_KIDS / f"{slug}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        # 2026-12-31 SEO — 정적 시설 이름 목록(상위 20곳 · 해시 상세 링크) + 조건부 빈 결과 문구
+        ssr_rows = [(x["n"], x["i"], " · ".join(v for v in [x.get("est") or "", x.get("a") or ""] if v)) for x in items]
+        ssr_block, empty_html = base.ssr_region_block("kids", slug, sigungu, "유치원", ssr_rows,
+                                                      "조건에 맞는 유치원이 없습니다.", "검색어나 필터를 바꿔 보세요.")
 
         est = Counter(("국립" if "국립" in r["est"] else ("공립" if "공립" in r["est"] else ("사립" if "사립" in r["est"] else "기타"))) for r in arr)
         prm = sum(r["prm"] for r in arr)
@@ -1688,9 +1701,10 @@ def build_kids(coords, ordered_slugs, today) -> dict:
 </section>
 <div class="result-bar"><span>유치원 <strong id="resultCount">{len(arr):,}</strong>곳</span><span class="note" id="activeFilters">유치원알리미 공시정보 기준 · 충원율 = 원아 ÷ 인가정원</span></div>
 <div class="loading" id="loading" style="display:none"></div>
+{ssr_block}
 <div class="list" id="skeleton" aria-hidden="true">{base.skeleton_cards(6)}</div>
 <div class="list" id="list"></div>
-<div class="empty" id="empty" style="display:none"><strong>조건에 맞는 유치원이 없습니다.</strong>검색어나 필터를 바꿔 보세요.</div>
+{empty_html}
 <button type="button" class="more-btn" id="more" style="display:none"></button>
 <section class="card" aria-label="유치원 공시정보 안내">
   <h2 style="margin-top:0">유치원 공시정보 읽는 법</h2>
@@ -1796,6 +1810,7 @@ LIB_JS = COMMON_JS + r"""
   var ITEMS=[], VIEW=[], shown=0, PAGE=30, cur=null;
   var state={ q:"", type:"ALL", smart:{}, sort:"name" };
   var $ = function(s){ return document.querySelector(s); };
+  var EMPTY_HTML = (window.AcademyEmptyMsg || {})["library"] || "";
   var TYPE_CLS={ "공공도서관":"k-lib", "작은도서관":"k-elem", "어린이도서관":"k-kids" };
   var FAV_TYPE = "library";
   function favSnap(it){ return { k:FAV_TYPE, id:it.idx, name:it.n, cat:group(it.tp)||it.tp||"도서관", type:(it.tp&&it.tp!==group(it.tp))?it.tp:"", meta:"평일 "+(hours(it)||"-")+" · 열람석 "+Number(it.se||0).toLocaleString('ko-KR')+"석 · 장서 "+Number(it.bk||0).toLocaleString('ko-KR')+"권", addr:it.a||"", phone:it.t||"", href:location.pathname+"#"+encodeURIComponent(it.idx), label:(CFG.sido||"")+" "+(CFG.sigungu||"") }; }
@@ -1892,6 +1907,7 @@ LIB_JS = COMMON_JS + r"""
     listEl.appendChild(frag); shown=end;
     if(window.AStore) AStore.syncFavButtons(listEl);
     if(shown<VIEW.length){ moreEl.style.display='block'; moreEl.textContent='더 보기 ('+(VIEW.length-shown).toLocaleString('ko-KR')+'곳 남음)'; } else moreEl.style.display='none';
+    if(!VIEW.length && emptyEl && !emptyEl.firstChild) emptyEl.innerHTML = EMPTY_HTML;
     emptyEl.style.display=VIEW.length?'none':'flex'; }
   function chipStates(){ document.querySelectorAll('.fbtn').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-type')===state.type); });
     document.querySelectorAll('.schip').forEach(function(b){ var k=b.getAttribute('data-smart'); b.classList.toggle('active', !!state.smart[k]); b.setAttribute('aria-pressed', state.smart[k]?'true':'false'); });
@@ -1963,6 +1979,15 @@ def build_library(coords, ordered_slugs, today) -> dict:
                   "lat": r["lat"], "lng": r["lng"], "rf": r["ref"]} for i, r in enumerate(arr)]
         payload = {"slug": slug, "sido": sido, "sigungu": sigungu, "count": len(items), "updated": today, "items": items}
         (D_LIB / f"{slug}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        # 2026-12-31 SEO — 정적 시설 이름 목록(상위 20곳 · 해시 상세 링크) + 조건부 빈 결과 문구
+        def _lib_meta(x):
+            bits = [x.get("tp") or ""]
+            if x.get("se"): bits.append(f"열람석 {x['se']:,}석")
+            if x.get("a"): bits.append(x["a"])
+            return " · ".join(b for b in bits if b)
+        ssr_rows = [(x["n"], x["idx"], _lib_meta(x)) for x in items]
+        ssr_block, empty_html = base.ssr_region_block("library", slug, sigungu, "도서관", ssr_rows,
+                                                      "조건에 맞는 도서관이 없습니다.", "검색어나 필터를 바꿔 보세요.")
 
         g = Counter(("공공도서관" if "공공" in r["type"] else ("작은도서관" if "작은" in r["type"] else ("어린이도서관" if "어린이" in r["type"] else "기타"))) for r in arr)
         seats = sum(r["seats"] for r in arr)
@@ -2010,9 +2035,10 @@ def build_library(coords, ordered_slugs, today) -> dict:
 </section>
 <div class="result-bar"><span>도서관 <strong id="resultCount">{len(arr):,}</strong>곳</span><span class="note" id="activeFilters">전국도서관표준데이터 기준 · 지금 운영 여부는 브라우저 시간 기준</span></div>
 <div class="loading" id="loading" style="display:none"></div>
+{ssr_block}
 <div class="list" id="skeleton" aria-hidden="true">{base.skeleton_cards(6)}</div>
 <div class="list" id="list"></div>
-<div class="empty" id="empty" style="display:none"><strong>조건에 맞는 도서관이 없습니다.</strong>검색어나 필터를 바꿔 보세요.</div>
+{empty_html}
 <button type="button" class="more-btn" id="more" style="display:none"></button>
 <section class="card" aria-label="도서관 이용 안내">
   <h2 style="margin-top:0">도서관 이용 안내</h2>
@@ -2108,6 +2134,7 @@ CARE_JS = COMMON_JS + r"""
   var ITEMS=[], VIEW=[], shown=0, PAGE=30, cur=null;
   var state={ q:"", kind:"ALL", ftype:"", sort:"name" };
   var $ = function(s){ return document.querySelector(s); };
+  var EMPTY_HTML = (window.AcademyEmptyMsg || {})["sports"] || "";
   var KIND_CLS={ s:"k-sport", c:"k-child", t:"k-teen" };
   var KIND_NM={ s:"체육시설", c:"지역아동센터", t:"청소년수련시설" };
   var FAV_TYPE = "care";
@@ -2158,6 +2185,7 @@ CARE_JS = COMMON_JS + r"""
     listEl.appendChild(frag); shown=end;
     if(window.AStore) AStore.syncFavButtons(listEl);
     if(shown<VIEW.length){ moreEl.style.display='block'; moreEl.textContent='더 보기 ('+(VIEW.length-shown).toLocaleString('ko-KR')+'곳 남음)'; } else moreEl.style.display='none';
+    if(!VIEW.length && emptyEl && !emptyEl.firstChild) emptyEl.innerHTML = EMPTY_HTML;
     emptyEl.style.display=VIEW.length?'none':'flex'; }
   function chipStates(){ document.querySelectorAll('.fbtn').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-kind')===state.kind); });
     document.querySelectorAll('.schip').forEach(function(b){ var on=(b.getAttribute('data-ftype')||'')===state.ftype; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on?'true':'false'); });
@@ -2242,6 +2270,20 @@ def build_care(coords, ordered_slugs, today) -> dict:
         payload = {"slug": slug, "sido": sido, "sigungu": sigungu, "count": len(arr), "s": st["s"], "c": st["c"], "t": st["t"],
                    "lat": coords[slug]["lat"], "lng": coords[slug]["lng"], "updated": today, "items": arr_sorted}
         (D_CARE / f"{slug}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        # 2026-12-31 SEO — 정적 시설 이름 목록(상위 20곳 · 해시 상세 링크) + 조건부 빈 결과 문구
+        def _cs_meta(x):
+            if x["k"] == "s":
+                bits = [x.get("ft") or "체육시설"]
+                if x.get("fc") and x.get("fc") != x.get("ft"): bits.append(x["fc"])
+            elif x["k"] == "c":
+                bits = ["지역아동센터"]
+            else:
+                bits = ["청소년수련시설"]
+            if x.get("a"): bits.append(x["a"])
+            return " · ".join(bits)
+        ssr_rows = [(x["n"], x["i"], _cs_meta(x)) for x in arr_sorted]
+        ssr_block, empty_html = base.ssr_region_block("care-sports", slug, sigungu, "체육·돌봄 시설", ssr_rows,
+                                                      "조건에 맞는 시설이 없습니다.", "검색어나 필터를 바꿔 보세요.")
 
         ft = Counter(x["ft"] for x in arr if x["k"] == "s" and x.get("ft"))
         smart = "".join(f'<button type="button" class="schip" data-ftype="{E(k)}" aria-pressed="false">{E(k)} <small>{v:,}</small></button>' for k, v in ft.most_common(10))
@@ -2292,9 +2334,10 @@ def build_care(coords, ordered_slugs, today) -> dict:
 </section>
 <div class="result-bar"><span>시설 <strong id="resultCount">{len(arr):,}</strong>곳</span><span class="note" id="activeFilters">전국체육시설(정상운영)·지역아동센터·청소년수련시설 공공데이터 기준</span></div>
 <div class="loading" id="loading" style="display:none"></div>
+{ssr_block}
 <div class="list" id="skeleton" aria-hidden="true">{base.skeleton_cards(6)}</div>
 <div class="list" id="list"></div>
-<div class="empty" id="empty" style="display:none"><strong>조건에 맞는 시설이 없습니다.</strong>검색어나 필터를 바꿔 보세요.</div>
+{empty_html}
 <button type="button" class="more-btn" id="more" style="display:none"></button>
 <section class="card" aria-label="체육·돌봄 안내">
   <h2 style="margin-top:0">체육·돌봄 데이터 읽는 법</h2>
@@ -2398,6 +2441,7 @@ DOLBOM_JS = COMMON_JS + r"""
   var ITEMS=[], VIEW=[], shown=0, PAGE=30, cur=null;
   var state={ q:"", kind:"ALL", sort:"name" };
   var $ = function(s){ return document.querySelector(s); };
+  var EMPTY_HTML = (window.AcademyEmptyMsg || {})["dolbom"] || "";
   var KIND_CLS={ c:"k-dol-c", e:"k-dol-e", g:"k-dol-g", p:"k-dol-p", h:"k-dol-h", t:"k-dol-t" };
   var KIND_NM={ c:"지역아동센터", e:"초등돌봄교실", g:"공동육아나눔터", p:"아이돌봄서비스", h:"틈새돌봄", t:"청소년수련시설" };
   var FAV_TYPE = "dolbom";
@@ -2465,6 +2509,7 @@ DOLBOM_JS = COMMON_JS + r"""
     listEl.appendChild(frag); shown=end;
     if(window.AStore) AStore.syncFavButtons(listEl);
     if(shown<VIEW.length){ moreEl.style.display='block'; moreEl.textContent='더 보기 ('+(VIEW.length-shown).toLocaleString('ko-KR')+'곳 남음)'; } else moreEl.style.display='none';
+    if(!VIEW.length && emptyEl && !emptyEl.firstChild) emptyEl.innerHTML = EMPTY_HTML;
     emptyEl.style.display=VIEW.length?'none':'flex'; }
   function chipStates(){ document.querySelectorAll('.fbtn').forEach(function(b){ var on=b.getAttribute('data-kind')===state.kind; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on?'true':'false'); });
     if(sortEl.value!==state.sort) sortEl.value=state.sort; resetEl.hidden=!(state.q||state.kind!=='ALL'); }
@@ -2612,6 +2657,10 @@ def build_dolbom(coords, ordered_slugs, today) -> dict:
                    **{k: st[k] for k, _n in DOLBOM_KINDS},
                    "lat": coords[slug]["lat"], "lng": coords[slug]["lng"], "updated": today, "items": arr_sorted}
         (D_DOLBOM / f"{slug}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        # 2026-12-31 SEO — 정적 시설 이름 목록(상위 20곳 · 해시 상세 링크) + 조건부 빈 결과 문구
+        ssr_rows = [(x["n"], x["i"], " · ".join(v for v in [DOLBOM_KIND_NM.get(x["k"], "돌봄"), x.get("a") or ""] if v)) for x in arr_sorted]
+        ssr_block, empty_html = base.ssr_region_block("care", slug, sigungu, "돌봄·아동센터", ssr_rows,
+                                                      "조건에 맞는 돌봄·아동센터가 없습니다.", "검색어나 유형 필터를 바꿔 보세요.")
 
         kind_btns = [f'<button type="button" class="fbtn active" data-kind="ALL" aria-pressed="true">전체 <small>{len(arr):,}</small></button>']
         for k, nm in DOLBOM_KINDS:
@@ -2661,9 +2710,10 @@ def build_dolbom(coords, ordered_slugs, today) -> dict:
 </section>
 <div class="result-bar"><span>돌봄·아동센터 <strong id="resultCount">{len(arr):,}</strong>곳</span><span class="note" id="activeFilters">지역아동센터·초등돌봄교실(학교알리미)·공동육아나눔터·아이돌봄서비스·틈새돌봄·청소년수련시설 공공데이터 기준</span></div>
 <div class="loading" id="loading" style="display:none"></div>
+{ssr_block}
 <div class="list" id="skeleton" aria-hidden="true">{base.skeleton_cards(6)}</div>
 <div class="list" id="list"></div>
-<div class="empty" id="empty" style="display:none"><strong>조건에 맞는 돌봄·아동센터가 없습니다.</strong>검색어나 유형 필터를 바꿔 보세요.</div>
+{empty_html}
 <button type="button" class="more-btn" id="more" style="display:none"></button>
 <section class="card" aria-label="돌봄·아동센터 안내">
   <h2 style="margin-top:0">돌봄·아동센터 데이터 읽는 법</h2>
@@ -2786,6 +2836,7 @@ SAFETY_JS = COMMON_JS + r"""
   var state={ q:"", kind:"ALL", cctvOnly:false, sort:"name", place:"ALL", oper:"ALL" };
   var TOPP = (CFG && CFG.places) || [];
   var $ = function(s){ return document.querySelector(s); };
+  var EMPTY_HTML = (window.AcademyEmptyMsg || {})["safety"] || "";
   var KIND_CLS={ "초등학교":"k-sz-elem", "유치원":"k-sz-kids", "어린이집":"k-sz-day", "특수학교":"k-sz-spec", "기타":"k-sz-etc", "놀이시설":"k-sz-play" };
   var FAV_TYPE = "safety";
   function num(v){ return Number(v||0); }
@@ -2842,6 +2893,7 @@ SAFETY_JS = COMMON_JS + r"""
     listEl.appendChild(frag); shown=end;
     if(window.AStore) AStore.syncFavButtons(listEl);
     if(shown<VIEW.length){ moreEl.style.display='block'; moreEl.textContent='더 보기 ('+(VIEW.length-shown).toLocaleString('ko-KR')+'곳 남음)'; } else moreEl.style.display='none';
+    if(!VIEW.length && emptyEl && !emptyEl.firstChild) emptyEl.innerHTML = EMPTY_HTML;
     emptyEl.style.display=VIEW.length?'none':'flex'; }
   function chipStates(){
     document.querySelectorAll('.fbtn[data-kind]').forEach(function(b){ var on=b.getAttribute('data-kind')===state.kind; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on?'true':'false'); });
@@ -2947,6 +2999,10 @@ def build_safety(coords, ordered_slugs, today) -> dict:
                    "cctv": st["cctv"], "cn": st["cn"], "lat": coords[slug]["lat"], "lng": coords[slug]["lng"],
                    "updated": today, "playgrounds": bool(raw_plays), "items": arr_sorted}
         (D_SAFETY / f"{slug}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        # 2026-12-31 SEO — 정적 시설 이름 목록(상위 20곳 · 해시 상세 링크) + 조건부 빈 결과 문구
+        ssr_rows = [(x["n"], x["i"], " · ".join(v for v in [x.get("kd") or "어린이보호구역", x.get("a") or ""] if v)) for x in arr_sorted]
+        ssr_block, empty_html = base.ssr_region_block("safety", slug, sigungu, "어린이보호구역·놀이시설", ssr_rows,
+                                                      "조건에 맞는 어린이보호구역·어린이놀이시설이 없습니다.", "검색어나 시설종류·설치장소 필터를 바꿔 보세요.")
 
         plays = [x for x in arr if x["k"] == "p"]
         plc = Counter((x.get("place") or "기타") for x in plays)
@@ -3026,9 +3082,10 @@ def build_safety(coords, ordered_slugs, today) -> dict:
 </section>
 <div class="result-bar"><span><span id="resultLabel">어린이보호구역·놀이시설</span> <strong id="resultCount">{len(arr):,}</strong>곳</span><span class="note" id="activeFilters">공공데이터포털 · 어린이보호구역표준데이터 + 행정안전부 어린이놀이시설정보서비스</span></div>
 <div class="loading" id="loading" style="display:none"></div>
+{ssr_block}
 <div class="list" id="skeleton" aria-hidden="true">{base.skeleton_cards(6)}</div>
 <div class="list" id="list"></div>
-<div class="empty" id="empty" style="display:none"><strong>조건에 맞는 어린이보호구역·어린이놀이시설이 없습니다.</strong>검색어나 시설종류·설치장소 필터를 바꿔 보세요.</div>
+{empty_html}
 <button type="button" class="more-btn" id="more" style="display:none"></button>
 {play_note}
 <section class="card" aria-label="어린이보호구역·어린이놀이시설 안내">
