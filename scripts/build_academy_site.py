@@ -1184,7 +1184,7 @@ def footer_html(today: str, active: str = "academy") -> str:
     return (XL.related_html("academy") +
             f'<footer><span>출처: 교육부 나이스(NEIS) · 유치원알리미 · 공공데이터포털 표준데이터 · 기준일 <b class="num">{E(today)}</b></span>'
             '<span class="ft-links"><a href="/about.html">데이터 안내</a><a href="/privacy.html">개인정보처리방침</a>'
-            f'<a href="mailto:{E(CONTACT_EMAIL)}">정정·문의 {E(CONTACT_EMAIL)}</a></span>'
+            f'<a href="mailto:{E(CONTACT_EMAIL)}">정정·문의 {E(CONTACT_EMAIL)}</a><a href="mailto:{E(CONTACT_EMAIL)}">광고·제휴 문의 {E(CONTACT_EMAIL)}</a></span>'
             f'<div class="ft-brand"><span class="ft-by">{BRAND_NAME} · 우리동네+ 생활포털</span></div>'
             + XL.footer_html("academy") +
             '</footer>'
