@@ -3,8 +3,8 @@
   --ink: #11100E;
 }
 
+/* 2027-01-01 min-height 는 버튼에만 — 아이콘(.pti)에 걸려 세로로 늘어나던 것 수정 */
 .ptab,
-.ptab .pti,
 .mnav a {
   font-size: 12px;
   min-height: 44px;
