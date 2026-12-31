@@ -3399,5 +3399,5 @@ def build_all(coords, ordered_slugs, today, academy_counts) -> list[str]:
     for path in ("/care/", "/schools/", "/kids/", "/library/", "/care-sports/", "/safety/"):
         urls.append(f"{SITE}{path}")
         for slug in ordered_slugs:
-            urls.append(f"{SITE}{path}{slug}.html")
+            urls.append(f"{SITE}{path}{slug}")
     return urls

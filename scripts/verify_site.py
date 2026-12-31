@@ -204,7 +204,7 @@ def run(base: str, tag: str, out_dir: Path):
             links = page.locator("#qd a")
             first = unq(links.first.get_attribute("href")) if links.count() else ""
             ftxt = links.first.inner_text().replace("\n", " ") if links.count() else ""
-            ok = links.count() > 0 and f"/region/{expect_slug}.html" in first and f"q={expect_q}" in first
+            ok = links.count() > 0 and f"/region/{expect_slug}" in first and ".html" not in first and f"q={expect_q}" in first
             if qq == "수학":
                 ok = ok and "목포시" in ftxt and "📍" in ftxt
             check(f"검색 '{qq}' → {expect_slug} ?q={expect_q}", ok, f"{first} · {ftxt[:60]}")
@@ -212,7 +212,7 @@ def run(base: str, tag: str, out_dir: Path):
         page.fill("#q", "강남구 영어")
         page.wait_for_timeout(500)
         g_first = unq(page.locator("#qd a").first.get_attribute("href"))
-        check("검색 '강남구 영어' → 강남구 ?q=영어", "/region/서울특별시-강남구.html" in g_first and "q=영어" in g_first, g_first)
+        check("검색 '강남구 영어' → 강남구 ?q=영어", "/region/서울특별시-강남구" in g_first and ".html" not in g_first and "q=영어" in g_first, g_first)
         # 과목 카드 클릭 → 검색창 채워짐 + 드롭다운
         page.fill("#q", "")
         page.wait_for_timeout(200)
@@ -478,7 +478,7 @@ def run(base: str, tag: str, out_dir: Path):
         page.wait_for_timeout(500)
         gs_visible = page.locator("#gsd").is_visible()
         gs_first = unq(page.locator("#gsd a").first.get_attribute("href")) if page.locator("#gsd a").count() else ""
-        check("헤더 전역 검색(#gs) '강남구 영어'", gs_visible and "/region/서울특별시-강남구.html" in gs_first and "q=영어" in gs_first, gs_first)
+        check("헤더 전역 검색(#gs) '강남구 영어'", gs_visible and "/region/서울특별시-강남구" in gs_first and ".html" not in gs_first and "q=영어" in gs_first, gs_first)
         page.click('[data-clear="gs"]')
         page.wait_for_timeout(200)
         check("헤더 검색 × 지우기", page.input_value("#gs") == "")
@@ -516,7 +516,7 @@ def run(base: str, tag: str, out_dir: Path):
         page.fill("#q", "목포고")
         page.wait_for_timeout(650)
         qd_hrefs = [unq(page.locator("#qd a").nth(i).get_attribute("href")) for i in range(page.locator("#qd a").count())]
-        check("통합 검색 '목포고' → 학교 결과(상세 모달 딥링크)", any("/schools/전라남도-목포시.html" in h and ("q=목포고" in h or "#" in h) for h in qd_hrefs), qd_hrefs[:3])
+        check("통합 검색 '목포고' → 학교 결과(상세 모달 딥링크)", any("/schools/전라남도-목포시" in h and ".html" not in h and ("q=목포고" in h or "#" in h) for h in qd_hrefs), qd_hrefs[:3])
         page.fill("#q", "태권도")
         page.wait_for_timeout(650)
         qd_hrefs = [unq(page.locator("#qd a").nth(i).get_attribute("href")) for i in range(page.locator("#qd a").count())]

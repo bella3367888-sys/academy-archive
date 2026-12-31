@@ -52,7 +52,7 @@
   function norm(it) {
     const t = Array.isArray(it.t) ? it.t.map(x => [String(x[0] || ''), Number(x[1]) || 0]) : [];
     const id = String(it.id == null ? '' : it.id), slug = String(it.slug || '');
-    const href = String(it.href || (slug && id ? '/region/' + slug + '.html#' + encodeURIComponent(id) : ''));
+    const href = String(it.href || (slug && id ? '/region/' + slug + '#' + encodeURIComponent(id) : ''));
     return {
       id: id, name: String(it.name || ''), cat: String(it.cat || ''), type: String(it.type || ''), k: favType(it.k || 'academy'),
       course: String(it.course || ''), dong: String(it.dong || ''), addr: String(it.addr || ''), phone: String(it.phone || ''),
@@ -64,7 +64,7 @@
   function mapQ(it) { return encodeURIComponent((it.name + ' ' + (it.addr || it.label || '')).trim()); }
   function favHref(it) {
     if (it.href) return it.href;
-    if (it.slug && it.id) return '/region/' + encodeURIComponent(it.slug) + '.html#' + encodeURIComponent(it.id);
+    if (it.slug && it.id) return '/region/' + encodeURIComponent(it.slug) + '#' + encodeURIComponent(it.id);
     return '#';
   }
   function mapsHtml(it) {
@@ -308,7 +308,7 @@
       const med = it.med || medianOf(it.t);
       const best = minMed > 0 && med === minMed;
       const tlen = (it.t || []).length;
-      const href = '/region/' + esc(it.slug) + '.html#' + encodeURIComponent(it.id);
+      const href = '/region/' + esc(it.slug) + '#' + encodeURIComponent(it.id);
       return '<div class="cmpcol' + (best ? ' best' : '') + '">' +
         (best ? '<span class="best-badge">교습비 중위 최저</span>' : '') +
         '<div class="cmp-col-h"><a class="h" href="' + href + '" data-open-detail="' + esc(it.id) + '">' + esc(it.name) + '</a>' +

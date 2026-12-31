@@ -374,7 +374,7 @@ def test_dolbom_tab_contract():
         assert k in idx, k
     page = (DIST / "care" / "전라남도-목포시.html").read_text(encoding="utf-8")
     for k in ['id="detail"', 'id="dInfo"', 'var FAV_TYPE = "dolbom"', 'data-loc-base="/care/"', "/data/dolbom/",
-              'class="fbtn', 'data-kind="e"', 'class="fbtn', "초등돌봄교실", "📍 내 위치 가까운 순", "운영시간", "/care-sports/전라남도-목포시.html"]:
+              'class="fbtn', 'data-kind="e"', 'class="fbtn', "초등돌봄교실", "📍 내 위치 가까운 순", "운영시간", "/care-sports/전라남도-목포시"]:
         assert k in page, k
     # 기존 /care-sports/ URL 호환 유지
     cs = (DIST / "care-sports" / "index.html").read_text(encoding="utf-8")
@@ -417,13 +417,13 @@ def test_safety_tab_contract():
     assert "활용신청" not in idx and "어린이놀이시설(놀이터) 정보는 준비 중입니다." not in idx
     page = (DIST / "safety" / "전라남도-목포시.html").read_text(encoding="utf-8")
     for k in ['id="detail"', 'id="dInfo"', 'var FAV_TYPE = "safety"', 'data-loc-base="/safety/"', "/data/safety/",
-              'class="fbtn', 'data-kind="초등학교"', '📍 내 위치 가까운 순', 'id="cctvOnly"', "CCTV 설치 구역만", "/schools/전라남도-목포시.html",
+              'class="fbtn', 'data-kind="초등학교"', '📍 내 위치 가까운 순', 'id="cctvOnly"', "CCTV 설치 구역만", "/schools/전라남도-목포시",
               'data-kind="놀이시설"', 'id="playFilters"', 'id="playOper"', 'class="fbtn pbtn', 'class="fbtn obtn', 'id="resultLabel"']:
         assert k in page, k
     # 학교·유치원 페이지 안전 배지·상세 모달 연동
     for tab in ("schools", "kids"):
         pg = (DIST / tab / "전라남도-목포시.html").read_text(encoding="utf-8")
-        for k in ['id="dSafety"', 'id="dSafetyTitle"', "szBadge", "어린이보호구역", "/safety/", "/safety/전라남도-목포시.html"]:
+        for k in ['id="dSafety"', 'id="dSafetyTitle"', "szBadge", "어린이보호구역", "/safety/", "/safety/전라남도-목포시"]:
             assert k in pg, (tab, k)
     # 상단 탭·모바일 하단 6탭 모두에 안전·놀이터 포함
     home = (DIST / "index.html").read_text(encoding="utf-8")

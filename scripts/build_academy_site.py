@@ -2650,11 +2650,23 @@ def main():
     }
     (DIST_DIR / "manifest.webmanifest").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+    # ---------------- .html 확장자 정리 (2026-12-31 SEO 1단계) ----------------
+    # Cloudflare Pages 가 *.html → 확장자 없는 주소로 308 하므로, 내부 링크·canonical·JSON-LD·og:url 도
+    # 확장자 없는 주소로 맞춘다(원형 리디렉트 제거). 파일 이름(xxx.html)은 그대로 둔다.
+    n_hit = 0
+    for _p in DIST_DIR.rglob("*.html"):
+        _t = _p.read_text(encoding="utf-8")
+        _t2 = re.sub(r'\.html(?=[#?"\'])', '', _t)
+        if _t2 != _t:
+            _p.write_text(_t2, encoding="utf-8")
+            n_hit += 1
+    print(f"  .html 확장자 정리: {n_hit}개 HTML")
+
     # ---------------- sitemap / robots ----------------
-    urls = [f"{SITE_URL}/", f"{SITE_URL}/about.html", f"{SITE_URL}/privacy.html"]
+    urls = [f"{SITE_URL}/", f"{SITE_URL}/about", f"{SITE_URL}/privacy"]
     urls += extra_urls
     for key, _arr in sorted(ordered_regions, key=lambda kv: (sido_key(kv[0][0]), kv[0][1])):
-        urls.append(f"{SITE_URL}/region/{region_stats[key]['slug']}.html")
+        urls.append(f"{SITE_URL}/region/{region_stats[key]['slug']}")
     entries = "\n".join(f"  <url><loc>{html.escape(u)}</loc><lastmod>{today}</lastmod></url>" for u in urls)
     (DIST_DIR / "sitemap.xml").write_text(
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{entries}\n</urlset>\n',

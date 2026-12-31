@@ -152,7 +152,7 @@
         if (act && cur && act.primary.slug !== cur) {
           const lbase = el.getAttribute('data-loc-base') || '/region/';
           const ltext = el.getAttribute('data-loc-text') || '좋은학원 보기';
-          h += '<a class="loctab" href="' + lbase + esc(act.primary.slug) + '.html">' + esc(act.primary.sigungu) + ' ' + esc(ltext) + ' ' + chev() + '</a>';
+          h += '<a class="loctab" href="' + lbase + esc(act.primary.slug) + '">' + esc(act.primary.sigungu) + ' ' + esc(ltext) + ' ' + chev() + '</a>';
         }
         h += '<button type="button" class="loctog" data-loctog="nation">전국 보기 전환</button>';
         if (st.err) h += '<span class="locerr">위치를 새로 확인하지 못해 저장된 위치를 씁니다</span>';
@@ -364,15 +364,15 @@
       const pi = regIdxBySlug(act.primary.slug);
       const sg = esc(act.primary.sigungu);
       h += '<div class="sug-h">📍 ' + sg + ' 내 주변 바로가기</div><div class="syn-sug">' +
-        '<a class="sug near" href="/region/' + esc(act.primary.slug) + '.html">' + sg + ' 좋은학원 보기</a>' +
+        '<a class="sug near" href="/region/' + esc(act.primary.slug) + '">' + sg + ' 좋은학원 보기</a>' +
         ['수학', '영어', '피아노', '미술', '코딩'].map(k => {
           const cnt = pi >= 0 && KW[k] ? kwCnt(KW[k], pi) : 0;
           if (!cnt) return '';
-          return '<a class="sug near" href="/region/' + esc(act.primary.slug) + '.html?q=' + encodeURIComponent(k) + '">' + k + ' ' + cnt.toLocaleString('ko-KR') + '곳</a>';
+          return '<a class="sug near" href="/region/' + esc(act.primary.slug) + '?q=' + encodeURIComponent(k) + '">' + k + ' ' + cnt.toLocaleString('ko-KR') + '곳</a>';
         }).join('') + '</div>';
       if (act.picks.length > 1) {
         h += '<div class="syn-sug">' + act.picks.slice(1).map(p =>
-          '<a class="sug" href="/region/' + esc(p.slug) + '.html">' + esc(p.sigungu) + ' · ' + p.n.toLocaleString('ko-KR') + '곳</a>').join('') + '</div>';
+          '<a class="sug" href="/region/' + esc(p.slug) + '">' + esc(p.sigungu) + ' · ' + p.n.toLocaleString('ko-KR') + '곳</a>').join('') + '</div>';
       }
     }
     h += '<div class="sug-h">🔎 인기 검색어</div><div class="syn-sug">' +
@@ -383,7 +383,7 @@
       const picks = [['전라남도', '목포시'], ['전라남도', '무안군'], ['전라남도', '여수시'], ['전라남도', '순천시'], ['광주광역시', '북구'], ['광주광역시', '광산구']];
       const links = picks.map(([sd, sg]) => {
         const r = IDX.regions.find(x => x.sido === sd && x.sigungu === sg);
-        return r ? '<a class="sug" href="/region/' + esc(r.slug) + '.html">' + esc(sg) + ' <small>' + r.n.toLocaleString('ko-KR') + '</small></a>' : '';
+        return r ? '<a class="sug" href="/region/' + esc(r.slug) + '">' + esc(sg) + ' <small>' + r.n.toLocaleString('ko-KR') + '</small></a>' : '';
       }).join('');
       if (links) h += '<div class="syn-sep"></div><div class="sug-h">⚡ 자주 찾는 지역</div><div class="syn-sug">' + links + '</div>';
     }
@@ -432,7 +432,7 @@
         const r = REG[i];
         const cnt = a.kws.length ? kwCnt(a.kws[0], i) : r.n;
         if (a.kws.length && cnt === 0) continue;
-        const href = '/region/' + r.slug + '.html' + (sq ? '?q=' + encodeURIComponent(sq) : '');
+        const href = '/region/' + r.slug + '' + (sq ? '?q=' + encodeURIComponent(sq) : '');
         const main = '<b>' + esc(r.sigungu) + '</b>' + (a.kws.length ? ' · ' + esc(kwLabel) + ' ' + cnt.toLocaleString('ko-KR') + '곳' : ' 좋은학원 ' + r.n.toLocaleString('ko-KR') + '곳');
         const small = esc(r.sido) + ' \u00b7 ' + (a.kws.length ? cnt.toLocaleString('ko-KR') + '곳' : r.n.toLocaleString('ko-KR') + '곳') + ' \u2192';
         card(href, main, small, 'care-near');
@@ -461,7 +461,7 @@
       for (const it of items) {
         if (shown >= 4) break;
         const r = REG[it.i];
-        const href = '/region/' + r.slug + '.html?q=' + encodeURIComponent(sq || it.dong);
+        const href = '/region/' + r.slug + '?q=' + encodeURIComponent(sq || it.dong);
         const main = '<b>' + esc(it.dong) + '</b> · ' + (a.kws.length ? esc(kwLabel) + ' 검색' : '학원 ' + it.c.toLocaleString('ko-KR') + '곳');
         const small = esc(r.sido) + ' ' + esc(r.sigungu) + ' \u00b7 ' + it.c.toLocaleString('ko-KR') + '곳 \u2192';
         card(href, main, small, 'care-near');
@@ -481,7 +481,7 @@
           const i = regIdxBySlug(p.slug);
           const cnt = kwCnt(kw, i);
           if (!cnt) continue;
-          card('/region/' + p.slug + '.html?q=' + encodeURIComponent(kw.k),
+          card('/region/' + p.slug + '?q=' + encodeURIComponent(kw.k),
             '<b>' + esc(p.sigungu) + '</b> · ' + esc(kw.k) + ' 학원 ' + cnt.toLocaleString('ko-KR') + '곳',
             '📍 ' + p.d.toFixed(1) + 'km \u00b7 가까운 순 \u2192', 'care-near');
           nearHit++;
@@ -499,7 +499,7 @@
       for (const [i, c] of top) {
         if (shown >= (nearOn ? 6 : 10)) break;
         const r = REG[i];
-        card('/region/' + r.slug + '.html?q=' + encodeURIComponent(kw.k),
+        card('/region/' + r.slug + '?q=' + encodeURIComponent(kw.k),
           '<b>' + esc(r.sigungu) + '</b> · ' + esc(kw.k) + ' ' + c.toLocaleString('ko-KR') + '곳',
           esc(r.sido) + ' \u2192');
         shown++;
@@ -513,11 +513,11 @@
       if (nearOn) {
         const pi = regIdxBySlug(act.primary.slug);
         H.push('<div class="syn-h"><span class="syn-tag">📍 내 주변</span><span>' + esc(act.primary.sigungu) + '에서 \'' + esc(raw) + '\' 찾기</span></div>');
-        card('/region/' + act.primary.slug + '.html?q=' + encodeURIComponent(raw),
+        card('/region/' + act.primary.slug + '?q=' + encodeURIComponent(raw),
           '<b>' + esc(act.primary.sigungu) + '</b>에서 \'' + esc(raw) + '\' 검색',
           '전체 ' + (pi >= 0 ? REG[pi].n.toLocaleString('ko-KR') : '') + '곳 중 찾기 \u2192', 'care-near');
         for (const p of act.picks.slice(1)) {
-          card('/region/' + p.slug + '.html?q=' + encodeURIComponent(raw),
+          card('/region/' + p.slug + '?q=' + encodeURIComponent(raw),
             '<b>' + esc(p.sigungu) + '</b>에서 \'' + esc(raw) + '\' 검색', '가까운 지역 \u2192');
         }
       } else {
@@ -592,9 +592,9 @@
       return G.active();
     }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-    function link(tab, slug, q) { return TAB[tab].path + slug + '.html' + (q ? '?q=' + encodeURIComponent(q) : ''); }
+    function link(tab, slug, q) { return TAB[tab].path + slug + '' + (q ? '?q=' + encodeURIComponent(q) : ''); }
     function linkDetail(tab, slug, q, id) {
-      if (id !== undefined && id !== null && id !== '') return TAB[tab].path + slug + '.html#' + encodeURIComponent(String(id));
+      if (id !== undefined && id !== null && id !== '') return TAB[tab].path + slug + '#' + encodeURIComponent(String(id));
       return link(tab, slug, q);
     }
 
@@ -640,11 +640,11 @@
         for (const i of idxs.slice(0, regs.length > 1 ? 2 : 1)) {
           const r = regionOf(i);
           H.push('<div class="syn-h"><span class="syn-tag">' + ((nearSet && nearSet.has(r.slug)) ? '📍 내 주변' : '지역') + '</span><span>' + esc(r.sigungu) + ' — 탭별로 보기</span></div>');
-          if (r.d) H.push('<a class="syn-card" href="' + TAB.dolbom.path + r.slug + '.html' + qs + '"><span>🧸 <b>' + esc(r.sigungu) + '</b> 돌봄·아동센터 <b>' + r.d.toLocaleString('ko-KR') + '곳</b></span><small>지역아동센터·초등돌봄·틈새돌봄 →</small></a>');
-          if (r.s) H.push('<a class="syn-card" href="' + TAB.schools.path + r.slug + '.html' + qs + '"><span>🏫 <b>' + esc(r.sigungu) + '</b> 학교 <b>' + r.s.toLocaleString('ko-KR') + '곳</b></span><small>급식·학사 →</small></a>');
-          if (r.k) H.push('<a class="syn-card" href="' + TAB.kids.path + r.slug + '.html' + qs + '"><span>🌱 <b>' + esc(r.sigungu) + '</b> 유치원 <b>' + r.k.toLocaleString('ko-KR') + '곳</b></span><small>정원·원아 →</small></a>');
-          if (r.l) H.push('<a class="syn-card" href="' + TAB.library.path + r.slug + '.html' + qs + '"><span>📚 <b>' + esc(r.sigungu) + '</b> 도서관 <b>' + r.l.toLocaleString('ko-KR') + '곳</b></span><small>열람실 →</small></a>');
-          if (r.c) H.push('<a class="syn-card" href="' + TAB.care.path + r.slug + '.html' + qs + '"><span>⚽ <b>' + esc(r.sigungu) + '</b> 체육시설 <b>' + r.c.toLocaleString('ko-KR') + '곳</b></span><small>태권도·수영 →</small></a>');
+          if (r.d) H.push('<a class="syn-card" href="' + TAB.dolbom.path + r.slug + '' + qs + '"><span>🧸 <b>' + esc(r.sigungu) + '</b> 돌봄·아동센터 <b>' + r.d.toLocaleString('ko-KR') + '곳</b></span><small>지역아동센터·초등돌봄·틈새돌봄 →</small></a>');
+          if (r.s) H.push('<a class="syn-card" href="' + TAB.schools.path + r.slug + '' + qs + '"><span>🏫 <b>' + esc(r.sigungu) + '</b> 학교 <b>' + r.s.toLocaleString('ko-KR') + '곳</b></span><small>급식·학사 →</small></a>');
+          if (r.k) H.push('<a class="syn-card" href="' + TAB.kids.path + r.slug + '' + qs + '"><span>🌱 <b>' + esc(r.sigungu) + '</b> 유치원 <b>' + r.k.toLocaleString('ko-KR') + '곳</b></span><small>정원·원아 →</small></a>');
+          if (r.l) H.push('<a class="syn-card" href="' + TAB.library.path + r.slug + '' + qs + '"><span>📚 <b>' + esc(r.sigungu) + '</b> 도서관 <b>' + r.l.toLocaleString('ko-KR') + '곳</b></span><small>열람실 →</small></a>');
+          if (r.c) H.push('<a class="syn-card" href="' + TAB.care.path + r.slug + '' + qs + '"><span>⚽ <b>' + esc(r.sigungu) + '</b> 체육시설 <b>' + r.c.toLocaleString('ko-KR') + '곳</b></span><small>태권도·수영 →</small></a>');
           n++;
         }
         if (n) return H.join('');
@@ -686,11 +686,11 @@
       if (near) {
         const r = near.primary;
         H.push('<div class="sug-h">📍 ' + esc(r.sigungu) + ' 내 주변 바로가기</div><div class="syn-sug">' +
-          '<a class="sug near" href="/care/' + esc(r.slug) + '.html">🧸 돌봄·아동센터</a>' +
-          '<a class="sug near" href="/schools/' + esc(r.slug) + '.html">🏫 ' + esc(r.sigungu) + ' 학교</a>' +
-          '<a class="sug near" href="/kids/' + esc(r.slug) + '.html">🌱 유치원</a>' +
-          '<a class="sug near" href="/library/' + esc(r.slug) + '.html">📚 도서관</a>' +
-          '<a class="sug near" href="/care-sports/' + esc(r.slug) + '.html">⚽ 체육시설</a></div>');
+          '<a class="sug near" href="/care/' + esc(r.slug) + '">🧸 돌봄·아동센터</a>' +
+          '<a class="sug near" href="/schools/' + esc(r.slug) + '">🏫 ' + esc(r.sigungu) + ' 학교</a>' +
+          '<a class="sug near" href="/kids/' + esc(r.slug) + '">🌱 유치원</a>' +
+          '<a class="sug near" href="/library/' + esc(r.slug) + '">📚 도서관</a>' +
+          '<a class="sug near" href="/care-sports/' + esc(r.slug) + '">⚽ 체육시설</a></div>');
       }
       H.push('<div class="sug-h">🧸 돌봄·아동센터로 찾기</div><div class="syn-sug">' +
         ['초등돌봄교실', '틈새돌봄', '지역아동센터', '공동육아나눔터', '아이돌봄', '청소년수련시설'].map(k => '<a class="sug" href="/?q=' + encodeURIComponent(k) + '">' + esc(k) + '</a>').join('') + '</div>');

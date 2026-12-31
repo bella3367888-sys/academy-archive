@@ -15,7 +15,7 @@
     });
   }
 
-  function regionUrl(base, slug) { return base + encodeURIComponent(slug) + '.html'; }
+  function regionUrl(base, slug) { return base + encodeURIComponent(slug) + ''; }
 
   var SKEL = '<div class="instant-loading" aria-hidden="true">' +
     '<div class="skcard"><span class="skl w30"></span><span class="skl thick w75"></span><span class="skl w60"></span><span class="skl w90"></span></div>' +
@@ -48,7 +48,7 @@
     var box = document.createElement('div');
     box.className = 'instant-inner';
     var scripts = [];
-    var target = JSON.stringify(base + slug + '.html') + '+"#"';
+    var target = JSON.stringify(base + slug + '') + '+"#"';
     var skip = cfg.skip || ['region-head', 'kpis'];
     Array.prototype.forEach.call(main.children, function (ch) {
       if (ch.tagName === 'SCRIPT') {
